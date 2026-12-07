@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SMMA Listening Games</title>
+<meta name="theme-color" content="#0e1b33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SMMA Games">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#0e1b33; --gold:#d4af37; --ink:#f4f1e8; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--navy); color:var(--ink); font-family:Montserrat,system-ui,sans-serif; }
+  #portal { position:fixed; inset:0; width:100%; height:100%; border:0; background:var(--navy); }
+  #cover { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; padding:24px; text-align:center; background:var(--navy); transition:opacity .25s; }
+  #cover.hidden { opacity:0; pointer-events:none; }
+  #cover img { width:96px; height:96px; border-radius:22px; }
+  h1 { margin:0; font-weight:800; letter-spacing:.06em; text-transform:uppercase; font-size:1.3rem; }
+  .spin { width:34px; height:34px; border:3px solid rgba(212,175,55,.25); border-top-color:var(--gold); border-radius:50%; animation:s 0.8s linear infinite; }
+  @keyframes s { to { transform:rotate(360deg); } }
+  #fallback { display:none; flex-direction:column; gap:12px; align-items:center; }
+  #fallback p { margin:0; max-width:30ch; line-height:1.5; }
+  button { font:700 1rem Montserrat,sans-serif; text-transform:uppercase; letter-spacing:.05em; padding:14px 26px; border-radius:12px; border:0; cursor:pointer; }
+  .primary { background:var(--gold); color:var(--navy); }
+  .ghost { background:transparent; color:var(--ink); border:1px solid rgba(244,241,232,.35); }
+</style>
+</head>
+<body>
+<iframe id="portal" title="SMMA Listening Games" allow="autoplay; fullscreen; clipboard-write"></iframe>
+<div id="cover">
+  <img src="icon.svg" alt="">
+  <h1>SMMA Listening Games</h1>
+  <div class="spin" id="spin"></div>
+  <div id="fallback">
+    <p>Sign in with your school Google account to open the games.</p>
+    <button class="primary" id="signin">Sign in</button>
+    <button class="ghost" id="retry">I've signed in – reload</button>
+    <button class="ghost" id="open">Open in browser</button>
+  </div>
+</div>
+<script src="config.js"></script>
+<script>
+(function () {
+  var url = window.SMMA_CONFIG.execUrl;
+  var frame = document.getElementById('portal');
+  var cover = document.getElementById('cover');
+  var ready = false, timer;
+
+  function load(target) {
+    ready = false;
+    var u = target || url;
+    cover.classList.remove('hidden');
+    document.getElementById('spin').style.display = '';
+    document.getElementById('fallback').style.display = 'none';
+    frame.src = u + (u.indexOf('?') < 0 ? '?' : '&') + 'shell=app';
+    clearTimeout(timer);
+    timer = setTimeout(function () { if (!ready) showFallback(); }, window.SMMA_CONFIG.readyTimeoutMs);
+  }
+  function showFallback() {
+    document.getElementById('spin').style.display = 'none';
+    document.getElementById('fallback').style.display = 'flex';
+  }
+  window.addEventListener('message', function (e) {
+    if (!/(^https:\/\/script\.google\.com$)|(\.googleusercontent\.com$)/.test(e.origin)) return;
+    var d = e.data || {};
+    if (d.type === 'smma-portal-ready') {
+      ready = true; clearTimeout(timer); cover.classList.add('hidden');
+      if (d.title) document.title = d.title;
+      try { e.source.postMessage({ type: 'smma-shell-ack' }, e.origin); } catch (x) {}
+    }
+    if (d.type === 'smma-nav' && /^https:\/\/script\.google\.com\//.test(d.url || '')) load(d.url);
+    if (d.type === 'smma-open-external' && /^https:\/\//.test(d.url || '')) window.open(d.url, '_blank', 'noopener');
+  });
+  document.getElementById('signin').onclick = function () {
+    var w = window.open('https://accounts.google.com/AccountChooser?hd=' + window.SMMA_CONFIG.domain +
+      '&continue=' + encodeURIComponent(url), 'smma-signin', 'width=520,height=680');
+    var poll = setInterval(function () { if (!w || w.closed) { clearInterval(poll); load(); } }, 800);
+  };
+  document.getElementById('retry').onclick = function () { load(); };
+  document.getElementById('open').onclick = function () { window.open(url, '_blank', 'noopener'); };
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  load();
+})();
+</script>
+</body>
+</html>
