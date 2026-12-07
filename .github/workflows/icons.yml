@@ -1,0 +1,30 @@
+name: Build app icons
+on:
+  push:
+    paths: ['icon.svg', 'scripts/maskable.py', '.github/workflows/icons.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  icons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y librsvg2-bin imagemagick
+      - name: Render PNGs
+        run: |
+          python3 scripts/maskable.py
+          rsvg-convert -w 512 icon.svg -o icon-512.png
+          rsvg-convert -w 192 icon.svg -o icon-192.png
+          rsvg-convert -w 64 icon.svg -o favicon.png
+          rsvg-convert -w 512 maskable.svg -o maskable-512.png
+          rsvg-convert -w 180 maskable.svg -o apple-tmp.png
+          convert apple-tmp.png -background '#0A1640' -alpha remove -alpha off apple-touch-icon.png
+          rm apple-tmp.png maskable.svg
+      - name: Commit
+        run: |
+          git config user.name "smma-icons-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add icon-512.png icon-192.png favicon.png maskable-512.png apple-touch-icon.png
+          git diff --cached --quiet || git commit -m "Build app icons"
+          git push
