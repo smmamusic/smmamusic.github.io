@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0f4;--surface:#fff;--ink:#1b2130;--muted:#5d6577;--line:#d6dae3;--accent:#a3172e;--accent-soft:#f6e3e6;--good:#1f7a4a;--hot:#b45309;--hot-soft:#fdf0e1;
+--display:"Montserrat","Arial Black",system-ui,sans-serif;--body:"Montserrat","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5}
+.top{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 18px}
+.top .t{flex:1;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clk{font-family:var(--display);font-weight:800;font-variant-numeric:tabular-nums}
+#qclk{font-size:28px;min-width:92px;text-align:right}#pclk{font-size:14px;opacity:.75;font-weight:600}
+#qclk.warn{color:#f6c453}#qclk.low{color:#ff8a7a}
+.bar{height:5px;background:#2c313b}.bar i{display:block;height:100%;width:100%;background:#f6c453;transition:width 1s linear}.bar i.low{background:#ff8a7a}
+.wrap{max-width:1480px;margin:0 auto;padding:18px 16px 60px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px 22px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 6px}
+h2{font-family:var(--display);font-weight:800;font-size:clamp(20px,2.6vw,26px);line-height:1.15;margin:0}
+.note{font-size:15px;color:var(--muted);margin:0}
+.chip{display:inline-block;font-size:14px;font-weight:700;border-radius:4px;padding:4px 12px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.btn{border:0;border-radius:6px;padding:13px 20px;cursor:pointer;background:var(--accent);color:#fff;font:inherit;font-weight:700;text-decoration:none;display:inline-block;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+ul.rules{padding-left:20px;margin:12px 0}ul.rules li{margin:6px 0}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.5fr);gap:22px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:1fr}.score{position:static!important;max-height:none!important}}
+.part{border-top:1px solid var(--line);padding:14px 0}.part:first-child{border-top:0;padding-top:0}
+.pq{display:flex;justify-content:space-between;gap:10px}.pq b{white-space:nowrap}.mk{color:var(--muted);white-space:nowrap;font-size:15px}
+textarea{width:100%;min-height:80px;margin-top:8px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;resize:vertical;background:#fff;color:var(--ink)}
+textarea:focus{outline:3px solid var(--accent);outline-offset:1px;border-color:transparent}
+.score{position:sticky;top:78px;max-height:calc(100vh - 100px);overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px}
+.score h3{margin:2px 2px 8px;font-size:15px}.score figure.zoom{position:fixed;inset:12px;z-index:60;background:#fff;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 2px 8px rgba(0,0,0,.2)}.score figure.zoom img{width:auto;max-width:none;min-width:100%;cursor:zoom-out}.score figure{margin:0 0 10px}.score img{width:100%;display:block;cursor:zoom-in}.score figcaption{font-size:13px;color:var(--muted);padding:3px 2px}
+.load{min-height:220px;display:grid;place-items:center;color:var(--muted);font-size:15px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.err{color:#b4232c;font-weight:700}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;z-index:9;overflow:auto;cursor:zoom-out;padding:16px}.zoom img{width:min(1700px,100%);display:block;margin:0 auto;background:#fff}
+.toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;display:none;z-index:8}
+.stats{display:flex;gap:24px;flex-wrap:wrap;margin:12px 0}.stats div{font-weight:700;font-size:14px;color:var(--muted)}.stats b{display:block;font-family:var(--display);font-size:28px;color:var(--ink)}
+.aud{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px;background:#f7f8fb}
+.aud h3{margin:0 0 8px;font-size:15px;font-weight:700}.trk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0}
+.trk .lb{flex:1 1 180px;font-weight:700;font-size:15px}.trk .btn{padding:9px 14px;min-height:40px;font-size:15px}
+.trk .pg{flex:1 1 100%;height:6px;background:var(--line);border-radius:3px;overflow:hidden;pointer-events:none}.trk .pg i{display:block;height:100%;width:0;background:var(--accent)}
+.trk .n{font-size:13px;color:var(--muted);white-space:nowrap}
+table.res{width:100%;border-collapse:collapse;font-size:15px;margin-top:14px}.res th,.res td{text-align:left;vertical-align:top;padding:8px;border-bottom:1px solid var(--line)}.res td.m{white-space:nowrap;font-weight:700}.res th{font-size:13px;color:var(--muted)}
+
+.tests{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:14px}
+.tcard{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:#fff;display:flex;flex-direction:column;gap:6px}
+.tcard.lock{opacity:.55}.tcard .no{font-size:13px;font-weight:700;color:var(--accent)}.tcard b{font-size:17px}.tcard .note{font-size:14px}
+.tcard .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;flex-wrap:wrap}
+.pill{font-size:13px;font-weight:700;border-radius:4px;padding:3px 10px;background:#e7f3ec;color:var(--good)}.pill.amber{background:var(--hot-soft);color:var(--hot)}
+input.ans{width:100%;margin-top:8px;font:inherit;font-size:17px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input.ans:focus{outline:3px solid var(--accent);outline-offset:1px;border-color:transparent}
+.single{max-width:860px}
+.fb{border-top:1px solid var(--line);padding:14px 0}.fb:first-of-type{border-top:0}
+.ms{background:#f7f8fb;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:8px;font-size:15px}
+.ms h4{margin:6px 0 2px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.ms ul{margin:2px 0 4px;padding-left:20px}
+.got{font-family:var(--display);font-weight:800;font-size:22px}.got.full{color:var(--good)}.got.part{color:var(--hot)}.got.none{color:var(--accent)}
+.exp{border-left:4px solid var(--good);background:#eef7f1;padding:10px 14px;border-radius:0 10px 10px 0;margin-top:12px}
+.lb{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}@media (max-width:700px){.lb{grid-template-columns:1fr}}
+.lb ol{margin:4px 0;padding-left:22px}.lb li.me{font-weight:700;color:var(--accent)}
+.work{font-size:14px;font-weight:700;color:var(--muted)}
+</style>
+<?!= include_('Theme') ?>
+</head>
+<body>
+<div class="top"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.remove()"><div class="t" id="tt">Harmony and Tonality</div><div class="clk" id="pclk"></div><div class="clk" id="qclk"></div></div>
+<div class="bar"><i id="bar"></i></div>
+<div class="wrap"><div id="app" class="panel load">Loading…</div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const HOME=<?!= JSON.stringify(home) ?>;
+const run=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
+const $=s=>document.querySelector(s), app=$("#app");
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+let S=null, timer=null, drafts={}, dirty=false, busy=false;
+const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",1800)};
+const fail=e=>{busy=false;app.className="panel";app.innerHTML='<p class="err">'+esc(e&&e.message||e)+'</p><p><button class="btn ghost" onclick="location.reload()">Try again</button></p>'};
+const clearClock=()=>{clearInterval(timer);$("#qclk").textContent="";$("#pclk").textContent="";$("#bar").style.width="0%";};
+const first=n=>esc(String(n||"").split(" ")[0]);
+function load(){ // 24 Nov 2026 (speed): screens with no clock running open instantly from this browser's last copy; buttons wait the second it takes to check with the server
+  const K="thState:v1", safe=s=>!!s&&!s.gate&&(s.view==="menu"||s.view==="result"); let c=null; try{ c=JSON.parse(localStorage.getItem(K)||"null"); }catch(e){}
+  const draw=show; if(safe(c)){ document.body.classList.add("syncing"); try{ draw(c); }catch(e){ c=null; } }
+  run("getTheory").then(st=>{ document.body.classList.remove("syncing"); try{ safe(st)?localStorage.setItem(K,JSON.stringify(st)):localStorage.removeItem(K); }catch(e){} if(!(safe(c)&&JSON.stringify(c)===JSON.stringify(st))) draw(st); }).catch(e=>{ document.body.classList.remove("syncing"); fail(e); }); }
+function show(st){ setTimeout(()=>{ try{ pre(st&&st.next); }catch(e){} },300);
+  S=st; clearInterval(timer); stopAll(); app.className="panel"; busy=false;
+  if(st.gate){ clearClock(); app.innerHTML=`<h2>Harmony and Tonality</h2><p>${esc(st.gate)}</p><p><a class="btn" target="_top" href="${esc(HOME)}">Listening Games menu</a></p>`; return; }
+  $("#tt").textContent=`${st.title} · ${st.name||""}`;
+  ({menu,question,feedback,result})[st.view](st);
+}
+function menu(st){
+  clearClock();
+  const done=st.tests.filter(t=>t.sittings).length;
+  app.innerHTML=`<h1>Harmony and Tonality Tests</h1>
+   <p class="note">${st.tests.length} timed tests · one minute per mark, like Section A of Paper 3 · every answer typed · ${done} of ${st.tests.length} completed</p>
+   <ul class="rules"><li>Each question has its own clock. When it reaches zero your answer is saved and marked.</li>
+   <li>Answer with precise vocabulary: name the <b>quality</b> of intervals (major, minor, perfect…), the <b>7th</b> in 7th chords, and the <b>key</b> as well as major/minor.</li>
+   <li>After each question you see your mark and the mark scheme. Your first try at each test counts for the leaderboard; you can retake any test to improve.</li>
+   <li>The tests open in order – finish one to open the next.</li></ul>
+   <div class="tests">${st.tests.map(t=>`<div class="tcard${t.unlocked?"":" lock"}"><span class="no">Test ${t.no}${t.open?" · in progress":""}</span><b>${esc(t.title)}</b><span class="note">${esc(t.sub)}</span>
+     <span class="note">${t.count} questions · ${t.marks} marks · ${t.mins} min</span>
+     <div class="row">${t.first?`<span class="pill${t.first.pct<50?" amber":""}">First try ${t.first.got}/${t.marks} · ${t.first.pct}%</span>`:"<span></span>"}
+     ${t.unlocked?`<span>${t.sittings?`<button class="btn ghost" data-rev="${t.id}">Results</button> `:""}<button class="btn" data-go="${t.id}">${t.open?"Carry on":t.sittings?"Retake":"Start"}</button></span>`:`<span class="note">Finish test ${t.no-1} first</span>`}</div></div>`).join("")}</div>
+   <h2 style="margin-top:22px">Leaderboard <span class="note">(first tries only)</span></h2><div id="lb" class="note">Loading…</div>
+   <div class="foot"><a class="btn ghost" target="_top" href="${esc(HOME)}">Listening Games menu</a>${st.test?'<button class="btn ghost" id="reset">Reset my tests (test account)</button>':''}</div>`;
+  app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ const t=st.tests.find(x=>x.id===b.dataset.go);
+    if(!t.open&&b.dataset.armed!=="1"){ const lab=b.textContent; b.dataset.armed="1"; b.textContent="Press again – the clock starts"; setTimeout(()=>{ if(b.dataset.armed==="1"&&!b.disabled){ b.dataset.armed=""; b.textContent=lab; } },6000); return; }
+    b.disabled=true; b.textContent="Starting…"; run("startTheory",t.id).then(show).catch(fail); });
+  app.querySelectorAll("[data-rev]").forEach(b=>b.onclick=()=>{ b.disabled=true; run("reviewTheory",b.dataset.rev).then(show).catch(fail); });
+  if($("#reset")) $("#reset").onclick=e=>{ const b=e.currentTarget; if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="Press again to delete your test-account sittings"; return; } run("resetTheory").then(show).catch(fail); };
+  run("getTheoryBoard").then(b=>{ const L=(h,a)=>`<div><b>${h}</b>${a.length?`<ol>${a.map(r=>`<li class="${r.me?"me":""}">${esc(r.name)} – ${r.got} marks (${r.tests} test${r.tests>1?"s":""}, ${r.pct}%)</li>`).join("")}</ol>`:'<p class="note">No first tries yet – be the first!</p>'}</div>`;
+    $("#lb").className="lb"; $("#lb").innerHTML=L("Year 12",b.y12||[])+L("Year 13",b.y13||[]); }).catch(()=>{ $("#lb").textContent=""; });
+}
+function question(st){
+  const q=st.q; drafts=Object.assign({},st.draft||{}); dirty=false;
+  const hasSc=(q.score||[]).length; app.className=hasSc?"panel":"panel single";
+  app.innerHTML=`<div class="head"><div><p class="note">${esc(st.t.title)} · Question ${st.idx+1} of ${st.t.count}${st.t.attempt>1?" · retake":""}</p><h2>${esc(q.work)}</h2><p class="work">${esc(q.bars)}</p></div><span class="chip">${q.marks} mark${q.marks>1?"s":""} · ${fmt(q.secs)}</span></div>
+    ${hasSc?'<div class="grid"><div>':''}${audioBox(q)}${q.intro?`<p>${esc(q.intro)}</p>`:""}
+    <div id="parts">${q.parts.map(p=>`<div class="part"><div class="pq"><div>${q.parts.length>1?`<b>(${esc(p.id.slice(-1))})</b>&nbsp; `:""}${esc(p.q)}</div><span class="mk">(${p.marks})</span></div>
+      ${p.marks>1?`<textarea data-p="${esc(p.id)}" spellcheck="false" autocomplete="off" aria-label="Answer">${esc(drafts[p.id]||"")}</textarea>`:`<input class="ans" data-p="${esc(p.id)}" spellcheck="false" autocomplete="off" aria-label="Answer" value="${esc(drafts[p.id]||"")}">`}</div>`).join("")}</div>
+    <div class="foot"><span class="note">Play the recording as often as you like while the clock runs.</span><button class="btn" id="save">Save and mark</button></div>${hasSc?`</div>${scoreBox(q.score)}</div>`:''}`;
+  document.querySelectorAll("#parts [data-p]").forEach(t=>{ t.addEventListener("input",()=>{ drafts[t.dataset.p]=t.value; dirty=true; });
+    t.addEventListener("paste",e=>e.preventDefault()); t.addEventListener("drop",e=>e.preventDefault());
+    t.addEventListener("keydown",e=>{ if(e.key==="Enter"&&t.tagName==="INPUT"){ e.preventDefault(); $("#save").click(); } }); });
+  wireAudio(q); wireScore(); window.scrollTo(0,0);
+  let armed=false;
+  $("#save").onclick=()=>{ const blank=[...document.querySelectorAll("#parts [data-p]")].some(t=>!t.value.trim());
+    if(blank&&!armed){ armed=true; $("#save").textContent="An answer is blank – press again to save"; setTimeout(()=>{armed=false; if($("#save")) $("#save").textContent="Save and mark";},3000); return; }
+    lock(false); };
+  const end=Date.now()+st.left*1000;
+  const tick=()=>{ const left=(end-Date.now())/1000, frac=Math.max(0,left/q.secs);
+    $("#qclk").textContent=fmt(left); $("#pclk").textContent=fmt(Math.max(0,left)+st.laterSecs)+" left in test";
+    $("#qclk").className="clk"+(frac<=.2||left<=15?" low":frac<=.5?" warn":""); $("#bar").style.width=(frac*100)+"%"; $("#bar").className=frac<=.2?"low":"";
+    if(left<=0){ clearInterval(timer); lock(true); } };
+  tick(); timer=setInterval(tick,250);
+}
+function lock(byClock){
+  if(busy) return; busy=true; clearInterval(timer); stopAll();
+  document.querySelectorAll("#parts [data-p]").forEach(t=>{ drafts[t.dataset.p]=t.value; t.disabled=true; });
+  if($("#save")){ $("#save").disabled=true; $("#save").textContent="Marking…"; }
+  if(byClock) toast("Time – answer saved");
+  // 24 Nov 2026 (no wait after answering): mark here with the same auto-marker, show the feedback at once, save in the background.
+  const cur=S; let local=null; try{ local=localMark(cur,drafts); }catch(e){ local=null; }
+  if(local) show(local);
+  const send=n=>run("lockTheory",cur.t.id,cur.idx,drafts,!!byClock).catch(e=>{ if(n<3) return new Promise(r=>setTimeout(r,2000)).then(()=>send(n+1)); throw e; });
+  PEND=send(0).then(st=>{ if(!local) return show(st);
+    if(S.view==="feedback"&&S.idx===local.idx){ if(st.view==="feedback"&&st.idx===local.idx){ const same=st.fb.parts.every((p,i)=>local.fb.parts[i]&&p.got===local.fb.parts[i].got); const nx=S.next; S=st; if(!S.next) S.next=nx; if(!same) show(st); } else show(st); }
+  }).catch(e=>{ fail(e); });
+  PEND.catch(()=>{});
+}
+let PEND=Promise.resolve();
+const deob=(id,k)=>{ const b=atob(k), a=new Uint8Array(b.length); for(let i=0;i<b.length;i++) a[i]=b.charCodeAt(i)^(id.charCodeAt(i%id.length)&127); return JSON.parse(new TextDecoder().decode(a)); };
+function localMark(cur,dr){ const q=cur.q; if(!q||!q.k) return null; const K=deob(String(q.id),q.k);
+  const parts=q.parts.map(p=>{ const kp=K.parts.find(x=>x.id===p.id)||{}; const their=String(dr[p.id]||"").trim(); let got=0;
+    try{ const m=o12AutoMark_(Object.assign({},kp,{marks:p.marks}),their); got=Number(m.mark)||0; }catch(e){ got=0; }
+    return {id:p.id,q:p.q,marks:p.marks,got:got,their:their||"(no answer)",asked:false,answer:kp.answer||[],accept:kp.accept||[],reject:kp.reject||[]}; });
+  return Object.assign({},cur,{view:"feedback",idx:cur.idx+1,fb:{n:q.n,work:q.work,bars:q.bars,exp:K.exp,marks:q.marks,basis:K.basis,score:q.score,parts:parts},next:cur.next,laterSecs:cur.laterSecs}); }
+// ---- the same auto-marker the server uses (copied from Oola12.gs, 24 Nov 2026) ----
+function o12Norm_(s) {
+  return String(s || '').toLowerCase().replace(/♭/g, 'b').replace(/♯/g, '#').replace(/♮/g, '')
+    .replace(/\b([a-g])\s*-?\s*flat\b/g, '$1b').replace(/\b([a-g])\s*-?\s*sharp\b/g, '$1#').replace(/\b([a-g])\s*natural\b/g, '$1')
+    .replace(/[–—−]/g, '-').replace(/\s+/g, ' ').trim();
+}
+function o12Any_(t, list) { return (list || []).some(r => new RegExp(r, 'i').test(t)); }
+function o12Pos_(t, list) { let best = -1; (list || []).forEach(r => { const m = new RegExp(r, 'i').exec(t); if (m && (best < 0 || m.index < best)) best = m.index; }); return best; }
+// ---- Spelling tolerance for the auto-marker (added 20 Nov 2026, Ngoni). Used by the Y12 OOLA and the Harmony and Tonality tests;
+// typedOk_ in Code.gs uses the same rules for typed set-work test answers and the Y13 OOLA.
+// A clear, unintentional spelling slip in a music term earns the mark:
+//   'interupted' → interrupted, 'phyrgian' → phrygian, 'perfec' → perfect, 'minor 2rd' → minor 2nd.
+// Safeguards, so a different answer is never mistaken for a slip:
+//   • only words of 5+ letters are corrected – note names, numbers and Roman numerals are never touched;
+//   • the slip must start with the same letter as the term (so 'perfect' can never become 'imperfect');
+//   • one slip allowed (two in words of 9+ letters); a swapped pair of letters counts as one slip;
+//   • a word that is itself a term in the rule (major, minor, perfect, plagal …) is never changed;
+//   • if the slip is equally close to two terms, it is left alone;
+
+function o12Ordinals_(t) {   // '2rd' → '2nd', '3th' → '3rd', '5nd' → '5th' …
+  return t.replace(/\b(\d+)\s*(st|nd|rd|th)\b/g, (m, n) => {
+    const k = Number(n) % 100, e = (k >= 11 && k <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[k % 10] || 'th');
+    return n + e;
+  });
+}
+function o12Dist_(a, b, cap) {   // optimal-string-alignment distance (counts a swapped pair as one), stops early past cap
+  if (Math.abs(a.length - b.length) > cap) return cap + 1;
+  const d = [];
+  for (let i = 0; i <= a.length; i++) { d[i] = [i]; }
+  for (let j = 0; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    let rowMin = Infinity;
+    for (let j = 1; j <= b.length; j++) {
+      const c = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      rowMin = Math.min(rowMin, d[i][j]);
+    }
+    if (rowMin > cap) return cap + 1;
+  }
+  return d[a.length][b.length];
+}
+function o12Vocab_(rule) {   // the music terms named in this part's rule (accept and reject lists)
+  const v = {};
+  (rule.points || []).forEach(pt => [].concat(pt.re || [], pt.all || [], pt.not || []).forEach(r =>
+    (String(r).toLowerCase().replace(/\\[a-z]/g, ' ').match(/[a-z]{5,}/g) || []).forEach(w => v[w] = true)));
+  return Object.keys(v);
+}
+function o12Respell_(t, rule) { return o12RespellWords_(t, o12Vocab_(rule)); }
+function o12RespellWords_(t, vocab) {   // returns {text, fixes[]}
+  const known = {}, fixes = [];
+  vocab.forEach(w => known[w] = true);
+  const text = t.replace(/[a-z]{5,}/g, w => {
+    if (known[w]) return w;
+    const cap = w.length >= 9 ? 2 : 1;
+    let best = null, bestD = cap + 1, tie = false;
+    vocab.forEach(v => {
+      if (v[0] !== w[0]) return;
+      if (w.length < v.length && v.indexOf(w) === 0 && v.length - w.length > cap) return;
+      const dd = o12Dist_(w, v, cap);
+      if (dd < bestD) { best = v; bestD = dd; tie = false; } else if (dd === bestD && v !== best) tie = true;
+    });
+    if (!best || tie || bestD > cap) return w;
+    fixes.push(w + ' → ' + best); return best;
+  });
+  return { text: text, fixes: fixes };
+}
+function o12AutoMark_(p, answer) {   // exact marking first; if marks are missing, try again with clear spelling slips corrected (20 Nov 2026, Ngoni)
+  const base = o12AutoMarkExact_(p, answer);
+  if (base.mark === '' || base.mark >= p.marks || !p.auto) return base;
+  const t = o12Norm_(answer); if (!t || t === '(no answer)') return base;
+  const ord = o12Ordinals_(t), rs = o12Respell_(ord, p.auto);
+  if (ord === t && !rs.fixes.length) return base;
+  const alt = o12AutoMarkExact_(p, rs.text);
+  if (alt.mark === '' || alt.mark <= base.mark) return base;
+  const f = rs.fixes.slice(); if (ord !== t) f.unshift('number ending (e.g. 2rd → 2nd)');
+  return { mark: alt.mark, why: alt.why + ' · spelling slip credited: ' + f.join(', ') };
+}
+function o12AutoMarkExact_(p, answer) {
+  const rule = p.auto, t = o12Norm_(answer);
+  if (!rule) return { mark: '', why: 'No auto rule – mark by hand' };
+  if (!t || t === '(no answer)') return { mark: 0, why: 'No answer' };
+  const hit = {}, got = [];
+  rule.points.forEach(pt => {
+    const ok = (!pt.re || o12Any_(t, pt.re)) && (pt.all || []).every(r => new RegExp(r, 'i').test(t)) && !o12Any_(t, pt.not) && (!pt.needs || hit[pt.needs]);
+    if (ok) { hit[pt.l] = true; got.push(pt); }
+  });
+  let credited = got;
+  if (rule.ordered) {   // chords in order: credit the longest run that appears in the right order
+    const idx = rule.points.map(pt => got.indexOf(pt) >= 0 ? o12Pos_(t, pt.re) : -1);
+    let last = -1; credited = rule.points.filter((pt, i) => { if (idx[i] >= 0 && idx[i] > last) { last = idx[i]; return true; } return false; });
+  }
+  const mark = Math.min(p.marks, credited.length);
+  const why = credited.length ? '✓ ' + credited.map(pt => pt.l).join('; ✓ ') : 'No mark-scheme point found';
+  const flag = (!mark && t.length > 25) ? ' · CHECK: long answer, no point matched' : (credited.length > p.marks ? ' · capped at ' + p.marks : '');
+  return { mark: mark, why: why + flag };
+}
+
+function msList(h,a){ return a&&a.length?`<h4>${h}</h4><ul>${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""; }
+function feedback(st){
+  clearClock(); const f=st.fb, got=f.parts.reduce((a,p)=>a+p.got,0), cls=got>=f.marks?"full":got>0?"part":"none";
+  const last=st.idx>=st.t.count;
+  const hasSc=(f.score||[]).length; app.className=hasSc?"panel":"panel single";
+  app.innerHTML=`<div class="head"><div><p class="note">${esc(st.t.title)} · Question ${f.n} of ${st.t.count}</p><h2>${esc(f.work)}</h2><p class="work">${esc(f.bars)}</p></div><span class="got ${cls}">${got}/${f.marks}</span></div>
+   ${hasSc?'<div class="grid"><div>':''}${f.parts.map(p=>`<div class="fb"><div class="pq"><div>${f.parts.length>1?`<b>(${esc(p.id.slice(-1))})</b>&nbsp; `:""}${esc(p.q)}</div><span class="got ${p.got>=p.marks?"full":p.got>0?"part":"none"}" style="font-size:18px">${p.got}/${p.marks}</span></div>
+     <p style="margin:6px 0">Your answer: <b>${esc(p.their)}</b></p>
+     <div class="ms">${msList("Mark scheme",p.answer)}${msList("Also accept",p.accept)}${msList("Do not accept",p.reject)}</div>
+     ${p.got<p.marks&&p.their&&p.their!=="(no answer)"?`<p><button class="btn ghost" data-ask="${esc(p.id)}" ${p.asked?"disabled":""}>${p.asked?"Sent to Mr Masiyakurima":"I think my answer deserves the mark – ask Mr Masiyakurima"}</button></p>`:""}</div>`).join("")}
+   <div class="exp"><b>Why:</b> ${esc(f.exp)}</div>${f.basis?`<p class="note" style="margin-top:8px">Source: ${esc(f.basis)}</p>`:""}
+   <div class="foot"><span class="note">The next clock starts when you press the button.</span><button class="btn" id="next">${last?"Finish and see my result":"Next question"}</button></div>${hasSc?`</div>${scoreBox(f.score)}</div>`:''}`;
+  app.querySelectorAll("[data-ask]").forEach(b=>b.onclick=()=>{ b.disabled=true; run("askTheoryCheck",st.t.id,b.dataset.ask).then(()=>{ b.textContent="Sent to Mr Masiyakurima"; }).catch(()=>{ b.disabled=false; }); });
+  wireScore();
+  $("#next").onclick=()=>{ const base=S, nx=base.next; $("#next").disabled=true; const go=()=>run("nextTheory",base.t.id);
+    if(nx&&!last){ const qs=Object.assign({},base,{view:"question",left:nx.secs,q:nx,draft:{},next:null,laterSecs:Math.max(0,(base.laterSecs||0)-nx.secs)}); show(qs);
+      PEND.then(go).then(st2=>{ if(S.view==="question"&&S.idx===qs.idx&&st2.view==="question"&&st2.idx===qs.idx){ S.next=st2.next; try{ pre(S.next); }catch(e){} S.laterSecs=st2.laterSecs; } else show(st2); }).catch(fail);
+    } else { $("#next").textContent="Finishing…"; PEND.then(go).then(show).catch(fail); } };
+  window.scrollTo(0,0);
+}
+function result(st){
+  clearClock(); const R=st.result;
+  app.className="panel";
+  app.innerHTML=`<h1>${esc(R.title)}: ${R.got}/${R.total}</h1>
+   <p>Well done for finishing, ${first(st.name)}. ${R.first?"This was your first try, so it counts for the leaderboard.":"This was a retake – your first try is the one on the leaderboard, and this one shows how far you have come."}</p>
+   <div class="stats"><div><b>${R.got}/${R.total}</b>marks</div><div><b>${R.pct}%</b>score</div><div><b>${esc(R.grade)}</b>grade (OOLA bands)</div></div>
+   <p class="note">Marks are provisional: Mr Masiyakurima checks them, and any he changes update your results.</p>
+   <table class="res"><thead><tr><th>Question</th><th>Your answer</th><th>Mark</th><th>Mark scheme</th></tr></thead><tbody>${R.rows.map(r=>r.parts.map((p,i)=>`<tr><td>${i?"":`<b>${r.n}</b> · ${esc(r.work)}<br>`}<span class="note">${esc(p.q)}</span></td><td>${esc(p.their)}</td><td class="m">${p.got}/${p.marks}</td><td>${esc(p.answer)}</td></tr>`).join("")).join("")}</tbody></table>
+   <div class="foot"><button class="btn" id="menu">Back to the tests</button></div>`;
+  $("#menu").onclick=()=>run("closeTheoryResult").then(show).catch(fail);
+  window.scrollTo(0,0);
+}
+// ---- Score: official skeleton score / full score for the question (click to enlarge).
+const SC={};
+function scoreBox(a){ return `<aside class="score"><h3>Score</h3>${a.map(x=>`<figure><img data-sc="${esc(x.f)}" alt="Score extract"><figcaption>${esc(x.cap)}</figcaption></figure>`).join("")}</aside>`; }
+function wireScore(){ document.querySelectorAll("[data-sc]").forEach(img=>{ const f=img.dataset.sc;
+  scUrl(f).then(u=>{ img.src=u; }).catch(()=>{ img.alt="Score could not load – refresh the page"; });
+  img.onclick=()=>img.parentNode.classList.toggle("zoom"); }); }
+const SCP={}; const scUrl=f=>SC[f]?Promise.resolve(SC[f]):SCP[f]||(SCP[f]=run("getTheoryScore",f).then(u=>(SC[f]=u)).catch(e=>{ delete SCP[f]; throw e; }));
+function pre(q){ if(!q) return; (q.audio||[]).forEach(x=>audUrl(x.f).catch(()=>{})); (q.score||[]).forEach(x=>scUrl(x.f).catch(()=>{})); }   // 24 Nov 2026: the next question's recording and score download while the pupil reads the feedback
+// ---- Audio: Play (always from the start) and Stop only.
+const AUD={}, PLAYS={}; let cur=null;
+const AUDP={}; const audUrl=f=>AUD[f]?Promise.resolve(AUD[f]):AUDP[f]||(AUDP[f]=run("getTheoryAudio",f).then(u=>{const b=atob(u.split(",")[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return (AUD[f]=URL.createObjectURL(new Blob([a],{type:"audio/mpeg"})));}).catch(e=>{ delete AUDP[f]; throw e; }));
+function audioBox(q){
+  const a=q.audio||[]; if(!a.length) return "";
+  return `<div class="aud"><h3>Recording</h3>${a.map((x,i)=>`<div class="trk"><span class="lb">${esc(x.label)}</span>
+    <button class="btn" data-play="${i}" disabled>Loading…</button><button class="btn ghost" data-stop="${i}" disabled>Stop</button><span class="n" data-n="${i}"></span>
+    <div class="pg" aria-hidden="true"><i data-pg="${i}"></i></div></div>`).join("")}</div>`;
+}
+function stopAll(){ if(cur){ try{cur.el.pause();}catch(e){} cur.btn.textContent="Play"; cur.bar.style.width="0%"; cur=null; } }
+function wireAudio(q){
+  (q.audio||[]).forEach((x,i)=>{
+    const play=document.querySelector(`[data-play="${i}"]`), stop=document.querySelector(`[data-stop="${i}"]`), bar=document.querySelector(`[data-pg="${i}"]`), n=document.querySelector(`[data-n="${i}"]`);
+    const showN=()=>{ const k=PLAYS[x.f]||0; n.textContent=k?`Played ${k} time${k>1?"s":""}`:""; };
+    audUrl(x.f).then(url=>{
+      const el=new Audio(url); el.preload="auto";
+      el.addEventListener("timeupdate",()=>{ if(cur&&cur.el===el&&el.duration) bar.style.width=(el.currentTime/el.duration*100)+"%"; });
+      el.addEventListener("ended",()=>{ if(cur&&cur.el===el){ bar.style.width="100%"; play.textContent="Play again"; cur=null; } });
+      play.disabled=false; stop.disabled=false; play.textContent="Play"; showN();
+      play.onclick=()=>{ stopAll(); el.currentTime=0; cur={el,btn:play,bar}; play.textContent="Playing…"; PLAYS[x.f]=(PLAYS[x.f]||0)+1; showN(); el.play().catch(()=>{ play.textContent="Play"; cur=null; }); };
+      stop.onclick=()=>{ if(cur&&cur.el===el) stopAll(); };
+    }).catch(()=>{ play.textContent="Recording unavailable"; n.textContent="Tell Mr Masiyakurima."; });
+  });
+}
+// drafts save every 5 seconds while typing, so a closed page loses nothing
+setInterval(()=>{ if(dirty&&S&&S.view==="question"&&!busy){ dirty=false; run("saveTheoryDraft",S.t.id,S.q.id,drafts).catch(()=>{dirty=true;}); } },5000);
+document.addEventListener("visibilitychange",()=>{ if(!S||S.view!=="question"||document.hidden||busy) return; run("getTheory").then(st=>{ if(st.view!=="question"||st.idx!==S.idx) show(st); }).catch(()=>{}); });
+const ping=()=>{ if(document.visibilityState==="visible") try{ google.script.run.withFailureHandler(()=>{}).ping("theory", S&&S.t?"Harmony & Tonality · "+S.t.title:"Harmony & Tonality",""); }catch(e){} };
+setInterval(ping,60000);
+load();
+}
+</script>
+</body>
+</html>
