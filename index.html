@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SMMA Listening Games</title>
+<title>SMMA Music</title>
 <meta name="theme-color" content="#0e1b33">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="SMMA Games">
+<meta name="apple-mobile-web-app-title" content="SMMA Music">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png" type="image/png">
@@ -15,34 +15,66 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --navy:#0e1b33; --gold:#d4af37; --ink:#f4f1e8; }
+  :root { --navy:#0e1b33; --navy2:#16284a; --gold:#d4af37; --ink:#f4f1e8; --dim:rgba(244,241,232,.7); }
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; background:var(--navy); color:var(--ink); font-family:Montserrat,system-ui,sans-serif; overflow:hidden; }
   .page { position:fixed; inset:0; width:100%; height:100%; border:0; background:var(--navy); visibility:hidden; z-index:1; }
-  .page.on { visibility:visible; z-index:2; }
-  #bar { position:fixed; top:0; left:0; height:3px; width:0; background:var(--gold); z-index:5; opacity:0; transition:width 8s cubic-bezier(.1,.7,.2,1), opacity .2s; }
+  .page.on { visibility:visible; z-index:3; }
+  #menu { position:fixed; inset:0; overflow-y:auto; -webkit-overflow-scrolling:touch; z-index:2; padding:max(18px,env(safe-area-inset-top)) 16px 40px; }
+  #menu > * { max-width:760px; margin-left:auto; margin-right:auto; }
+  body.paged #menu { visibility:hidden; }
+  .top { display:flex; align-items:center; gap:14px; margin-bottom:14px; }
+  .top img { width:52px; height:52px; border-radius:13px; }
+  .top h1 { margin:0; font-weight:800; letter-spacing:.06em; text-transform:uppercase; font-size:1.25rem; }
+  .who { margin:2px 0 0; color:var(--dim); font-size:.9rem; }
+  .mir { color:var(--gold); font-weight:700; }
+  .todo { background:var(--navy2); border-left:4px solid var(--gold); border-radius:10px; padding:10px 14px; margin-bottom:14px; }
+  .todo h3 { margin:0 0 6px; }
+  .todo ul { margin:0; padding-left:18px; line-height:1.5; }
+  .ks { display:flex; gap:6px; margin:6px auto 12px; flex-wrap:wrap; }
+  .ks button { flex:1; min-width:96px; font:700 .9rem Montserrat,sans-serif; padding:10px 8px; border-radius:10px; border:1px solid rgba(244,241,232,.25); background:transparent; color:var(--ink); cursor:pointer; }
+  .ks button.on { background:var(--gold); color:var(--navy); border-color:var(--gold); }
+  .lvl h2 { margin:6px 0 0; font-size:1.2rem; }
+  .lvl p { margin:2px 0 8px; color:var(--dim); font-size:.9rem; }
+  h3 { font-size:.8rem; text-transform:uppercase; letter-spacing:.08em; color:var(--gold); margin:18px auto 8px; }
+  .tiles { list-style:none; margin:0 auto; padding:0; display:grid; gap:8px; }
+  .tile { width:100%; display:flex; align-items:center; gap:12px; text-align:left; font:inherit; color:inherit; background:var(--navy2); border:1px solid rgba(244,241,232,.12); border-radius:12px; padding:13px 14px; cursor:pointer; transition:transform .08s, border-color .15s; }
+  .tile:hover { border-color:rgba(212,175,55,.6); }
+  .tile:active { transform:scale(.985); }
+  .tile.busy { border-color:var(--gold); }
+  .tx { flex:1; min-width:0; }
+  .nm { display:block; font-weight:700; }
+  .by { display:block; color:var(--dim); font-size:.85rem; margin-top:2px; line-height:1.35; }
+  .pr { font-size:.8rem; color:var(--dim); text-align:right; min-width:92px; }
+  .pr b { color:var(--ink); }
+  .bar { display:block; height:4px; background:rgba(244,241,232,.15); border-radius:2px; margin-top:5px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--gold); }
+  .go { color:var(--gold); font-size:1.5rem; line-height:1; }
+  .note { color:var(--dim); font-size:.85rem; text-align:center; }
+  #bar { position:fixed; top:0; left:0; height:3px; width:0; background:var(--gold); z-index:6; opacity:0; transition:width 8s cubic-bezier(.1,.7,.2,1), opacity .2s; }
   #bar.go { width:85%; opacity:1; }
   #bar.done { width:100%; opacity:0; transition:width .2s, opacity .3s .2s; }
-  #cover { position:fixed; inset:0; z-index:4; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; padding:24px; text-align:center; background:var(--navy); transition:opacity .25s; }
+  #cover { position:fixed; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; padding:24px; text-align:center; background:var(--navy); transition:opacity .25s; }
   #cover.hidden { opacity:0; pointer-events:none; }
   #cover img { width:96px; height:96px; border-radius:22px; }
-  h1 { margin:0; font-weight:800; letter-spacing:.06em; text-transform:uppercase; font-size:1.3rem; }
+  #cover h1 { margin:0; font-weight:800; letter-spacing:.06em; text-transform:uppercase; font-size:1.3rem; }
   .spin { width:34px; height:34px; border:3px solid rgba(212,175,55,.25); border-top-color:var(--gold); border-radius:50%; animation:s 0.8s linear infinite; }
   @keyframes s { to { transform:rotate(360deg); } }
   #fallback { display:none; flex-direction:column; gap:12px; align-items:center; }
   #fallback p { margin:0; max-width:30ch; line-height:1.5; }
-  button { font:700 1rem Montserrat,sans-serif; text-transform:uppercase; letter-spacing:.05em; padding:14px 26px; border-radius:12px; border:0; cursor:pointer; }
+  #cover button { font:700 1rem Montserrat,sans-serif; text-transform:uppercase; letter-spacing:.05em; padding:14px 26px; border-radius:12px; border:0; cursor:pointer; }
   .primary { background:var(--gold); color:var(--navy); }
-  .ghost { background:transparent; color:var(--ink); border:1px solid rgba(244,241,232,.35); }
+  .ghost { background:transparent; color:var(--ink); border:1px solid rgba(244,241,232,.35) !important; }
 </style>
 </head>
 <body>
 <div id="bar"></div>
-<iframe class="page on" id="pageA" title="SMMA Listening Games" allow="autoplay; fullscreen; clipboard-write"></iframe>
-<iframe class="page" id="pageB" title="SMMA Listening Games" allow="autoplay; fullscreen; clipboard-write"></iframe>
+<main id="menu" aria-label="Games menu"></main>
+<iframe class="page" id="pageA" title="SMMA Music" allow="autoplay; fullscreen; clipboard-write"></iframe>
+<iframe class="page" id="pageB" title="SMMA Music" allow="autoplay; fullscreen; clipboard-write"></iframe>
 <div id="cover">
   <img src="icon.svg" alt="">
-  <h1>SMMA Listening Games</h1>
+  <h1>SMMA Music</h1>
   <div class="spin" id="spin"></div>
   <div id="fallback">
     <p>Sign in with your school Google account to open the games.</p>
@@ -53,76 +85,129 @@
 </div>
 <script src="config.js"></script>
 <script src="api.js"></script>
+<script src="menu.js"></script>
 <script>
 (function () {
-  var url = window.SMMA_CONFIG.execUrl;
+  var CFG = window.SMMA_CONFIG, url = CFG.execUrl;
   var A = document.getElementById('pageA'), B = document.getElementById('pageB');
   var cover = document.getElementById('cover'), bar = document.getElementById('bar');
-  var shown = A, pending = null, first = true, timer;
+  var shown = null, pending = null, timer, coverUp = true, menuTried = false;
+  var startMenu = CFG.start !== 'portal';
+  var MKEY = 'smma-menu-v1';
 
+  // Frames are moved with location.replace so they never add entries to the browser history (Back always returns to the menu).
+  function nav(f, u) { try { f.contentWindow.location.replace(u); } catch (x) { f.src = u; } }
   function withShell(u) { return u + (u.indexOf('?') < 0 ? '?' : '&') + 'shell=app'; }
-  function other() { return shown === A ? B : A; }
-  // Apps Script puts the real page in a nested sandbox frame: find which of our two frames it lives in
   function frameOf(win) {
     try { for (var w = win, i = 0; w && i < 5; i++) { if (w === A.contentWindow) return A; if (w === B.contentWindow) return B; if (w === w.parent) break; w = w.parent; } } catch (x) {}
     return null;
   }
+  // A link back to the portal's front page or to the games menu opens the menu drawn here (instant, no page load).
+  function isMenuUrl(u) {
+    try { var q = new URL(u).searchParams, keys = []; q.forEach(function (v, k) { if (k !== 'shell') keys.push(k); });
+      return keys.length === 0 || (keys.length === 1 && q.get('g') === 'games'); } catch (x) { return false; }
+  }
+  function hideCover() { if (coverUp) { coverUp = false; cover.classList.add('hidden'); } }
+  function showFallback() {
+    cover.classList.remove('hidden'); coverUp = true;
+    document.getElementById('spin').style.display = 'none';
+    document.getElementById('fallback').style.display = 'flex';
+  }
+  function busy(on) { if (on) { bar.className = ''; void bar.offsetWidth; bar.className = 'go'; } else bar.className = 'done'; }
 
-  // Every page after the first loads in the hidden frame and only swaps in once it says it is ready,
-  // so the pupil never sees a blank or white frame between pages.
-  function load(target) {
-    var u = target || url, f = first ? shown : other();
-    pending = f;
-    clearTimeout(timer);
-    if (first) {
-      cover.classList.remove('hidden');
-      document.getElementById('spin').style.display = '';
-      document.getElementById('fallback').style.display = 'none';
-    } else {
-      bar.className = ''; void bar.offsetWidth; bar.className = 'go';
-    }
-    f.src = withShell(u);
+  // Pages load in a hidden frame and only come into view once they say they are ready, so there is never a blank screen.
+  function openPage(target) {
+    var f = shown === A ? B : A;
+    pending = f; clearTimeout(timer);
+    if (coverUp && !startMenu && !shown) {
+      document.getElementById('spin').style.display = ''; document.getElementById('fallback').style.display = 'none';
+    } else busy(true);
+    nav(f, withShell(target));
     timer = setTimeout(function () {
       if (pending !== f) return;
-      if (first) showFallback(); else swap(f);   // slow page: show it anyway rather than leave the pupil waiting
-    }, window.SMMA_CONFIG.readyTimeoutMs);
+      if (coverUp && !shown) showFallback(); else swap(f);   // slow page: show it anyway rather than leave the pupil waiting
+    }, CFG.readyTimeoutMs);
   }
   function swap(f, title) {
     clearTimeout(timer); pending = null;
     if (f !== shown) {
-      f.classList.add('on'); var old = shown; shown = f;
-      old.classList.remove('on');
-      setTimeout(function () { if (old !== shown && old !== pending) old.src = 'about:blank'; }, 400);
+      var old = shown; f.classList.add('on'); shown = f;
+      if (old) old.classList.remove('on');
+      setTimeout(function () { if (old && old !== shown && old !== pending) nav(old, 'about:blank'); }, 400);
     }
+    document.body.classList.add('paged');
     if (title) document.title = title;
-    bar.className = 'done';
-    if (first) { first = false; cover.classList.add('hidden'); }
+    busy(false); hideCover();
+    document.querySelectorAll('.tile.busy').forEach(function (t) { t.classList.remove('busy'); });
   }
-  function showFallback() {
-    document.getElementById('spin').style.display = 'none';
-    document.getElementById('fallback').style.display = 'flex';
+  window.SMMA_OPEN = function (u) {
+    if (isMenuUrl(u)) return showMenu();
+    try { history.pushState({ p: 1 }, ''); } catch (x) {}
+    var t = document.querySelector('[data-go="' + (window.CSS && CSS.escape ? CSS.escape(u) : u) + '"]'); if (t) t.classList.add('busy');
+    openPage(u);
+  };
+
+  // ---- the menu ----
+  function cachedMenu() { try { return JSON.parse(localStorage.getItem(MKEY) || 'null'); } catch (x) { return null; } }
+  function loadMenu() {
+    menuTried = true;
+    var c = cachedMenu();
+    if (c && c.m) { SMMA_MENU.draw(c.m, c.p, false); hideCover(); }
+    var t0 = Date.now(), wait = setInterval(function () {
+      if (SMMA_API.ready()) { clearInterval(wait); return; }
+      if (Date.now() - t0 > CFG.readyTimeoutMs) { clearInterval(wait); showFallback(); }   // the data bridge has not answered: most likely not signed in
+    }, 250);
+    Promise.all([SMMA_API.call('getMenu'), SMMA_API.call('getPuzzleMenu').catch(function () { return null; })]).then(function (r) {
+      var m = r[0], p = r[1] && !r[1].gate ? r[1] : null;
+      if (!m) return;
+      if (m.needProfile) { try { localStorage.removeItem(MKEY); } catch (x) {} return openPage(url + '?g=games&full=1'); }   // first visit: the old menu asks for name and class
+      if (!m.mirror) try { localStorage.setItem(MKEY, JSON.stringify({ m: strip(m), p: p ? { sets: p.sets, krillion: p.krillion, krillionGcse: p.krillionGcse } : null })); } catch (x) {}
+      if (!pending && !document.body.classList.contains('paged')) { SMMA_MENU.draw(m, p, true); hideCover(); }
+      else SMMA_MENU.last = [m, p, true];
+    }).catch(function (e) {
+      var s = document.getElementById('sync'); if (s) s.textContent = 'Could not update just now. ' + (e && e.message || '');
+      if (!cachedMenu()) showFallback();
+    });
   }
+  // The copy kept on this device holds the game list only: no name, class, progress or to-do list.
+  function strip(m) {
+    return { games: (m.games || []).map(function (x) { return { id: x.id, level: x.level, title: x.title, work: x.work, n: x.n }; }),
+      lat: m.lat, notes: m.notes, oola: m.oola, oola12: m.oola12, oola13t: m.oola13t, compose: m.compose, vocab: m.vocab, live: m.live, theory: m.theory, deepcuts: m.deepcuts };
+  }
+  function showMenu() {
+    clearTimeout(timer); pending = null; busy(false);
+    document.body.classList.remove('paged'); document.title = 'SMMA Music';
+    var old = shown; shown = null;
+    if (old) { old.classList.remove('on'); setTimeout(function () { if (old !== shown && old !== pending) nav(old, 'about:blank'); }, 300); }   // stops any audio still playing
+    if (SMMA_MENU.last) SMMA_MENU.draw.apply(null, SMMA_MENU.last);
+    loadMenu();   // progress may have changed
+  }
+  window.addEventListener('popstate', function () { if (document.body.classList.contains('paged') || pending) showMenu(); });
 
   window.addEventListener('message', function (e) {
     if (!/(^https:\/\/script\.google\.com$)|(\.googleusercontent\.com$)/.test(e.origin)) return;
     var d = e.data || {}, f = frameOf(e.source);
-    if (!f) return;   // the hidden data bridge and anything else are not pages
+    if (!f) return;   // the hidden data bridge is not a page
     if (d.type === 'smma-portal-ready') {
       try { e.source.postMessage({ type: 'smma-shell-ack' }, e.origin); } catch (x) {}
       if (f === pending || (f === shown && !pending)) swap(f, d.title);
     }
-    if (d.type === 'smma-nav' && /^https:\/\/script\.google\.com\//.test(d.url || '')) load(d.url);
+    if (d.type === 'smma-nav' && /^https:\/\/script\.google\.com\//.test(d.url || '')) { if (isMenuUrl(d.url)) showMenu(); else openPage(d.url); }
     if (d.type === 'smma-open-external' && /^https:\/\//.test(d.url || '')) window.open(d.url, '_blank', 'noopener');
   });
+
+  function restart() {
+    document.getElementById('spin').style.display = ''; document.getElementById('fallback').style.display = 'none';
+    SMMA_API.reconnect(); if (startMenu) loadMenu(); else { shown = null; openPage(url); }
+  }
   document.getElementById('signin').onclick = function () {
-    var w = window.open('https://accounts.google.com/AccountChooser?hd=' + window.SMMA_CONFIG.domain +
-      '&continue=' + encodeURIComponent(url), 'smma-signin', 'width=520,height=680');
-    var poll = setInterval(function () { if (!w || w.closed) { clearInterval(poll); first = true; load(); if (window.SMMA_API) SMMA_API.reconnect(); } }, 800);
+    var w = window.open('https://accounts.google.com/AccountChooser?hd=' + CFG.domain + '&continue=' + encodeURIComponent(url), 'smma-signin', 'width=520,height=680');
+    var poll = setInterval(function () { if (!w || w.closed) { clearInterval(poll); restart(); } }, 800);
   };
-  document.getElementById('retry').onclick = function () { first = true; load(); if (window.SMMA_API) SMMA_API.reconnect(); };
+  document.getElementById('retry').onclick = restart;
   document.getElementById('open').onclick = function () { window.open(url, '_blank', 'noopener'); };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-  load();
+  if (startMenu) loadMenu(); else openPage(url);
 })();
 </script>
 </body>
