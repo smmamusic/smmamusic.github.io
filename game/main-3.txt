@@ -21,7 +21,7 @@
   // 12 Nov 2026 (Ngoni): Year 12 too – all audio unlocked for Y12 and Y13 (press play, no need to hear the whole clip)
   const y13=()=>/^1\s*[23]/.test(String(me.cls||"").trim().toUpperCase().replace(/^Y(EAR)?\s*/,""));
   // 12 Nov 2026 (Ngoni): Year 12 – all audio unlocked on every question: answers open straight away, no need to play first, and the clip can be moved freely
-  const y12=()=>/^1\s*2/.test(String(me.cls||"").trim().toUpperCase().replace(/^Y(EAR)?\s*/,""));
+  const y12=()=>true;   // 8 Dec 2026 (Ngoni): every year group – answers open straight away (no need to play or finish the clip); listens are still recorded
   const lockNote={toString:()=>'<p class="note lock" id="lockNote">'+(y13()?'Press play':'Play the whole clip')+' to unlock the answers.</p>'};
   function unlockOpts(){
     if(!heard) return;
@@ -91,7 +91,7 @@
       ${q.ty?`<p>${tyBoxes("tyA",q.mk,!revisit&&!(heardQ===q.id&&heard),"opt-typed")}</p><p><button class="btn opt${!revisit&&!(heardQ===q.id&&heard)?" locked":""}" id="tyB" type="button" ${!revisit&&!(heardQ===q.id&&heard)?"disabled":""}>Check my answer</button></p>`
         :`<div class="opts">${order.map((oi,k)=>`<button class="opt${!revisit&&!(heardQ===q.id&&heard)?" locked":""}" type="button" data-i="${oi}" ${!revisit&&!(heardQ===q.id&&heard)?"disabled":""}><span class="k">${"ABCD"[k]}</span><span>${dyn(cleanOpts(q.opts)[oi])}</span></button>`).join("")}</div>`}
       <div id="fb"></div>
-      <div class="nav"><button class="btn ghost" id="prevBtn" type="button" ${cur.pos?"":"disabled"}>Previous</button>${D.staff&&cur.round==="ml"?'<a class="btn ghost vis" href="microsoft.windows.camera:" target="_blank" rel="noopener" title="Opens the Camera app on this PC – switch to the visualiser">Visualiser</a>':""}<button class="btn" id="nextBtn" type="button">${revisit?"Next question":"Skip for now"}</button></div>`;
+      <div class="nav"><button class="btn ghost" id="prevBtn" type="button" ${cur.pos?"":"disabled"}>Previous</button>${D.staff&&cur.round==="ml"?'<a class="btn ghost vis" href="microsoft.windows.camera:" target="_blank" rel="noopener" title="Opens the Camera app on this PC – switch to the visualiser">Visualiser</a>':""}<button class="btn" id="nextBtn" type="button" ${revisit?"":"hidden"}>Next question</button></div>`;   /* 8 Dec 2026 (Ngoni): no "Skip for now" */
     if(q.noAudio) audio.pause(); else wirePlayer(q); wireScore();
     clearInterval(QT); if(heardQ===q.id&&heard) qtStart();
     if(revisit){ document.querySelectorAll(".opt").forEach(b=>b.disabled=true);
@@ -120,7 +120,7 @@
     $("#fb").innerHTML='<p class="spin">Checking…</p>';
     saveAns_([q.id,txt,listens,secs,me.name,me.cls,attempt],q.id).then(r=>{
       if(!r||r.id&&r.id!==qid) return;   // kept on this device (no connection) – sent and marked when it reaches the server
-      if(r.queued){ if((cur.list||[])[cur.pos]===q) $("#fb").innerHTML='<div class="feedback ok"><b>Saved – marking shortly.</b>Your answer is safe; the mark will appear in your results soon.</div>'; return; }
+      if(r.queued){ if((cur.list||[])[cur.pos]===q) $("#fb").innerHTML='<div class="feedback ok"><b>Saved – marking shortly.</b>Your answer is safe; the mark will appear in your results soon.</div>'; { const nb=$("#nextBtn"); if(nb) nb.hidden=false; } return; }
       const m={got:+r.got||(r.ok?1:0),marks:+r.marks||1}, ok=!!r.ok;
       const was=prog[qid]; prog[qid]={first:was?was.first:m.got/m.marks,last:ok,attempts:r.attempt||attempt,answer:txt,firstAns:was?(was.firstAns||was.answer):txt};
       if(ok) streak++; else streak=0; if(!was) pts+=m.got/m.marks;
@@ -129,10 +129,15 @@
       $("#fb").innerHTML=`<div class="feedback ${ok?"ok":"no"}"><b>${mkFb(m,r.correct||"")}</b>${!ok&&r.why?`<span style="display:block;margin-top:4px">${esc(r.why)}</span>`:""}<span style="display:block;margin-top:4px"><b style="display:inline">Why: </b>${dyn(r.exp||"")}</span>${!ok&&r.near?askBtn():""}${SAVED_TICK}</div>`;
       if(!ok&&r.near) wireAsk($("#fb"),qid,txt,"practice");
       window.lgChime&&lgChime(ok); nudgeWriter();
-      if(!ok && !cur.retry){ const nb=$("#nextBtn"), nb2=nb.cloneNode(true); nb.replaceWith(nb2); nb2.textContent="Answer this question again"; nb2.addEventListener("click",()=>{ cur.retry=true; cur.order=[]; renderQ(); }); nb2.focus(); }
+      if(!ok && !cur.retry){ const nb=$("#nextBtn"), nb2=nb.cloneNode(true); nb.replaceWith(nb2); nb2.hidden=false; nb2.textContent="Answer this question again"; nb2.addEventListener("click",()=>{ cur.retry=true; cur.order=[]; renderQ(); }); nb2.focus(); }
+      else if(!(!ok&&r.near)) autoNext(q,ok?1500:6000); else { const nb=$("#nextBtn"); if(nb){ nb.hidden=false; nb.focus(); } }   // 8 Dec 2026: a close answer keeps the "ask Mr M" button on screen
     });
   }
   answerTyped.n=0;
+  // 8 Dec 2026 (Ngoni): after a correct answer, or after the one retry, the next question loads by itself. The answer is already saved
+  // (or kept on this device by saveAns_), so moving on never drops or resends it. A click on the feedback stops the move.
+  function autoNext(q,ms){ const nb=$("#nextBtn"); if(nb) nb.hidden=false; const f=$("#fb"); let t=setTimeout(()=>{ t=0; if((cur.list||[])[cur.pos]!==q) return; cur.retry=false; cur.pos++; renderQ(); renderRounds(); },ms);
+    if(f) f.addEventListener("click",()=>{ if(t){ clearTimeout(t); t=0; } },{once:true}); if(nb) nb.addEventListener("click",()=>{ if(t){ clearTimeout(t); t=0; } },{once:true}); }
   function answer(q,i){
     const btns=[...document.querySelectorAll(".opt")]; btns.forEach(b=>b.disabled=true);
     $("#fb").innerHTML='<p class="spin">Checking…</p>';
@@ -143,7 +148,7 @@
     $("#fb").innerHTML='<p class="spin">Checking…</p>';
     saveAns_([q.id,i,listens,secs,me.name,me.cls,(was0?was0.attempts:0)+1],q.id).then(r=>{
       if(!r||(r.id&&r.id!==q.id)) return;
-      if(r.queued){ if((cur.list||[])[cur.pos]===q) $("#fb").innerHTML='<div class="feedback ok"><b>Saved – marking shortly.</b>Your answer is safe; the mark will appear in your results soon.</div>'; return; }
+      if(r.queued){ if((cur.list||[])[cur.pos]===q) $("#fb").innerHTML='<div class="feedback ok"><b>Saved – marking shortly.</b>Your answer is safe; the mark will appear in your results soon.</div>'; { const nb=$("#nextBtn"); if(nb) nb.hidden=false; } return; }
       if((cur.list||[])[cur.pos]!==q){ const was=prog[q.id]; prog[q.id]={first:was?was.first:(r.ok?1:0),last:r.ok,attempts:r.attempt,answer:q.opts[i],firstAns:was?(was.firstAns||was.answer):q.opts[i]}; stats(); renderRounds(); return; }
       const B=k=>document.querySelector('.opt[data-i="'+k+'"]');
       B(r.answer).classList.add("correct"); if(!r.ok) B(i).classList.add("wrong");
@@ -156,21 +161,21 @@
       if(!r.ok && !cur.retry){
         // show the same question again, options reshuffled, once they have read why
         const nb=$("#nextBtn"), nb2=nb.cloneNode(true); nb.replaceWith(nb2);
-        nb2.textContent="Answer this question again";
+        nb2.hidden=false; nb2.textContent="Answer this question again";
         nb2.addEventListener("click",()=>{
           let o; do{o=[0,1,2,3].sort(()=>Math.random()-.5)}while(o.every((v,k)=>v===k));
           cur.retry=true; cur.order=o; renderQ();
         });
         nb2.focus();
       } else {
-        const nb=$("#nextBtn"); nb.textContent="Next question"; nb.focus();
+        const nb=$("#nextBtn"); nb.hidden=false; nb.textContent="Next question"; nb.focus();
         cur.retry=false;
         if(gIds().length>=nG() && !finished){
           finished=true; const nb2=nb.cloneNode(true); nb.replaceWith(nb2);
           nb2.textContent="Finish – see my revision report"; nb2.addEventListener("click",()=>showReport(true));
-        }
+        } else autoNext(q,r.ok?1500:6000);   // 8 Dec 2026 (Ngoni): correct, or the retry – move on by itself
       }
-    }).catch(e=>{btns.forEach(b=>b.disabled=false); $("#fb").innerHTML='<p class="err">Your answer did not save ('+esc(e.message||e)+'). Try again.</p>'});
+    }).catch(e=>{btns.forEach(b=>b.disabled=false); $("#fb").innerHTML='<p class="err">Your answer did not save ('+esc(e.message||e)+'). Try again.</p>'});   // the options open again for the same question
   }
   // ---------- RAG revision report ----------
 
