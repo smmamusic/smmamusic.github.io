@@ -14,7 +14,7 @@ window.SMMA_CONFIG = {
     revolver: 'game.html?g=revolver', pine: 'game.html?g=pine', berlioz: 'game.html?g=berlioz', batman: 'game.html?g=batman',
     release: 'game.html?g=release', breathing: 'game.html?g=breathing', samba: 'game.html?g=samba', estampes: 'game.html?g=estampes',
     riteofspring: 'game.html?g=riteofspring', petals: 'game.html?g=petals', oola: 'game.html?g=oola',
-    oola13t: 'app.html?g=oola13t', oola12: 'app.html?g=oola12', theory: 'app.html?g=theory', puzzles: 'app.html?g=puzzles',
-    live: 'app.html?g=live', vocab: 'app.html?g=vocab', compose: 'app.html?g=compose' },
+    oola13t: 'oola13t.html', oola12: 'oola12.html', theory: 'theory.html', puzzles: 'puzzles.html',   // 8 Dec 2026 (hardening): the ports that keep unsent answers on the device
+    live: 'app.html?g=live', vocab: 'app.html?g=vocab', compose: 'compose.html' },
   start: 'portal'   // 'portal' = pupils land on the portal first (8 Dec 2026); 'menu' = land on the games menu drawn in the app
 };
