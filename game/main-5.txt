@@ -1,0 +1,279 @@
+          if(local){ right+=local.got/local.marks; FB.test={right,done:qi+1,n:Q.length}; fbar(); paint(local); window.lgChime&&lgChime(local.ok);
+            go(0).then(r=>{ const sg=r.got!==undefined?r.got/(r.marks||1):(r.ok?1:0); if(!r.already&&sg!==local.got/local.marks){ right+=sg-local.got/local.marks; FB.test={right,done:Math.max(qi+1,FB.test.done),n:Q.length}; fbar(); if(i===qi&&$("#tf")) paint(r); } })
+              .catch(e=>{ const f=$("#tf"), msg=String(e&&e.message||e); if(f&&i===qi) f.insertAdjacentHTML("beforeend",(me.email&&OUT_ERR.test(msg))?'<p class="note">Your answer is kept on this device and is being sent again automatically.</p>':'<p class="err">Not saved: '+esc(msg)+'</p>'); });
+          } else { $("#tf").innerHTML='<p class="spin">Checking…</p>'; go(0).then(r=>{ if(r.id&&r.id!==q.id) return; if(r.queued){ $("#tf").innerHTML='<div class="feedback ok"><b>Saved – marking shortly.</b>Your answer is safe; the mark will appear in your results soon.</div><p><button class="btn" id="tn" type="button">Next</button></p>'; $("#tn").addEventListener("click",()=>{i++;next()}); return; } if(!r.already) right+=r.got!==undefined?r.got/(r.marks||1):(r.ok?1:0); FB.test={right,done:qi+1,n:Q.length}; fbar(); paint(r); window.lgChime&&lgChime(r.ok); }).catch(e=>{$("#tf").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'}); } };
+        if(q.typed){ const gv=()=>{const v=tyRead("ta"); if(v) send(v);}; $("#ts").addEventListener("click",gv); tyWire("ta",gv); }
+        else document.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>send(+b.dataset.i)));
+      };
+      next();
+    }).catch(e=>{$("#card").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'});
+  }
+  $("#reportBtn").addEventListener("click",()=>showReport(false));
+  function showReport(isFinish){
+    audio.pause(); focusOff();
+    $("#card").innerHTML='<p class="spin">Building your revision report…</p>';
+    $("#card").scrollIntoView({behavior:"smooth",block:"start"});
+    const done=gIds().length>=nG();
+    run(done?"finishGame":"getMyReport",me.name,me.cls).then(r=>renderReport(r,done)).catch(e=>{$("#card").innerHTML='<p class="err">Could not build the report ('+esc(e.message||e)+').</p>'});
+  }
+  const nb=b=>String(b||'').replace(/^Bars? /,'');
+  function keyHtml(){
+    const S=D.scale, c=x=>x>=S.greenPct?"rG":(x>=S.amberPct?"rA":"rR");
+    return `<div class="gkey">${S.cut.map(k=>`<div class="${c(k.pct)}"><b>${esc(k.grade)}</b><span>${k.pct}%+</span></div>`).join("")}<div class="rR"><b>U</b><span>&lt;${S.cut[S.cut.length-1].pct}%</span></div></div>`;
+  }
+  function planHtml(s){
+    const P=s.plan, cls={Green:"rG",Amber:"rA",Red:"rR"};
+    let h=`<div class="plan"><p class="question" style="margin:0">My next steps</p><p class="note" style="margin:0">For each step: listen to the bars, learn the answers, then press <b>Practise</b>. You’ve got this.</p>`;
+    if(!P.items.length) return h+`<p><b>Every area is strong – brilliant work! Keep it fresh by replaying any section.</b></p></div>`;
+    h+=P.items.map((x,n)=>`<div class="step ${cls[x.rag]}"><h3>Step ${n+1}: ${esc(x.label)} <span class="pill ${cls[x.rag]}">${pg(x.pct)}</span> <small>${x.gain} mark${x.gain===1?"":"s"} to gain</small></h3>
+      <p><b>Listen to:</b> ${esc(x.bars.join(", "))}</p>
+      <table class="mtab"><tr><th>Bars</th><th>Your answer</th><th>Correct answer</th><th>Why</th></tr>${x.points.map(p=>`<tr><td>${esc(nb(p.bars))}</td><td class="no">${dyn(p.chose||"–")}${p.trap?`<small><b>Tip:</b> ${dyn(p.trap)}</small>`:""}</td><td class="yes">${dyn(p.learn)}</td><td>${dyn(p.why)}</td></tr>`).join("")}</table>
+      ${x.more?`<p class="note">+ ${x.more} more – see "Questions to master" below.</p>`:""}
+      <button class="btn practise" type="button" data-ids="${x.ids.join(",")}">Practise these ${x.ids.length}</button></div>`).join("");
+    return h+`</div>`;
+  }
+  // 7 Dec 2026: from Topics to revisit (?rv=<topic>) – open straight into practising the questions in that topic not yet right
+  function rvOpen(){ const RV=SMMA_T.rv; if(!RV||!D||!D.questions) return;
+    const open=D.questions.filter(q=>!CQ[q.id]&&prog[q.id]&&!prog[q.id].last), inT=open.filter(q=>String(q.topic||'')===RV);
+    const ids=(inT.length?inT:open).map(q=>q.id); if(ids.length) setTimeout(()=>practise(ids),250); }
+  function practise(ids){
+    const list=ids.map(i=>D.questions.find(q=>q.id===i)).filter(Boolean); if(!list.length) return;
+    cur={round:"wrong",list,pos:0,mode:"wrong"}; renderRounds(); renderQ(); $("#card").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  function renderReport(r,done){
+    const s=r.s, C=s.counter, tot=k=>C.sections[k]+C.topics[k], t=s.plan.target;
+    const cls={Green:"rG",Amber:"rA",Red:"rR"};
+    const table=(first,list)=>`<table class="rtab"><tr><th>${first}</th><th>Correct</th><th>%</th><th>Grade</th></tr>${list.map(x=>`<tr><td>${esc(x.label)}</td><td>${x.right} of ${x.n}</td><td>${Math.round(x.pct*100)}%</td><td><span class="pill ${cls[x.rag]}">${esc(x.grade)}</span></td></tr>`).join("")}</table>`;
+    const allWrong=[].concat(...s.sections.map(x=>x.wrong));
+    $("#card").innerHTML=`<p class="question">My report</p>
+      <p class="note" style="margin:0">${esc(r.name)} · answered ${s.answered} of ${s.total}${s.complete?"":" – finish every section for your final grade"}${r.emailed?" · emailed to you":""}</p>
+      ${s.answered?`<div class="big3">
+        <div class="${cls[s.rag]}"><small>MY GRADE</small><b>Grade ${esc(s.grade)}</b><span>${Math.round(s.pct*100)}% · ${s.right} of ${s.answered} correct first time</span></div>
+        <div><small>NEXT GRADE</small><b>${t?"Grade "+esc(t.grade):"Top grade"}</b><span>${t?`needs ${t.pct}% · just <b>${t.more} more</b> correct`:"brilliant – keep it there"}</span></div>
+        <div><small>MY AREAS</small><b><span class="cG">${tot("Green")}</span> · <span class="cA">${tot("Amber")}</span> · <span class="cR">${tot("Red")}</span></b><span>strong · growing · focus next</span></div></div>`:""}
+      <div><b>Grades – ${esc(s.scale.paper)}</b>${keyHtml()}</div>
+      ${s.answered?`${planHtml(s)}
+      <div><b>Sections of the piece</b>${table("Section",s.sections)}</div>
+      <div><b>Topics</b>${table("Topic",s.topics.slice().sort((a,b)=>a.pct-b.pct))}</div>
+      ${allWrong.length?`<div><b>Questions to master</b><table class="mtab"><tr><th>Bars</th><th>Question</th><th>Your answer</th><th>Correct answer</th></tr>${allWrong.map(w=>`<tr><td>${esc(nb(w.bars))}</td><td>${dyn(w.q)}</td><td class="no">${dyn(w.chose||"–")}</td><td class="yes">${dyn(w.correct)}${w.fixed?' <small>✓ mastered on retry</small>':""}</td></tr>`).join("")}</table></div>`:""}`:`<p class="note">Answer some questions first.</p>`}
+      <div class="nav"><button class="btn ghost" id="backBtn" type="button">Back to the game</button>${s.answered?`<button class="btn" id="dlBtn" type="button">Download my report (PDF)</button>`:""}</div>
+      <p class="note" id="dlMsg" style="margin:0">% = questions correct first time. Grades use the SMMA scale (${esc(s.scale.series)}) – a guide, not an exam grade. Your teacher gets a copy.</p>`;
+    $("#backBtn").addEventListener("click",()=>{ if(cur.round&&cur.list.length) renderQ(); else start(); });
+    document.querySelectorAll(".practise").forEach(b=>b.addEventListener("click",()=>practise(b.dataset.ids.split(","))));
+    const dl=$("#dlBtn"); if(dl) dl.addEventListener("click",()=>{
+      dl.disabled=true; dl.textContent="Preparing PDF…";
+      run("downloadMyReport",me.name,me.cls).then(f=>{
+        const bin=atob(f.b64), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+        const url=URL.createObjectURL(new Blob([u8],{type:"application/pdf"}));
+        const a=document.createElement("a"); a.href=url; a.download=f.name; document.body.appendChild(a); a.click(); a.remove();
+        dl.disabled=false; dl.textContent="Download my report (PDF)";
+        $("#dlMsg").innerHTML='Downloaded. If nothing appeared, <a href="'+url+'" target="_blank" rel="noopener">open the PDF here</a>.';
+      }).catch(e=>{dl.disabled=false; dl.textContent="Download my report (PDF)"; $("#dlMsg").textContent="Download failed: "+(e.message||e)});
+    });
+  }
+  function summary(){
+    audio.pause();
+    const L=cur.list, byT={};
+    L.forEach(q=>{const p=prog[q.id]; byT[q.topic]=byT[q.topic]||{n:0,c:0}; byT[q.topic].n++; if(p&&p.last)byT[q.topic].c++});
+    const right=L.filter(q=>prog[q.id]&&prog[q.id].last).length;
+    const idx=D.rounds.findIndex(r=>r.id===cur.round), next=D.rounds[idx+1];
+    if(cur.mode==="round"&&needsRedo(cur.round)) return showRedo(cur.round);
+    $("#card").innerHTML=`<p class="question">${cur.mode==="wrong"?"Practice finished":"Section complete"}${D.staff?".":`: ${right} of ${L.length} right.`}</p>
+      <div style="display:grid;gap:8px">${Object.entries(byT).map(([t,v])=>`<div class="topicrow"><span>${esc(t)}</span><span class="tb"><i style="width:${Math.round(100*v.c/v.n)}%"></i></span><span>${v.c}/${v.n}</span></div>`).join("")}</div>
+      <div class="nav">${L.some(q=>prog[q.id]&&!prog[q.id].last)?'<button class="btn ghost" id="redo" type="button">Practise to master</button>':'<span></span>'}${next&&cur.mode==="round"?`<button class="btn" id="nextR" type="button">Next: ${esc(next.title)}</button>`:""}</div>`;
+    const r=$("#redo"); if(r) r.addEventListener("click",()=>$("#wrongBtn").click());
+    const n=$("#nextR"); if(n) n.addEventListener("click",()=>startRound(next.id));
+    const nav=document.querySelector("#card .nav"); const rb=document.createElement("button"); rb.className="btn ghost"; rb.type="button";
+    rb.textContent=gIds().length>=nG()?"See my full revision report":"See my revision report so far"; rb.addEventListener("click",()=>showReport(false)); if(!D.staff) nav.appendChild(rb);
+  }
+
+  // ---------- 🔒 Lesson questions: hidden compartment (16 Nov 2026) ----------
+  // Staff always see it; pupils see it only while the teacher has opened it to the class (server decides).
+  // Each set runs I do → We do → You do. Clips play a fixed number of times with a gap; timed questions submit themselves at 0.
+  let LQ=null, lcur=null; const LA={}, lqAud={}; const lAudio=new Audio();
+  const LQ_GAMES=["pathetique"];
+  const isTimed=q=>q.time>0&&q.phase!=="I do"&&q.phase!=="We do";
+  function lqStop(){ if(!lcur) return; clearInterval(lcur.tick); clearInterval(lcur.gapT); clearInterval(lcur.liveT); lAudio.onended=null; lAudio.pause(); }
+  function lessonHook(){
+    if(LQ_GAMES.indexOf(GID)<0) return;
+    run("getLessonBoot").then(b=>{ const was=!!LQ; LQ=b&&b.available?b:null; document.body.classList.toggle("lq-staff",!!(LQ&&LQ.staff)); renderLessonSlot(); if(was&&!LQ&&lcur){ lqStop(); lcur=null; start(); } }).catch(()=>{});
+  }
+  setInterval(()=>{ if(D&&!VIEW&&LQ_GAMES.indexOf(GID)>=0&&!(LQ&&LQ.staff)) lessonHook(); },45000);   // pupils: the compartment appears when the teacher opens it
+  function lqLeft(){ const m=Math.max(0,Math.round((LQ.openUntil-Date.now())/60000)); return m+" min"; }
+  function renderLessonSlot(){
+    const s=$("#lessonSlot"); if(!s) return;
+    if(!LQ){ s.innerHTML=""; return; }
+    const st=LQ.staff?(LQ.open?`<span class="lq-st on">Open to the class · closes in ${lqLeft()}</span>`:`<span class="lq-st">Hidden from pupils</span>`):"";
+    s.innerHTML=`<button class="round lq-door" id="lqDoor" type="button"><h3>${esc(LQ.title)} (teacher only)</h3><span class="sub">${esc(LQ.subtitle)}</span>${st}</button>`;
+    $("#lqDoor").addEventListener("click",lessonHome);
+  }
+  function lessonHome(){
+    lqStop(); audio.pause(); lcur=null; WHERE=LQ.title; cur={round:null,list:[],pos:0};
+    document.querySelectorAll(".round.active").forEach(b=>b.classList.remove("active"));
+    const sets=LQ.sets.map(s=>{ const n=LQ.questions.filter(q=>q.set===s.id).length, done=LQ.questions.filter(q=>q.set===s.id&&LA[q.id]).length;
+      return `<button class="round" data-s="${esc(s.id)}" type="button"><h3>${esc(s.title)}</h3><span class="sub">${esc(s.sub)}</span><span class="count">${s.info?"Key knowledge":n+" questions"+(done?" · "+done+" answered":"")}${LQ.staff&&s.mins?" · about "+s.mins+" min":""}</span></button>`; }).join("");
+    const ctl=LQ.staff?`<div class="lq-ctl"><b>${LQ.open?"Open to the class · closes in "+lqLeft():"Hidden from pupils"}</b>
+        <button class="btn${LQ.open?" ghost":""}" id="lqOpen" type="button">${LQ.open?"Close to pupils":"Open to the class"}</button>
+        <span class="note">On the board: N teacher notes · L live answers · R reveal · P play again · ← → move.</span></div>`:"";
+    $("#card").innerHTML=`<p class="question">${esc(LQ.title)}</p><p class="note" style="margin:0">${esc(LQ.subtitle)}</p>${ctl}<div class="rounds">${sets}</div>`;
+    document.querySelectorAll("#card .round[data-s]").forEach(b=>b.addEventListener("click",()=>openSet(b.dataset.s)));
+    const o=$("#lqOpen"); if(o) o.addEventListener("click",()=>{ o.disabled=true; run("setLessonOpen",!LQ.open).then(r=>{ LQ.open=r.open; LQ.openUntil=r.openUntil; renderLessonSlot(); lessonHome(); }).catch(e=>{ o.disabled=false; alertBox(e); }); });
+    $("#card").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  function openSet(id){
+    const s=LQ.sets.find(x=>x.id===id); if(!s) return;
+    lqStop();
+    if(s.info){
+      lcur={set:id,list:[],pos:0};
+      $("#card").innerHTML=`<div class="chips"><span class="chip bars">Key knowledge</span><span class="qnum">${esc(LQ.title)}</span></div>
+        <h2 class="lk-h">${esc(s.title)}</h2><div class="lk">${s.info}</div>
+        <div class="nav"><button class="btn ghost" id="lqBack" type="button">All sets</button><span style="display:flex;gap:8px">${LQ.staff?'<button class="btn ghost" id="lqFull" type="button">Full screen</button>':''}<button class="btn" id="lqNext" type="button">Next set</button></span></div>`;
+      $("#lqBack").addEventListener("click",lessonHome);
+      const f=$("#lqFull"); if(f) f.addEventListener("click",()=>{ const c=$("#card"); (c.requestFullscreen||c.webkitRequestFullscreen||(()=>{})).call(c); });
+      $("#lqNext").addEventListener("click",()=>{ const i=LQ.sets.findIndex(x=>x.id===id), n=LQ.sets[i+1]; n?openSet(n.id):lessonHome(); });
+      return;
+    }
+    lcur={set:id,list:LQ.questions.filter(q=>q.set===id),pos:0,rule:s.rule||"",title:s.title};
+    renderLQ();
+  }
+  function lqAudio(id){ if(!lqAud[id]) lqAud[id]=run("getLessonAudio",id).catch(e=>{ delete lqAud[id]; throw e; }); return lqAud[id]; }
+  const PH={"I do":"ph-i","We do":"ph-w","You do":"ph-y","Retrieval":"ph-r","Exit":"ph-x"};
+  const PHNOTE={"I do":"Your teacher will model this one. Watch, listen, then answer.","We do":"Answer on your mini whiteboard first. Boards up together, then answer here.","You do":"On your own. The timer starts when you press Start.","Retrieval":"On your own, from memory.","Exit":"On your own. Two plays only."};
+  function renderLQ(){
+    lqStop();
+    const L=lcur.list; if(lcur.pos>=L.length) return lqSetEnd();
+    const q=L[lcur.pos], prev=LA[q.id], youN=L.filter(x=>x.phase==="You do"), yi=youN.indexOf(q);
+    lcur.sel=new Set(); lcur.done=!!prev; lcur.unlocked=q.noAudio||!!prev||LQ.staff; lcur.started=false; lcur.t0=Date.now();
+    WHERE=lcur.title+" · "+q.phase;
+    const phase=q.phase+(yi>=0?" "+(yi+1)+" of "+youN.length:"");
+    const ins=q.multi?"Select <b>all</b> the answers that apply, then press Submit.":"Choose <b>one</b> answer, then press Submit.";
+    $("#card").innerHTML=`<div class="chips"><span class="chip lq-ph ${PH[q.phase]||""}">${esc(phase)}</span><span class="chip bars">${esc(q.bars)}</span><span class="chip">${esc(q.topic)}</span><span class="qnum">${esc(lcur.title)} · ${lcur.pos+1} of ${L.length}</span></div>
+      ${isTimed(q)?`<div class="lq-timer" id="lqTimer"><i id="lqTbar"></i><span id="lqT">${fmt(q.time)}</span></div>`:""}
+      ${lcur.rule?`<p class="lq-rule">${esc(lcur.rule)}</p>`:""}
+      ${LQ.staff&&q.notes?`<details class="lq-notes" id="lqNotes"><summary>Teacher notes (N)</summary><p>${esc(q.notes)}</p></details>`:""}
+      ${!LQ.staff&&PHNOTE[q.phase]?`<p class="note" style="margin:0">${PHNOTE[q.phase]}</p>`:""}
+      ${q.noAudio?"":`<div class="player"><button class="play" id="lqPlay" type="button" aria-label="Start the clip">▶</button><div class="track"><span class="label">Clip: ${esc(String(q.clip||q.bars).toLowerCase())} · played ${q.plays} time${q.plays===1?"":"s"}</span><div class="bar"><i id="lqProg"></i></div></div><span class="time" id="lqStat">${prev?"Answered":"Press ▶ to start"}</span></div>`}
+      ${scoreBlock({score:q.score,bars:q.sbars||q.bars})}
+      <p class="question">${dyn(q.q)}</p>
+      <p class="note" style="margin:0">${ins}</p>
+      ${!lcur.unlocked?'<p class="note lock" id="lqLock">The answers unlock when the first play ends.</p>':""}
+      <div class="opts">${q.opts.map((o,i)=>`<button class="opt${lcur.unlocked?"":" locked"}" type="button" data-i="${i}" aria-pressed="false" ${lcur.unlocked&&!prev?"":"disabled"}><span class="k">${q.multi?"☐":"ABCDE"[i]}</span><span>${dyn(o)}</span></button>`).join("")}</div>
+      <div id="lqFb"></div>
+      ${LQ.staff?'<div id="lqLive" class="lq-live" hidden></div>':""}
+      <div class="nav"><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="lqPrev" type="button">${lcur.pos?"Previous":"All sets"}</button>${LQ.staff?'<button class="btn ghost" id="lqRev" type="button">Reveal (R)</button><button class="btn ghost" id="lqLiveB" type="button">Live answers (L)</button>':""}</span>
+        <span style="display:flex;gap:8px"><button class="btn" id="lqSub" type="button" ${prev?"hidden":"disabled"}>Submit</button><button class="btn${prev?"":" ghost"}" id="lqNx" type="button">${prev?"Next question":"Skip"}</button></span></div>`;
+    document.querySelectorAll("#card .opt").forEach(b=>b.addEventListener("click",()=>lqPick(q,+b.dataset.i,b)));
+    $("#lqSub").addEventListener("click",()=>lqSubmit(q,false));
+    $("#lqNx").addEventListener("click",()=>{ lcur.pos++; renderLQ(); });
+    $("#lqPrev").addEventListener("click",()=>{ if(lcur.pos){ lcur.pos--; renderLQ(); } else lessonHome(); });
+    if(LQ.staff){ $("#lqRev").addEventListener("click",()=>lqReveal(q)); $("#lqLiveB").addEventListener("click",()=>lqLive(q)); }
+    wireScore();
+    if(prev) lqMark(q,prev.picks,prev.answer,prev.exp,prev.ok,true);
+    if(!q.noAudio) lqWire(q,!!prev);
+    else if(isTimed(q)&&!prev) lqTimer(q);
+    const nx=L[lcur.pos+1]; if(nx&&!nx.noAudio) setTimeout(()=>lqAudio(nx.id).catch(()=>{}),1200);
+  }
+  function lqWire(q,answered){
+    const btn=$("#lqPlay"), st=$("#lqStat"), pr=$("#lqProg");
+    lqAudio(q.id).then(src=>{ if(document.body.contains(btn)){ lAudio.src=src; } }).catch(()=>{ if(document.body.contains(st)) st.textContent="Clip failed – press ▶ to retry"; });
+    lAudio.ontimeupdate=()=>{ if(pr&&lAudio.duration) pr.style.width=(100*lAudio.currentTime/lAudio.duration)+"%"; };
+    let k=0;
+    const go=()=>{ k++; st.textContent="Play "+k+" of "+q.plays; lAudio.currentTime=0; lAudio.play().catch(()=>{ st.textContent="Press ▶ to play"; k--; }); };
+    lAudio.onended=()=>{
+      if(k===1&&!lcur.unlocked){ lcur.unlocked=true; document.querySelectorAll("#card .opt.locked").forEach(b=>{ b.classList.remove("locked"); if(!lcur.done) b.disabled=false; }); const n=$("#lqLock"); if(n) n.remove(); }
+      if(k<q.plays){ let g=q.gap||5; st.textContent="Next play in "+g+" s"; clearInterval(lcur.gapT);
+        lcur.gapT=setInterval(()=>{ g--; if(g<=0){ clearInterval(lcur.gapT); go(); } else st.textContent="Next play in "+g+" s"; },1000); }
+      else st.textContent=LQ.staff?"All "+q.plays+" plays heard · P to play again":"All "+q.plays+" plays heard";
+    };
+    btn.addEventListener("click",()=>{
+      if(!lAudio.src||lAudio.src.indexOf("data:")!==0){ st.textContent="Loading…"; lqAudio(q.id).then(src=>{ lAudio.src=src; btn.click(); }).catch(()=>{ st.textContent="Clip failed – press ▶ to retry"; }); return; }
+      if(!lcur.started){ lcur.started=true; lcur.t0=Date.now(); btn.textContent="❚❚"; if(isTimed(q)&&!answered) lqTimer(q); go(); return; }
+      if(k>=q.plays&&lAudio.paused){ if(LQ.staff){ k=q.plays-1; go(); } return; }   // pupils: the set number of plays only
+      if(lAudio.paused) lAudio.play().catch(()=>{}); else lAudio.pause();
+    });
+    lAudio.onplay=()=>{ btn.textContent="❚❚"; }; lAudio.onpause=()=>{ btn.textContent="▶"; };
+  }
+  function lqTimer(q){
+    const end=Date.now()+q.time*1000, t=$("#lqT"), bar=$("#lqTbar"), box=$("#lqTimer");
+    clearInterval(lcur.tick);
+    lcur.tick=setInterval(()=>{ const left=Math.max(0,(end-Date.now())/1000); if(t) t.textContent=fmt(Math.ceil(left)); if(bar) bar.style.width=(100*left/q.time)+"%";
+      if(box) box.classList.toggle("low",left<=10);
+      if(left<=0){ clearInterval(lcur.tick); if(LQ.staff){ if(t) t.textContent="Time"; } else if(!lcur.done) lqSubmit(q,true); } },250);
+  }
+  function lqPick(q,i,b){
+    if(lcur.done||!lcur.unlocked) return;
+    if(q.multi){ if(lcur.sel.has(i)) lcur.sel.delete(i); else lcur.sel.add(i); }
+    else lcur.sel=new Set([i]);
+    document.querySelectorAll("#card .opt").forEach(x=>{ const on=lcur.sel.has(+x.dataset.i); x.classList.toggle("sel",on); x.setAttribute("aria-pressed",on?"true":"false"); if(q.multi) x.querySelector(".k").textContent=on?"☑":"☐"; });
+    $("#lqSub").disabled=!lcur.sel.size;
+  }
+  function lqSubmit(q,timedOut){
+    if(lcur.done) return; lcur.done=true; clearInterval(lcur.tick);
+    const picks=[...lcur.sel].sort((a,b)=>a-b), secs=(Date.now()-lcur.t0)/1000;
+    document.querySelectorAll("#card .opt").forEach(b=>b.disabled=true); $("#lqSub").disabled=true;
+    if(LQ.staff){ const ok=picks.length===q.answer.length&&picks.every((v,k)=>v===q.answer[k]); return lqDone(q,picks,{ok,answer:q.answer,exp:q.exp},timedOut); }
+    $("#lqFb").innerHTML='<p class="spin">Saving…</p>';
+    const send=n=>run("submitLesson",q.id,picks,secs,!!timedOut).catch(e=>{ if(n<3) return new Promise(r=>setTimeout(r,2000)).then(()=>send(n+1)); throw e; });
+    send(0).then(r=>lqDone(q,picks,r,timedOut)).catch(e=>{ lcur.done=false; document.querySelectorAll("#card .opt").forEach(b=>b.disabled=false); $("#lqSub").disabled=!lcur.sel.size; $("#lqFb").innerHTML='<p class="err">Your answer did not save ('+esc(e.message||e)+'). Press Submit again.</p>'; });
+  }
+  function lqDone(q,picks,r,timedOut){
+    if(!LQ.staff) LA[q.id]={picks,answer:r.answer,exp:r.exp,ok:r.ok};
+    lqMark(q,picks,r.answer,r.exp,r.ok,false,timedOut); window.lgChime&&lgChime(r.ok);
+    const sb=$("#lqSub"); if(sb) sb.hidden=true;
+    const nx=$("#lqNx"); if(nx){ nx.classList.remove("ghost"); nx.textContent=lcur.pos+1<lcur.list.length?"Next question":"Finish this set"; nx.focus(); }
+  }
+  function lqMark(q,picks,ans,exp,ok,old,timedOut){
+    document.querySelectorAll("#card .opt").forEach(b=>{ const i=+b.dataset.i; b.disabled=true; b.classList.remove("sel","locked");
+      if(ans.indexOf(i)>=0) b.classList.add("correct"); else if(picks.indexOf(i)>=0) b.classList.add("wrong");
+      if(q.multi) b.querySelector(".k").textContent=picks.indexOf(i)>=0?"☑":"☐"; });
+    const right=ans.map(i=>q.multi?q.opts[i]:"ABCDE"[i]+": "+q.opts[i]).join(" · ");
+    const head=ok?"Correct.":(timedOut&&!picks.length?"Time is up. The answer is "+right+".":(q.multi?"Not quite. The correct answers are "+right+".":"Not this time. The answer is "+right+"."));
+    $("#lqFb").innerHTML=`<div class="feedback ${ok?"ok":"no"}"><b>${esc(head)}</b><span style="display:block;margin-top:4px"><b style="display:inline">Why: </b>${dyn(exp||"")}</span></div>`;
+  }
+  function lqReveal(q){ if(!LQ.staff) return; lcur.done=true; clearInterval(lcur.tick); lqMark(q,[...lcur.sel],q.answer,q.exp,q.answer.length===lcur.sel.size&&q.answer.every(i=>lcur.sel.has(i))); const sb=$("#lqSub"); if(sb) sb.hidden=true; const nx=$("#lqNx"); if(nx){ nx.classList.remove("ghost"); nx.textContent="Next question"; } }
+  function lqLive(q){
+    const box=$("#lqLive"); if(!box) return;
+    if(!box.hidden){ box.hidden=true; clearInterval(lcur.liveT); return; }
+    box.hidden=false; box.innerHTML='<p class="spin">Loading live answers…</p>';
+    const draw=()=>run("getLessonLive",q.id).then(x=>{ if(!document.body.contains(box)) return;
+      const mx=Math.max(1,...x.counts);
+      box.innerHTML=`<p><b>${x.n} answered · ${x.right} right${x.n?" ("+Math.round(100*x.right/x.n)+"%)":""}${x.none?" · "+x.none+" ran out of time":""}</b></p>`+
+        q.opts.map((o,i)=>`<div class="lq-row${q.answer.indexOf(i)>=0?" ok":""}"><span>${q.multi?"":"ABCDE"[i]+" "}${dyn(o)}</span><span class="tb"><i style="width:${Math.round(100*x.counts[i]/mx)}%"></i></span><b>${x.counts[i]}</b></div>`).join("")+
+        (x.wrong.length?`<p class="note" style="margin:8px 0 2px"><b>Go to:</b></p><ul class="lq-who">${x.wrong.map(w=>`<li>${esc(w.who)} <span>· ${esc(w.said)}</span></li>`).join("")}</ul>`:"");
+    }).catch(e=>{ box.innerHTML='<p class="err">'+esc(e.message||e)+'</p>'; });
+    draw(); clearInterval(lcur.liveT); lcur.liveT=setInterval(draw,8000);
+  }
+  function lqSetEnd(){
+    lqStop();
+    const L=lcur.list, done=L.filter(q=>LA[q.id]), right=done.filter(q=>LA[q.id].ok), you=L.filter(q=>q.phase==="You do"||q.phase==="Exit"||q.phase==="Retrieval"), yr=you.filter(q=>LA[q.id]&&LA[q.id].ok);
+    const i=LQ.sets.findIndex(x=>x.id===lcur.set), n=LQ.sets[i+1];
+    $("#card").innerHTML=`<p class="question">${esc(lcur.title)}: finished</p>
+      ${LQ.staff?'<p>Use Live answers on each question to decide whether to move on or re-teach.</p>':`<p>You answered <b>${done.length} of ${L.length}</b>. On your own, you got <b>${yr.length} of ${you.length}</b> right.</p>`}
+      ${lcur.rule?`<p class="lq-rule">${esc(lcur.rule)}</p>`:""}
+      <div class="nav"><button class="btn ghost" id="lqHome" type="button">All sets</button>${n?`<button class="btn" id="lqGo" type="button">Next: ${esc(n.title)}</button>`:""}</div>`;
+    $("#lqHome").addEventListener("click",lessonHome); const g=$("#lqGo"); if(g) g.addEventListener("click",()=>openSet(n.id));
+  }
+  document.addEventListener("keydown",e=>{
+    if(!LQ||!LQ.staff||!lcur||/input|textarea/i.test((e.target.tagName||""))) return;
+    const k=e.key.toLowerCase();
+    if(k==="n"){ const d=$("#lqNotes"); if(d) d.open=!d.open; }
+    else if(k==="l"){ const b=$("#lqLiveB"); if(b) b.click(); }
+    else if(k==="r"){ const b=$("#lqRev"); if(b) b.click(); }
+    else if(k==="p"){ const b=$("#lqPlay"); if(b) b.click(); }
+    else if(k==="arrowright"){ const b=$("#lqNx")||$("#lqNext")||$("#lqGo"); if(b) b.click(); }
+    else if(k==="arrowleft"){ const b=$("#lqPrev")||$("#lqBack"); if(b) b.click(); }
+  });
+  window.__lgPort={PEND:PEND,outGet:outGet,outFlush:()=>outFlush(),me:()=>OUT_ME,mirrorBar:mirrorBar_,stop:()=>{ try{audio.pause()}catch(e){} try{reviewAudio.pause()}catch(e){} try{lAudio.pause()}catch(e){} }};   // SMMA app port: read by the app (below)
+})();
+/* SMMA app port: the app waits for this before it closes the page, so no answer is ever cut off. Asking also sends anything waiting. */
+window.smmaBusy=function(){ var P=window.__lgPort; if(!P) return window.SMMA_WRITES>0;
+  try{ P.outFlush(); }catch(e){}
+  var me=P.me(), q=0; try{ q=me?P.outGet().filter(function(x){ return x&&x.who===me; }).length:0; }catch(e){}
+  return window.SMMA_WRITES>0||P.PEND.size>0||q>0; };
+// Sound stops the moment the page leaves the screen (the app keeps it underneath until every answer is saved)
+(function(){ var f=null; try{ f=window.frameElement; }catch(e){} if(!f||!window.MutationObserver) return;
+  new MutationObserver(function(){ if(!f.classList.contains('on')&&window.__lgPort) window.__lgPort.stop(); }).observe(f,{attributes:true,attributeFilter:['class']}); })();
+// Mirror view (teacher only): the gold bar, as on every Apps Script page; Leave mirror returns to the portal home
+(function(){ var T=window.SMMA_T; if(!T.mirror||!T.mirWho||document.getElementById('mirrorBar')) return; window.__lgPort.mirrorBar(T.mirWho);
+  var b=document.getElementById('mirrorExit'); if(b) b.onclick=function(){ if(window.DRAWM_) return; b.disabled=true; b.textContent='Leaving…';
+    google.script.run.withSuccessHandler(function(){ window.open(T.base,'_top'); }).withFailureHandler(function(){ b.disabled=false; b.textContent='Leave mirror'; }).setMirror(''); }; })();
