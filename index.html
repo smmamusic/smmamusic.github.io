@@ -18,9 +18,11 @@
   :root { --navy:#0e1b33; --navy2:#16284a; --gold:#d4af37; --ink:#f4f1e8; --dim:rgba(244,241,232,.7); }
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; background:var(--navy); color:var(--ink); font-family:Montserrat,system-ui,sans-serif; overflow:hidden; }
-  .page { position:fixed; inset:0; width:100%; height:100%; border:0; background:var(--navy); visibility:hidden; z-index:1; }
-  .page.on { visibility:visible; z-index:3; }
-  #menu { position:fixed; inset:0; overflow-y:auto; -webkit-overflow-scrolling:touch; z-index:2; padding:max(18px,env(safe-area-inset-top)) 16px 40px; }
+  /* Both page frames are always drawn, one stacked under the other (and under the menu), never hidden. Safari on iPhone,
+     iPad and Mac does not draw a hidden frame until it is shown, which flashed white on every switch. */
+  .page { position:fixed; inset:0; width:100%; height:100%; border:0; background:var(--navy); z-index:1; }
+  .page.on { z-index:3; }
+  #menu { position:fixed; inset:0; overflow-y:auto; -webkit-overflow-scrolling:touch; z-index:2; background:var(--navy); padding:max(18px,env(safe-area-inset-top)) 16px 40px; }
   #menu > * { max-width:760px; margin-left:auto; margin-right:auto; }
   body.paged #menu { visibility:hidden; }
   .top { display:flex; align-items:center; gap:14px; margin-bottom:14px; }
@@ -123,6 +125,11 @@
       nav(f, 'about:blank');
     })();
   }
+  // The frame underneath is kept out of reach of the keyboard and screen readers.
+  function reach(f, on) { if (on) { f.removeAttribute('aria-hidden'); f.removeAttribute('tabindex'); } else { f.setAttribute('aria-hidden', 'true'); f.setAttribute('tabindex', '-1'); } }
+  reach(A, false); reach(B, false);
+  // A page that has said it is ready is brought forward only once the browser has drawn it, so no blank frame is ever on top.
+  function afterPaint(fn) { requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(fn, 60); }); }); }
   function withShell(u) { return u + (u.indexOf('?') < 0 ? '?' : '&') + 'shell=app'; }
   function frameOf(win) {
     try { for (var w = win, i = 0; w && i < 5; i++) { if (w === A.contentWindow) return A; if (w === B.contentWindow) return B; if (w === w.parent) break; w = w.parent; } } catch (x) {}
@@ -163,8 +170,8 @@
   function swap(f, title) {
     clearTimeout(timer); pending = null;
     if (f !== shown) {
-      var old = shown; f.classList.add('on'); shown = f;
-      if (old) old.classList.remove('on');
+      var old = shown; f.classList.add('on'); reach(f, true); shown = f;
+      if (old) { old.classList.remove('on'); reach(old, false); }
       if (old) setTimeout(function () { if (old !== shown && old !== pending) retire(old); }, 400);
     }
     document.body.classList.add('paged');
@@ -234,7 +241,7 @@
     clearTimeout(timer); pending = null; busy(false);
     document.body.classList.remove('paged'); document.title = 'SMMA Music';
     var old = shown; shown = null;
-    if (old) { old.classList.remove('on'); retire(old); }   // stops any audio still playing
+    if (old) { old.classList.remove('on'); reach(old, false); retire(old); }   // stops any audio still playing
     if (SMMA_MENU.last) SMMA_MENU.draw.apply(null, SMMA_MENU.last);
     loadMenu();   // progress may have changed
   }
@@ -246,7 +253,7 @@
     if (!f) return;   // the hidden data bridge is not a page
     if (d.type === 'smma-portal-ready') {
       try { e.source.postMessage({ type: 'smma-shell-ack' }, e.origin); } catch (x) {}
-      if (f === pending || (f === shown && !pending)) swap(f, d.title);
+      if (f === pending || (f === shown && !pending)) afterPaint(function () { if (f === pending || (f === shown && !pending)) swap(f, d.title); });
     }
     if (d.type === 'smma-nav' && (/^https:\/\/script\.google\.com\//.test(d.url || '') || e.origin === location.origin)) { if (isMenuUrl(d.url)) showMenu(); else openPage(d.url); }
     if (d.type === 'smma-open-external' && /^https:\/\//.test(d.url || '')) window.open(d.url, '_blank', 'noopener');
