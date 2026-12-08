@@ -1,13 +1,13 @@
 {
-  "name": "SMMA Listening Games",
-  "short_name": "SMMA Games",
+  "name": "SMMA Music",
+  "short_name": "SMMA Music",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0e1b33",
   "theme_color": "#0e1b33",
-  "description": "Set-work listening games, tests and leaderboards for SMMA Music.",
+  "description": "The SMMA music portal, set-work listening games, tests and leaderboards.",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
