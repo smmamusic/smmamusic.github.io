@@ -11,14 +11,19 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
   :root { --navy:#0e1b33; --gold:#d4af37; --ink:#f4f1e8; }
   * { box-sizing:border-box; }
-  html,body { margin:0; height:100%; background:var(--navy); color:var(--ink); font-family:Montserrat,system-ui,sans-serif; }
-  #portal { position:fixed; inset:0; width:100%; height:100%; border:0; background:var(--navy); }
-  #cover { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; padding:24px; text-align:center; background:var(--navy); transition:opacity .25s; }
+  html,body { margin:0; height:100%; background:var(--navy); color:var(--ink); font-family:Montserrat,system-ui,sans-serif; overflow:hidden; }
+  .page { position:fixed; inset:0; width:100%; height:100%; border:0; background:var(--navy); visibility:hidden; z-index:1; }
+  .page.on { visibility:visible; z-index:2; }
+  #bar { position:fixed; top:0; left:0; height:3px; width:0; background:var(--gold); z-index:5; opacity:0; transition:width 8s cubic-bezier(.1,.7,.2,1), opacity .2s; }
+  #bar.go { width:85%; opacity:1; }
+  #bar.done { width:100%; opacity:0; transition:width .2s, opacity .3s .2s; }
+  #cover { position:fixed; inset:0; z-index:4; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; padding:24px; text-align:center; background:var(--navy); transition:opacity .25s; }
   #cover.hidden { opacity:0; pointer-events:none; }
   #cover img { width:96px; height:96px; border-radius:22px; }
   h1 { margin:0; font-weight:800; letter-spacing:.06em; text-transform:uppercase; font-size:1.3rem; }
@@ -29,10 +34,13 @@
   button { font:700 1rem Montserrat,sans-serif; text-transform:uppercase; letter-spacing:.05em; padding:14px 26px; border-radius:12px; border:0; cursor:pointer; }
   .primary { background:var(--gold); color:var(--navy); }
   .ghost { background:transparent; color:var(--ink); border:1px solid rgba(244,241,232,.35); }
+  #rpc { position:absolute; width:0; height:0; border:0; visibility:hidden; }
 </style>
 </head>
 <body>
-<iframe id="portal" title="SMMA Listening Games" allow="autoplay; fullscreen; clipboard-write"></iframe>
+<div id="bar"></div>
+<iframe class="page on" id="pageA" title="SMMA Listening Games" allow="autoplay; fullscreen; clipboard-write"></iframe>
+<iframe class="page" id="pageB" title="SMMA Listening Games" allow="autoplay; fullscreen; clipboard-write"></iframe>
 <div id="cover">
   <img src="icon.svg" alt="">
   <h1>SMMA Listening Games</h1>
@@ -45,34 +53,59 @@
   </div>
 </div>
 <script src="config.js"></script>
+<script src="api.js"></script>
 <script>
 (function () {
   var url = window.SMMA_CONFIG.execUrl;
-  var frame = document.getElementById('portal');
-  var cover = document.getElementById('cover');
-  var ready = false, timer;
+  var A = document.getElementById('pageA'), B = document.getElementById('pageB');
+  var cover = document.getElementById('cover'), bar = document.getElementById('bar');
+  var shown = A, pending = null, first = true, timer;
 
+  function withShell(u) { return u + (u.indexOf('?') < 0 ? '?' : '&') + 'shell=app'; }
+  function other() { return shown === A ? B : A; }
+
+  // Every page after the first loads in the hidden frame and only swaps in once it says it is ready,
+  // so the pupil never sees a blank or white frame between pages.
   function load(target) {
-    ready = false;
-    var u = target || url;
-    cover.classList.remove('hidden');
-    document.getElementById('spin').style.display = '';
-    document.getElementById('fallback').style.display = 'none';
-    frame.src = u + (u.indexOf('?') < 0 ? '?' : '&') + 'shell=app';
+    var u = target || url, f = first ? shown : other();
+    pending = f;
     clearTimeout(timer);
-    timer = setTimeout(function () { if (!ready) showFallback(); }, window.SMMA_CONFIG.readyTimeoutMs);
+    if (first) {
+      cover.classList.remove('hidden');
+      document.getElementById('spin').style.display = '';
+      document.getElementById('fallback').style.display = 'none';
+    } else {
+      bar.className = ''; void bar.offsetWidth; bar.className = 'go';
+    }
+    f.src = withShell(u);
+    timer = setTimeout(function () {
+      if (pending !== f) return;
+      if (first) showFallback(); else swap(f);   // slow page: show it anyway rather than leave the pupil waiting
+    }, window.SMMA_CONFIG.readyTimeoutMs);
+  }
+  function swap(f, title) {
+    clearTimeout(timer); pending = null;
+    if (f !== shown) {
+      f.classList.add('on'); var old = shown; shown = f;
+      old.classList.remove('on');
+      setTimeout(function () { if (old !== shown && old !== pending) old.src = 'about:blank'; }, 400);
+    }
+    if (title) document.title = title;
+    bar.className = 'done';
+    if (first) { first = false; cover.classList.add('hidden'); }
   }
   function showFallback() {
     document.getElementById('spin').style.display = 'none';
     document.getElementById('fallback').style.display = 'flex';
   }
+  function frameOf(win) { return win === A.contentWindow ? A : win === B.contentWindow ? B : null; }
+
   window.addEventListener('message', function (e) {
     if (!/(^https:\/\/script\.google\.com$)|(\.googleusercontent\.com$)/.test(e.origin)) return;
-    var d = e.data || {};
+    var d = e.data || {}, f = frameOf(e.source);
     if (d.type === 'smma-portal-ready') {
-      ready = true; clearTimeout(timer); cover.classList.add('hidden');
-      if (d.title) document.title = d.title;
       try { e.source.postMessage({ type: 'smma-shell-ack' }, e.origin); } catch (x) {}
+      if (f && (f === pending || (f === shown && !pending))) swap(f, d.title);
     }
     if (d.type === 'smma-nav' && /^https:\/\/script\.google\.com\//.test(d.url || '')) load(d.url);
     if (d.type === 'smma-open-external' && /^https:\/\//.test(d.url || '')) window.open(d.url, '_blank', 'noopener');
@@ -80,9 +113,9 @@
   document.getElementById('signin').onclick = function () {
     var w = window.open('https://accounts.google.com/AccountChooser?hd=' + window.SMMA_CONFIG.domain +
       '&continue=' + encodeURIComponent(url), 'smma-signin', 'width=520,height=680');
-    var poll = setInterval(function () { if (!w || w.closed) { clearInterval(poll); load(); } }, 800);
+    var poll = setInterval(function () { if (!w || w.closed) { clearInterval(poll); first = true; load(); if (window.SMMA_API) SMMA_API.reconnect(); } }, 800);
   };
-  document.getElementById('retry').onclick = function () { load(); };
+  document.getElementById('retry').onclick = function () { first = true; load(); if (window.SMMA_API) SMMA_API.reconnect(); };
   document.getElementById('open').onclick = function () { window.open(url, '_blank', 'noopener'); };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
   load();
