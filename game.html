@@ -545,9 +545,10 @@ html.dark .devbar{background:rgba(212,175,55,.08)}
 <script>document.querySelectorAll("[data-smma-base]").forEach(a=>a.href=SMMA_T.base+a.dataset.smmaBase);</script>
 <script>
 /* SMMA app port: the page's own code (Index.html in Apps Script, unchanged) is kept in game/main-1.txt … main-5.txt and run here. */
-(function(){ var V="20261208h1", N=5, LEN=149705, tries=0;
-  function get(mode){ var p=[]; for(var k=1;k<=N;k++) p.push(fetch('game/main-'+k+'.txt?v='+V,{cache:mode}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); }));
-    return Promise.all(p).then(function(t){ var s=t.join(''); if(s.length!==LEN) throw new Error('Part of the page is out of date'); return s; }); }
+(function(){ var V="20261209k1", N=5, LEN=151232, tries=0;   // defaults; game/version.json (read fresh each visit) can name a newer version
+  var VER=fetch('game/version.json',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(j&&j.v&&j.len){ V=String(j.v); LEN=Number(j.len); } },function(){});
+  function get(mode){ return VER.then(function(){ var p=[]; for(var k=1;k<=N;k++) p.push(fetch('game/main-'+k+'.txt?v='+V,{cache:mode}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); }));
+    return Promise.all(p).then(function(t){ var s=t.join(''); if(s.length!==LEN) throw new Error('Part of the page is out of date'); return s; }); }); }
   function run(src){ var x=document.createElement('script'); x.textContent=src; document.body.appendChild(x); }
   function fail(e){ if(++tries<3) return setTimeout(function(){ get('reload').then(run,fail); },800*tries);
     var c=document.getElementById('card'); if(c) c.innerHTML='<p class="err">The game could not open just now.</p><p class="note">'+String(e&&e.message||e).replace(/[<>&]/g,'')+'</p><p><button class="btn" type="button" onclick="location.reload()">Try again</button></p>';

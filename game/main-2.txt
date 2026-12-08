@@ -190,7 +190,10 @@
   // ---------- go over missed questions (20 Nov 2026): every practice and test question the pupil got wrong,
   // with their answer, the right answer and why, and the clip to hear again. Looking does not change any score.
   const reviewAudio=new Audio();
-  function showMissed(){
+  function showMissed(ready){
+    // 9 Dec 2026: answer keys no longer come with the questions; the server sends the right answers for questions already missed
+    if(ready!==true){ audio.pause(); $("#card").innerHTML='<p class="spin">Loading…</p>'; const fin=()=>showMissed(true);
+      run("getMissedKeys",GID).then(m=>{ (D.questions||[]).forEach(q=>{ if(m&&m[q.id]) q.k=m[q.id]; }); fin(); }).catch(fin); return; }
     audio.pause(); WHERE="Going over missed questions"; cur={round:"miss",list:[],pos:0,mode:"miss"}; renderRounds();
     const P=D.questions.filter(q=>!CQ[q.id]&&prog[q.id]&&!(prog[q.id].first>=1));
     const open=P.filter(q=>!prog[q.id].last);
@@ -204,7 +207,12 @@
       ${P.length?`<div class="nav"><span class="note">${open.length?`${open.length} still to get right`:"You have since got all of these right."}</span><span style="display:flex;gap:8px;flex-wrap:wrap">${open.length?`<button class="btn" id="mOpen" type="button">Practise the ${open.length} not yet right</button>`:""}<button class="btn ghost" id="mAll" type="button">Practise all ${P.length}</button></span></div>
         <div style="overflow-x:auto"><table><thead><tr><th>Bars</th><th>Question</th><th>Your first answer</th><th>Right answer</th><th></th></tr></thead><tbody>${P.map(rowP).join("")}</tbody></table></div>`
         :`<p>Nothing to go over: you got every practice question you have answered right first time.</p>`}
-      <h3 style="margin:14px 0 0">Test questions</h3><div id="mTests"><p class="spin">Loading…</p></div></div>`;
+      <h3 style="margin:14px 0 0">Test questions</h3><div id="mTests"><p class="spin">Loading…</p></div>
+      <h3 style="margin:14px 0 0">Earlier attempts</h3><div id="mEarlier"><p class="spin">Loading…</p></div></div>`;
+    run("getEarlierAttempts",GID).then(E=>{ const box=$("#mEarlier"); if(!box) return;   // 9 Dec 2026: attempts kept from before a redo – shown for the record; first attempts still count
+      box.innerHTML=E&&E.length?`<p class="note" style="margin:0">Kept from before a redo. Your first attempts still count for your score.</p><div style="overflow-x:auto"><table><thead><tr><th>Section or test</th><th>Question</th><th>Your answer</th><th>Right answer</th><th>Result</th></tr></thead><tbody>${E.map(x=>`<tr><td data-h="Section or test">${esc(x.what)}<span class="why">Attempt ${x.attempt} · ${esc(x.when)}</span></td><td>${dyn(x.q)}</td><td data-h="Your answer">${dyn(x.yours||"–")}</td><td data-h="Right answer" class="yes">${dyn(x.correct||"")}</td><td data-h="Result">${esc(x.result)}</td></tr>`).join("")}</tbody></table></div>`
+        :`<p>No earlier attempts.</p>`;
+    }).catch(()=>{ const box=$("#mEarlier"); if(box) box.innerHTML='<p class="note">Earlier attempts did not load.</p>'; });
     const m1=$("#mOpen"), m2=$("#mAll");
     if(m1) m1.addEventListener("click",()=>practise(open.map(q=>q.id)));
     if(m2) m2.addEventListener("click",()=>practise(P.map(q=>q.id)));
