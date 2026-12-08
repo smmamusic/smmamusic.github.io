@@ -77,7 +77,7 @@
   <h1>SMMA Music</h1>
   <div class="spin" id="spin"></div>
   <div id="fallback">
-    <p>Sign in with your school Google account to open the games.</p>
+    <p>Sign in with your school Google account to open the music portal.</p>
     <button class="primary" id="signin">Sign in</button>
     <button class="ghost" id="retry">I've signed in – reload</button>
     <button class="ghost" id="open">Open in browser</button>
@@ -145,7 +145,7 @@
     nav(f, withShell(target));
     timer = setTimeout(function () {
       if (pending !== f) return;
-      if (coverUp && !shown) showFallback(); else swap(f);   // slow page: show it anyway rather than leave the pupil waiting
+      if (coverUp && !shown && !SMMA_API.ready()) showFallback(); else swap(f);   // slow page: show it anyway rather than leave the pupil waiting (signed in = the data bridge answered)
     }, CFG.readyTimeoutMs);
   }
   function swap(f, title) {
@@ -211,11 +211,12 @@
     menuTried = true;
     Promise.all([SMMA_API.call('getMenu'), SMMA_API.call('getPuzzleMenu').catch(function () { return null; })]).then(function (r) {
       var m = r[0], p = r[1] && !r[1].gate ? r[1] : null;
+      if (coverUp && !shown && pending) swap(pending);   // signed in: the portal comes up even if it was slow to say it was ready
       if (!m || m.needProfile) return;
       if (!m.mirror) try { localStorage.setItem(MKEY, JSON.stringify({ m: strip(m), p: p ? { sets: p.sets, krillion: p.krillion, krillionGcse: p.krillionGcse } : null })); } catch (x) {}
       flushOld(m);
       SMMA_MENU.last = [m, p, true];
-    }).catch(function () {});
+    }).catch(function () { setTimeout(warmMenu, 4000); });   // keep trying until the pupil is signed in
   }
   function showMenu() {
     clearTimeout(timer); pending = null; busy(false);
