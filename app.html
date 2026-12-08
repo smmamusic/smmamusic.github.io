@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SMMA Music</title>
+<style>
+  html,body { margin:0; min-height:100%; background:#0e1b33; color:#f4f1e8; font-family:Montserrat,system-ui,sans-serif; }
+  .msg { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px; text-align:center; box-sizing:border-box; }
+  .msg p { margin:0; max-width:34ch; line-height:1.5; }
+  .msg button { font:700 1rem Montserrat,system-ui,sans-serif; padding:12px 24px; border-radius:12px; border:0; background:#d4af37; color:#0e1b33; cursor:pointer; }
+  pre { margin:0; padding:16px; white-space:pre-wrap; font:14px/1.5 ui-monospace,Menlo,Consolas,monospace; }
+</style>
+</head>
+<body>
+<script>
+/* SMMA app port host (8 Dec 2026): app.html?g=<page>
+   Runs these Apps Script pages from smmamusic.github.io inside the app, so they open on every device without a
+   script.google.com frame:
+   - kept here (pages/<g>.txt is the Apps Script page, unchanged, as of Apps Script version 166):
+       oola13t (Oola13Page.html), oola12 (Oola12Page.html), theory (TheoryPage.html), puzzles (PuzzlesPage.html), compose (ComposePage.html).
+     The two values Apps Script wrote into them are filled in here: the Theme include (the same Theme block notes.html
+     carries, read from there) and HOME (the web-app address, as siteLink_('home') gives while SITE.url is empty).
+     After a change to one of those pages in Apps Script, copy the page into pages/<g>.txt again and raise V.
+   - drawn by Apps Script on each visit (smmaAppPage, as page.html does): vocab and live, whose pages live in Drive so
+     they can change without a new deployment, and whose content depends on the pupil (gate, PIN).
+   Inside the page, google.script.run sends each call, with the same arguments, through the app's data bridge to the same
+   server function, so every answer is saved and marked by the server exactly as before. Calls that change something are
+   counted, and a draft save that has not reached the server is retried by the page, so the app waits for both (smmaBusy)
+   before it closes the page. If a kept copy cannot load, the page is drawn by Apps Script instead. */
+(function () {
+  var P = window.parent, API = null;
+  try { if (P !== window && P.location.origin === location.origin && P.SMMA_API && P.SMMA_OPEN) API = P.SMMA_API; } catch (e) {}
+  if (!API) { location.replace('./'); return; }   // opened on its own: go through the app
+
+  var V = '20261208a';
+  var LOCAL = { oola13t: 'Y13 OOLA – Cadences and Intervals', oola12: 'Y12 OOLA', theory: 'Harmony and Tonality Tests',
+    puzzles: 'Interactive Games', compose: 'GCSE Composition Planner' };
+  var C = P.SMMA_CONFIG || {}, q = {};
+  new URLSearchParams(location.search).forEach(function (v, k) { if (k !== 'shell') q[k] = v; });
+  var g = q.g || '';
+
+  function ready(title) { try { P.postMessage({ type: 'smma-portal-ready', title: title || document.title }, location.origin); } catch (e) {} }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fail(e) {
+    document.body.innerHTML = '<div class="msg"><p>This page could not open just now.</p><p style="opacity:.7;font-size:.9rem">' + esc(e && e.message || e) +
+      '</p><button type="button" id="again">Try again</button></div>';
+    document.getElementById('again').onclick = function () { location.reload(); };
+    ready('SMMA Music');
+  }
+
+  // Runs first inside the page: google.script.run through the app, links kept in the app window, "ready" sent to the app.
+  var SHIM = '<script>(' + function (Q) {
+    var P = window.parent, API = P.SMMA_API, WO = window.open;
+    var RX = /^https:\/\/script\.google\.com\/.*\/(exec|dev)(\?|#|$)/;
+    var READ = /^(get[A-Z]|ping$|smmaAppPage$)/, DRAFT = /Draft$/, W = 0, unsent = {}, seq = 0;
+    window.SMMA_IN_APP = true;
+    // The app asks before it closes the page: wait while a save is on its way, or while a draft the page will retry has not reached the server
+    window.smmaBusy = function () { return W > 0 || Object.keys(unsent).length > 0; };
+    function call(fn, a, ok, fail, uo) {
+      var w = !READ.test(fn), my = ++seq; if (w) W++;
+      API.call.apply(null, [fn].concat(a)).then(function (v) {
+        if (w) W--; if (DRAFT.test(fn) && (!unsent[fn] || unsent[fn] <= my)) delete unsent[fn];
+        if (ok) ok(v, uo);
+      }, function (e) {
+        if (w) W--; if (DRAFT.test(fn)) unsent[fn] = my;
+        // the bridge gave up waiting: the answer may still arrive, so it is reported like a dropped connection (the page tries again)
+        if (/no reply/i.test(String(e && e.message || e))) e = new Error('Connection timed out – no reply from the server');
+        if (fail) fail(e, uo); else if (window.console) console.error(e);
+      });
+    }
+    function runner(ok, fail, uo) {
+      return new Proxy({}, { get: function (_, k) {
+        if (k === 'withSuccessHandler') return function (f) { return runner(f, fail, uo); };
+        if (k === 'withFailureHandler') return function (f) { return runner(ok, f, uo); };
+        if (k === 'withUserObject') return function (o) { return runner(ok, fail, o); };
+        if (typeof k !== 'string' || k === 'then') return undefined;
+        return function () { call(k, Array.prototype.slice.call(arguments), ok, fail, uo); };
+      } });
+    }
+    window.google = window.google || {};
+    google.script = {
+      run: runner(null, null, undefined),
+      url: { getLocation: function (cb) { var ps = {}; Object.keys(Q).forEach(function (k) { ps[k] = [Q[k]]; }); cb({ parameter: Q, parameters: ps, hash: '' }); } },
+      host: { close: function () {}, setHeight: function () {}, setWidth: function () {}, editor: { focus: function () {} }, origin: location.origin }
+    };
+    function abs(u) { try { return new URL(String(u || ''), location.href).href; } catch (x) { return String(u || ''); } }
+    function go(u) { P.SMMA_OPEN(u); }
+    function outside(u) { WO.call(window, u, '_blank', 'noopener'); }
+    var stub = { closed: false, close: function () {}, focus: function () {}, opener: null };
+    window.open = function (u, n, f) {
+      var s = abs(u);
+      if (RX.test(s)) { go(s); return stub; }
+      if (/^_(top|parent|self)$/i.test(n || '') && /^https?:/i.test(s)) { outside(s); return stub; }   // never take the whole app away
+      return WO.apply(window, arguments);
+    };
+    window.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button) return;
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null; if (!a) return;
+      var raw = a.getAttribute('href') || ''; if (/^(#|javascript:|mailto:|tel:)/i.test(raw)) return;
+      var h = a.href;
+      if (RX.test(h)) { e.preventDefault(); go(h); return; }
+      var base = document.querySelector('base[target]'), t = a.getAttribute('target') || (base ? base.getAttribute('target') : '') || '';
+      if (/^https?:/i.test(h) && (/^_(top|parent|blank)$/i.test(t) || !/^https:\/\/smmamusic\.github\.io\//.test(h))) { e.preventDefault(); outside(h); }
+    }, false);
+    var sent = false;
+    function ready() { if (sent) return; sent = true; try { P.postMessage({ type: 'smma-portal-ready', title: document.title }, location.origin); } catch (x) {} }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
+  } + ')(' + JSON.stringify(q).replace(/</g, '\\u003c') + ');<\/script>';
+
+  // The page replaces this one in place, so its scripts and load events run as they do on Apps Script.
+  function write(html, title) {
+    var head = '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+      (title ? '<title>' + esc(title) + '</title>' : '') + SHIM;
+    var m = /<head[^>]*>/i.exec(html);
+    if (m) html = html.slice(0, m.index + m[0].length) + head + html.slice(m.index + m[0].length);
+    else if ((m = /<html[^>]*>/i.exec(html))) html = html.slice(0, m.index + m[0].length) + '<head>' + head + '</head>' + html.slice(m.index + m[0].length);
+    else html = '<!DOCTYPE html><html><head>' + head + '</head><body>' + html + '</body></html>';
+    document.open(); document.write(html); document.close();
+  }
+
+  function get(u) { return fetch(u + '?v=' + V).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }); }
+  // Theme.html from Apps Script, as notes.html carries it (identical, checked 8 Dec 2026)
+  var T0 = '<script>/* Light / Dark / System colour setting', T1 = '.lg-theme .lg-snd[aria-pressed=false]{color:var(--bad)}</style>\n';
+  function theme() {
+    return get('notes.html').then(function (s) {
+      var a = s.indexOf(T0), b = a < 0 ? -1 : s.indexOf(T1, a);
+      if (b < 0) throw new Error('Theme not found');
+      return s.slice(a, b + T1.length);
+    });
+  }
+  function fill(src, th) {
+    var home = JSON.stringify(C.execUrl || '').replace(/</g, '\\u003c');
+    var out = src.replace(/<\?!=\s*include_\('Theme'\)\s*\?>/g, function () { return th; })
+      .replace(/<\?!=\s*JSON\.stringify\(home\)\s*\?>/g, function () { return home; });
+    if (out.indexOf('<?') >= 0) throw new Error('Unknown template value');
+    return out;
+  }
+  function server() {
+    return API.call('smmaAppPage', q).then(function (r) {
+      r = r || {};
+      if (r.html == null) {   // a plain-text page (teacher tools)
+        document.body.innerHTML = '<pre>' + esc(r.text || '') + '</pre>'; document.title = 'SMMA Music'; ready(); return;
+      }
+      write(String(r.html), r.title || '');
+    });
+  }
+
+  if (LOCAL[g] && Object.keys(q).length === 1) {
+    Promise.all([get('pages/' + g + '.txt'), theme()]).then(function (t) { return fill(t[0], t[1]); })
+      .then(function (html) { write(html, LOCAL[g]); }, function () { return server(); })
+      .catch(fail);
+  } else server().catch(fail);
+})();
+</script>
+</body>
+</html>
