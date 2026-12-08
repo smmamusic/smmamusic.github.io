@@ -1,5 +1,5 @@
-const CACHE = 'smma-shell-v6';
-const SHELL = ['./', 'index.html', 'config.js', 'api.js', 'manifest.webmanifest', 'icon.svg',
+const CACHE = 'smma-shell-v7';
+const SHELL = ['./', 'index.html', 'config.js', 'api.js', 'menu.js', 'manifest.webmanifest', 'icon.svg',
   'icon-192.png', 'icon-512.png', 'favicon.png'];
 
 self.addEventListener('install', e => {
