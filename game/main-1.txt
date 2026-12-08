@@ -1,0 +1,231 @@
+(function(){
+  const $=s=>document.querySelector(s);
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const dyn=t=>esc(t).replace(/\b(fp|sfp|sf|pp|ff|mf|p|f)\b(?![\w'’-])/g,(m,x,i,s)=>/[A-Za-z]/.test(s[i-1]||'')?m:'<span class="dyn">'+m+'</span>');
+  const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+  const LS={get(k){try{return localStorage.getItem(k)||""}catch(e){return ""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+  const GID=SMMA_T.gid, BASE=SMMA_T.base, VIEW=SMMA_T.view, SITE=SMMA_T.site||{url:"",pages:{}}, MIRROR=SMMA_T.mirror||"";
+  const TGT=SITE.url?"_blank":"_top";
+  const gl=id=>(SITE.url&&(!id||id==="home"||SITE.pages[id]))?SITE.url+(SITE.pages[id]?"/"+SITE.pages[id]:""):(BASE+(id&&id!=="home"?"?g="+encodeURIComponent(id):""));
+  let WHERE=GID?"Choosing a section":"Game menu";
+  // how the page was opened: inside the Google Site, or from a direct link (for the Sign-ins tab and the Register)
+  const VIA=(()=>{try{const a=location.ancestorOrigins;if(a&&a.length){for(let k=0;k<a.length;k++){if(/\/\/sites\.google\.com$/.test(a[k]))return"Google Site"}return"Direct link"}}catch(e){}return""})();
+  const doPing=()=>{ if(VIEW||document.visibilityState!=="visible") return; try{google.script.run.withFailureHandler(()=>{}).ping(GID,WHERE,VIA)}catch(e){} };
+  setTimeout(doPing,300); setInterval(doPing,60000);
+  const run0=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a)).then(r=>{ if((fn==="getMenu"||fn==="getBoot")&&r&&r.email&&!r.mirror&&!r.viewAs) setTimeout(()=>{ try{ outFlush(r.email); }catch(e){} },2000); return r; });
+  const run=(fn,...a)=>run0(fn,GID,...a);
+  // 26 Nov 2026 (reliable saving): every answer is kept on this device until the server confirms it has been saved. If the window
+  // is closed, the connection drops or Google is busy, it is sent again automatically the next time this pupil opens the games on
+  // this device (only ever as the same signed-in pupil). Each answer carries its own id, so a resent answer is never saved twice.
+  const OUTK="lgOut:v1", OUT_ERR=/network|http|connection|timed? ?out|too many|quota|busy|unavailable|try again|internal|lock|server error|failed to fetch|exceeded/i;
+  const outGet=()=>{ try{ const o=JSON.parse(localStorage.getItem(OUTK)||"[]"); return Array.isArray(o)?o:[]; }catch(e){ return []; } };
+  const outPut=o=>{ try{ localStorage.setItem(OUTK,JSON.stringify(o.slice(-400))); }catch(e){} };
+  const outAdd=x=>{ const o=outGet(); o.push(x); outPut(o); };
+  const outDel=rid=>outPut(outGet().filter(x=>x.rid!==rid));
+  const newRid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  let OUT_BUSY=false, OUT_ME=""; const FLY=new Set();   // FLY: answers this page is still sending itself
+  function outFlush(email){ if(email) OUT_ME=String(email).toLowerCase(); if(OUT_BUSY||!OUT_ME) return; try{ if(MIR_LIVE) return; }catch(e){ return; }
+    const now=Date.now(), due=outGet().filter(x=>x&&x.who===OUT_ME&&!FLY.has(x.rid)); if(!due.length) return; OUT_BUSY=true;
+    let k=0; const next=()=>{ const x=due[k++]; if(!x){ OUT_BUSY=false; return; }
+      run0(x.fn,x.gid,...x.a,x.rid).then(()=>{ outDel(x.rid); next(); },e=>{ if(!OUT_ERR.test(String(e&&e.message||e))||now-x.t>7*864e5) outDel(x.rid); OUT_BUSY=false; }); };
+    next(); }
+  setInterval(()=>outFlush(),15000);   // anything not yet saved is sent again every 15 seconds while the page is open
+  window.addEventListener("online",()=>outFlush()); document.addEventListener("visibilitychange",()=>outFlush());
+  let DEVME=false, DEVLIST=null;   // 24 Nov 2026: teacher account only – view any pupil's menu and leave feedback
+  // Instant mirror (24 Nov 2026, Ngoni: "opening the mirror must have no lag"). Every pupil's menu is fetched quietly in the
+  // background as soon as the teacher's menu opens, so choosing a pupil draws their menu at once, with no page reload.
+  // The server-side mirror switch (for the game windows) is saved in the background; a game opened in that second waits for it.
+  let MIR_LIVE=MIRROR, MIR_PEND=false, MIR_SET=Promise.resolve(), MPRE=false, MCACHE={}, DEVFRESH_=false;
+  try{ MCACHE=JSON.parse(sessionStorage.getItem("lgMir:v1")||"{}")||{}; }catch(e){ MCACHE={}; }
+  try{ const dl=JSON.parse(localStorage.getItem("lgDev:v1")||"null"); if(Array.isArray(dl)) DEVLIST=dl; }catch(e){}
+  function mirSave_(){ try{ sessionStorage.setItem("lgMir:v1",JSON.stringify(MCACHE)); }catch(e){} }
+  function prefetchMirrors_(){ if(MPRE||!DEVLIST||!DEVLIST.length) return; MPRE=true;
+    const q=DEVLIST.map(p=>p.email), B=12, ch=[]; for(let i=0;i<q.length;i+=B) ch.push(q.slice(i,i+B));
+    let k=0; const next=()=>{ const c=ch[k++]; if(!c){ mirSave_(); return; }
+      return run0("getMenusAs",c).then(r=>{ Object.keys(r||{}).forEach(e=>{ MCACHE[e]=r[e]; }); }).catch(()=>{}).then(next); };
+    for(let i=0;i<3;i++) next(); }
+  function mirrorBar_(m){ const old=document.getElementById("mirrorBar"); if(old) old.remove(); if(!m) return;
+    const d=document.createElement("div"); d.id="mirrorBar";
+    d.innerHTML='<span class="t">Mirror</span><span>You are seeing exactly what <b>'+esc(m.name||m.email||"")+'</b>'+(m.cls?' ('+esc(m.cls)+')':'')+' sees. Read-only.</span><button type="button" id="mirrorExit">Leave mirror</button>';
+    document.body.appendChild(d); }
+  function mirrorTo(email,draw){
+    email=String(email||"").trim().toLowerCase(); MIR_LIVE=email; MIR_PEND=true;
+    const mine=MIR_SET=run0("setMirror",email).then(()=>{ if(MIR_SET===mine) MIR_PEND=false; })
+      .catch(e=>{ if(MIR_SET===mine) MIR_PEND=false; const c=$("#card"); if(c) c.insertAdjacentHTML("afterbegin",'<p class="err">The mirror did not switch: '+esc(e.message||e)+'</p>'); });
+    if(email){ const c=MCACHE[email];
+      if(c){ draw(c); mirrorBar_(c); } else { const k=$("#card"); if(k) k.insertAdjacentHTML("afterbegin",'<p class="spin">Opening the mirror…</p>'); }
+      run0("getMenusAs",[email]).then(r=>{ const m=r&&r[email]; if(!m) return; const same=c&&JSON.stringify(c)===JSON.stringify(m); MCACHE[email]=m; mirSave_();
+        if(MIR_LIVE!==email) return; if(!same){ draw(m); mirrorBar_(m); } })
+        .catch(e=>{ if(MIR_LIVE===email&&!c){ const s=$("#card .spin"); if(s) s.outerHTML='<p class="err">'+esc(e.message||e)+'</p>'; } });
+    } else { mirrorBar_(null); let own=null; try{ own=JSON.parse(localStorage.getItem("lgMenu:v1")||"null"); }catch(e){}
+      if(own&&!own.needProfile) draw(own); else { const k=$("#card"); if(k) k.insertAdjacentHTML("afterbegin",'<p class="spin">Leaving the mirror…</p>'); }
+      mine.then(()=>run0("getMenu")).then(m=>{ if(MIR_LIVE||!m) return; const s=JSON.stringify(m); try{ localStorage.setItem("lgMenu:v1",s); }catch(e){} if(!own||JSON.stringify(own)!==s) draw(m); }).catch(()=>{});
+    } }
+  // "Leave mirror" on the gold bar: leave in place, without reloading the page (menu page only)
+  document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#mirrorExit"); if(!b||!window.DRAWM_) return; e.preventDefault(); e.stopPropagation(); mirrorTo("",window.DRAWM_); },true);
+  // a game opened in the split second while the mirror switch is still saving waits for it, so the game opens as the right person
+  document.addEventListener("click",e=>{ const a=e.target.closest&&e.target.closest("a.wrow"); if(!a||!MIR_PEND) return; e.preventDefault(); e.stopImmediatePropagation(); MIR_SET.finally(()=>a.click()); },true);
+  // 23 Nov 2026 (Ngoni): every game opens on its own. 27 Nov 2026: in a new browser tab, not a pop-up window (pop-ups were messy)
+  document.addEventListener("click",e=>{ const a=e.target.closest&&e.target.closest("a.wrow"); if(!a||e.ctrlKey||e.metaKey||e.shiftKey) return;
+    const w=window.open(a.href,"_top"); if(w){ try{w.opener=null}catch(x){} e.preventDefault(); } });
+
+  let D=null, me={email:"",name:"",cls:""}, prog={}, pts=0, streak=0;
+  let cur={round:null,list:[],pos:0}; let finished=false;
+  const audioCache={}, scoreCache={};
+  const audio=new Audio(); let listens=0, startT=0, loadedId=null;
+
+  // grade from a whole percentage, using the average % Pearson has needed for each grade (sent by the server)
+  function gradeOf(p){const w=D.scale.round?Math.round(p*100):p*100+1e-9,c=(D.scale.cut||[]).find(c=>w>=c.pct);return c?c.grade:"U"}
+  function ragOf(p){const w=D.scale.round?Math.round(p*100):p*100+1e-9;return w>=D.scale.greenPct?"Green":(w>=D.scale.amberPct?"Amber":"Red")}
+  function pg(p){return "Grade "+gradeOf(p)+" · "+Math.round(p*100)+"%"}
+  // ---------- focus mode (23 Nov 2026): the game fills the page, live grade and score pinned at the top ----------
+  let FB={on:false,mode:"game",test:null};
+  function focusOn(mode,title,sub){ FB.on=true; FB.mode=mode||"game"; document.body.classList.add("focus"); $("#fbar").hidden=false;
+    $("#fTitle").textContent=title||""; $("#fSub").textContent=sub||""; $("#fBack").textContent=FB.mode==="test"?"← Tests":"← Sections"; fbar(); }
+  function focusOff(){ FB.on=false; FB.test=null; document.body.classList.remove("focus"); $("#fbar").hidden=true; }
+  function fset(num,lab,p,prog){ const nb=$("#fNum"), g=$("#fG"), gb=$("#fGrade"), was=nb.textContent;
+    nb.textContent=num; $("#fNumL").textContent=lab; g.textContent=p===null?"–":gradeOf(p); gb.className="fgrade"+(p===null?"":" r"+ragOf(p)[0]);
+    $("#fProg").style.width=Math.round(100*Math.max(0,Math.min(1,prog||0)))+"%"; if(was!==num){ gb.classList.remove("fbump"); void gb.offsetWidth; gb.classList.add("fbump"); } }
+  function fbar(){ if(!FB.on||!D) return;
+    if(FB.mode==="test"&&FB.test){ const t=FB.test; fset(r1(t.right)+"/"+t.done,"test score",t.done?t.right/t.done:null,t.n?t.done/t.n:0); return; }
+    const ids=gIds(), first=ids.reduce((a,i)=>a+(+prog[i].first||0),0);
+    fset(r1(first)+"/"+ids.length,"right first time",ids.length?first/ids.length:null,nG()?ids.length/nG():0);
+    if(cur&&cur.list&&cur.list.length){ const rt=cur.mode==="wrong"?"Practise to master":(cur.mode==="missed"?"Missed questions":(((D.rounds||[]).find(r=>r.id===cur.round)||{}).title||"")); const cq=cur.list[Math.min(cur.pos,cur.list.length-1)]; $("#fSub").textContent=rt+" · Question "+((cq&&cq.n)||Math.min(cur.pos+1,cur.list.length)); } }
+  $("#fBack").addEventListener("click",()=>{ audio.pause(); if(FB.mode==="test"){ showTests(); } else { cur={round:null,list:[],pos:0}; renderRounds(); start(); } });
+  function stats(){ try{fbar()}catch(e){}
+    const ids=gIds(), first=ids.reduce((a,i)=>a+(+prog[i].first||0),0);
+    $("#sPts").textContent=r1(pts); $("#sStreak").textContent=streak;
+    $("#sDone").textContent=ids.length+"/"+nG();
+    $("#sAcc").textContent=ids.length?gradeOf(first/ids.length)+" · "+Math.round(100*first/ids.length)+"%":"–";
+  }
+  function calcPts(){pts=0;gIds().forEach(k=>{pts+=(+prog[k].first||0)})}
+  // 1 Dec 2026: marks (Pearson-style), numbered questions and one answer box per mark
+  const r1=x=>Math.round((+x||0)*10)/10;
+
+  // ---------- Disputed answers (2 Dec 2026) ----------
+  function myChecks(m){ const L=(m&&m.disputes)||[]; if(!L.length) return "";
+    const say=x=>x.status==="Open"?"Waiting for Mr M to check":x.status==="Accepted"?"Mr M agreed – your mark has been added. Well spotted!":"Mr M checked it. "+(x.reason?esc(x.reason):"Keep going – have another look at the mark scheme answer.");
+    return `<div class="fbnote" style="margin:8px 0"><b>Answers you asked Mr M to check</b>${L.slice(0,6).map(x=>`<p style="margin:4px 0">${esc(x.work)}${x.n?" · Question "+esc(x.n):""}: “${esc(x.ans)}” – ${say(x)}</p>`).join("")}</div>`; }
+  function askBtn(){ return `<span class="askwrap" style="display:block;margin-top:6px"><button class="btn ghost askm" type="button">Ask Mr M to check</button> <span class="askms note"></span></span>`; }
+  function wireAsk(root,qid,ans,where,gid){ const b=root&&root.querySelector(".askm"); if(!b) return; const st=root.querySelector(".askms");
+    b.addEventListener("click",()=>{ b.disabled=true; st.textContent="Sending…"; (gid?run0("submitDispute",gid,qid,ans,where):run("submitDispute",qid,ans,where)).then(r=>{ st.textContent=(r&&r.msg)||"Sent to Mr M"; b.remove(); }).catch(e=>{ st.textContent=String(e.message||e); b.disabled=false; }); }); }
+  function showDisputes(){ audio.pause(); WHERE="Disputed answers"; $("#card").innerHTML='<p class="spin">Loading…</p>';
+    run0("getDisputes").then(D0=>{ let cls="", work="";
+      const draw=()=>{ const open=D0.open.filter(g=>(!work||g.work===work)&&(!cls||g.pupils.some(p=>p.cls===cls)));
+        const classes=[...new Set([].concat(...D0.open.map(g=>g.pupils.map(p=>p.cls))))].filter(Boolean).sort(), works=[...new Set(D0.open.map(g=>g.work))].sort();
+        $("#card").innerHTML=`<div class="miss"><p class="question" style="margin:0">Disputed answers</p><p class="note" style="margin:0">Only very close answers can be sent. Accept adds the wording to the mark scheme, credits every pupil who wrote it, and marks it right automatically from now on.</p>
+          <p><label>Class <select id="dCls"><option value="">All</option>${classes.map(c=>`<option${c===cls?" selected":""}>${esc(c)}</option>`).join("")}</select></label> <label>Set work <select id="dWork"><option value="">All</option>${works.map(w=>`<option${w===work?" selected":""}>${esc(w)}</option>`).join("")}</select></label> <button class="btn ghost" id="dBack" type="button">Back to the menu</button></p>
+          ${open.length?open.map((g,i)=>`<div class="dgrp" data-i="${D0.open.indexOf(g)}" style="border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0">
+            <p style="margin:0"><b>${g.pupils.length} pupil${g.pupils.length>1?"s":""} wrote “${esc(g.ans)}”</b> · ${esc(g.work)}${g.n?" · Question "+esc(g.n):""}</p>
+            <p style="margin:4px 0">${dyn(g.q)}</p><p class="note" style="margin:2px 0">Mark scheme: ${esc(g.key||"")}${g.scheme?" · accepted: "+esc(g.scheme):""}</p><p class="note" style="margin:2px 0">Why it is close: ${esc(g.why)}</p>
+            <p class="note" style="margin:2px 0">${g.pupils.map(p=>esc(p.name)+(p.cls?" ("+esc(p.cls)+")":"")+(p.where&&p.where!=="practice"?" · "+esc(p.where):"")).join(", ")}</p>
+            ${(g.score||[]).length?`<div class="sbody">${g.score.map(f=>`<img data-g="${esc(g.gid)}" data-f="${esc(f)}" alt="Score" style="max-width:100%">`).join("")}</div>`:""}
+            <p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 0"><button class="btn dAcc" type="button">Accept</button><input class="dWhy" type="text" placeholder="Reason (optional, shown to the pupil)" style="flex:1;min-width:180px;font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px"><button class="btn ghost dRej" type="button">Reject</button><span class="note dSt"></span></p></div>`).join(""):"<p>No open requests.</p>"}
+          <h3>Decided</h3>${D0.history.length?`<div style="overflow-x:auto"><table><thead><tr><th>Pupil</th><th>Set work</th><th>Answer</th><th>Decision</th></tr></thead><tbody>${D0.history.slice(0,80).map(h=>`<tr><td>${esc(h.name)} ${esc(h.cls)}</td><td>${esc(h.work)}${h.n?" · Q"+esc(h.n):""}</td><td>“${esc(h.ans)}”</td><td>${esc(h.status)}${h.reason?": "+esc(h.reason):""}${h.credited?" · "+esc(h.credited)+" answers credited":""}</td></tr>`).join("")}</tbody></table></div>`:"<p class='note'>Nothing decided yet.</p>"}</div>`;
+        $("#dCls").addEventListener("change",e=>{cls=e.target.value;draw();}); $("#dWork").addEventListener("change",e=>{work=e.target.value;draw();}); $("#dBack").addEventListener("click",()=>showMenu());
+        document.querySelectorAll(".dgrp img").forEach(img=>run0("getScore",img.dataset.g,img.dataset.f).then(src=>img.src=src).catch(()=>{}));
+        document.querySelectorAll(".dgrp").forEach(box=>{ const g=D0.open[+box.dataset.i], st=box.querySelector(".dSt");
+          const go=dec=>{ box.querySelectorAll("button").forEach(b=>b.disabled=true); st.textContent="Saving…";
+            run0("decideDispute",g.group,dec,box.querySelector(".dWhy").value).then(r=>{ st.textContent=dec==="accept"?`Accepted – ${r.credited||0} answers credited`:"Rejected"; D0.open.splice(D0.open.indexOf(g),1); setTimeout(draw,1200); })
+              .catch(e=>{ st.textContent=String(e.message||e); box.querySelectorAll("button").forEach(b=>b.disabled=false); }); };
+          box.querySelector(".dAcc").addEventListener("click",()=>go("accept")); box.querySelector(".dRej").addEventListener("click",()=>go("reject")); }); };
+      draw(); }).catch(e=>{ $("#card").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'; }); }
+  // 2 Dec 2026: the server marks the answer and records it safely at once; the results sheets are written in the background
+  const SAVED_TICK='<span class="savedtick" style="display:block;margin-top:6px;font-size:12px;opacity:.65">✓ saved</span>';
+  let LAST_DRAIN=0; function nudgeWriter(){ if(Date.now()-LAST_DRAIN<15000) return; LAST_DRAIN=Date.now(); try{ google.script.run.withFailureHandler(()=>{}).withSuccessHandler(()=>{}).drainInbox(GID); }catch(e){} }
+  function mkLabel(m){ m=Math.max(1,+m||1); return "("+m+" mark"+(m>1?"s":"")+")"; }
+  function tyBoxes(id,n,lk,extra){ n=Math.max(1,+n||1); return Array.from({length:n},(_,k)=>`<input ${k?"":`id="${id}"`} data-tb="${id}" class="tyBox${extra?" "+extra:""}${lk?" locked":""}" ${lk?"disabled":""} type="text" autocomplete="off" spellcheck="false" style="width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;margin:0 0 6px" placeholder="${n>1?"Answer "+(k+1)+" of "+n:"Type your answer"}" aria-label="${n>1?"Answer "+(k+1)+" of "+n:"Your answer"}">`).join(""); }
+  function tyRead(id){ const b=[...document.querySelectorAll(`[data-tb="${id}"]`)].map(x=>x.value.trim().replace(/\s*\|\s*/g," ")); if(!b.some(Boolean)) return ""; return b.length>1?b.join(" | "):b[0]; }
+  function tyWire(id,go){ const B=[...document.querySelectorAll(`[data-tb="${id}"]`)]; B.forEach((b,k)=>b.addEventListener("keydown",e=>{ if(e.key!=="Enter") return; e.preventDefault(); if(k<B.length-1) B[k+1].focus(); else go(); })); }
+  function tyOff(id){ document.querySelectorAll(`[data-tb="${id}"]`).forEach(b=>b.disabled=true); }
+  function mkFb(m,c){ return m.got>=m.marks?"Correct"+(m.marks>1?" – "+m.marks+" out of "+m.marks+" marks.":"."):(m.got?m.got+" out of "+m.marks+" marks. A full answer: "+esc(c)+".":"Good try – the answer is: "+esc(c)+"."); }
+  // Class resources (16 Nov 2026): rounds marked class are taught in lessons and never count towards the grade, points or 'finished'
+  let CQ={}; function markCQ(){CQ={};(D.questions||[]).forEach(q=>{if(q.c)CQ[q.id]=1})}
+  function gIds(){return Object.keys(prog).filter(k=>!CQ[k])}
+  function nG(){return D.questions.filter(q=>!CQ[q.id]).length}
+
+  // ---------- boot / sign-in ----------
+  $("#allBtn").href=gl("home"); $("#allBtn").target=TGT;
+  if(VIEW==="live"){ showLive(); } else if(GID==="oola"){ showOola(); } else if(!GID){ showMenu(); } else
+  (function boot(n){ return run("getBoot",LS.get("pg-name"),LS.get("pg-class")).catch(e=>{ if(n>=4) throw e; $("#card").innerHTML='<p class="spin">Busy – trying again…</p>'; return new Promise(r=>setTimeout(r,1200*(n+1))).then(()=>boot(n+1)); }); })(0).then(b=>{
+    D=b; me={email:b.email,name:b.name,cls:b.cls}; prog=b.progress||{}; document.body.classList.toggle("staff-view",!!b.staff); markCQ();
+    $("#gTitle").textContent=b.title||"Listening Challenge"; $("#gSub").textContent=b.subtitle||""; document.title=b.title||document.title;
+    if(b.locked) return showLocked(b.locked);   // key-stage lock (12 Nov 2026)
+    if(b.needProfile) return showProfile(b,p=>{ $("#card").innerHTML='<p class="spin">Loading…</p>'; run("getBoot","","").then(b2=>{ if(b2.locked) return showLocked(b2.locked); D=b2; prog=b2.progress||{}; document.body.classList.toggle("staff-view",!!b2.staff); markCQ(); me={email:b2.email,name:b2.name||p.name,cls:b2.cls||p.cls}; start(); }).catch(e=>{$("#card").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'}) });
+    if(!me.name) return showRegister(); start(); rvOpen();
+  }).catch(e=>{$("#card").innerHTML='<p class="err">Could not load the game.</p><p class="note">'+esc(e.message||e)+'</p>'});
+
+
+
+  // ---------- key-stage lock (12 Nov 2026): the wrong year group gets a friendly message and a way back ----------
+  function showLocked(msg){
+    document.querySelector(".stats").hidden=true;
+    $("#card").innerHTML=`<div class="form"><p class="question">This game is for a different year group</p><p>${esc(msg)}</p><p><a class="btn" target="${TGT}" href="${esc(gl("home"))}">Go to my games</a></p></div>`;
+  }
+
+  // ---------- teacher: who is online ----------
+  function showLive(){
+    document.querySelector(".stats").hidden=true; $("#gTitle").textContent="Who is online"; $("#gSub").textContent="SMMA Listening Games · refreshes every 20 seconds";
+    const ago=s=>s<60?"just now":(s<3600?Math.round(s/60)+" min ago":Math.round(s/3600)+" h ago");
+    const tm=t=>new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+    const tag=p=>p.staff?' <span class="note">(staff)</span>':'';
+    let mode="all";
+    const pick=list=>mode==="menu"?list.filter(p=>p.where==="Game menu"):mode==="game"?list.filter(p=>p.where!=="Game menu"):list;
+    const load=()=>run0("getLive").then(L=>{
+      const menuNow=L.online.filter(p=>p.where==="Game menu").length;
+      const row=p=>`<tr><td>${esc(p.name||p.email)}${tag(p)}</td><td>${esc(p.cls||"")}</td><td>${esc(p.game)}</td><td>${esc(p.where||"")}</td><td class="n">${p.answers}</td><td class="n">${p.mins} min</td><td>${ago(p.ago)}</td></tr>`;
+      const head=`<tr><th>Pupil</th><th>Class</th><th>Set work</th><th>Doing</th><th style="text-align:right">Answers</th><th style="text-align:right">On for</th><th>Last active</th></tr>`;
+      const tbl=(list,empty)=>list.length?`<div style="overflow-x:auto"><table class="board">${head}${list.map(row).join("")}</table></div>`:`<p class="note">${empty}</p>`;
+      const on=pick(L.online), rec=pick(L.recent), tod=mode==="menu"?L.today.filter(x=>x.game==="Game menu"):mode==="game"?L.today.filter(x=>x.game!=="Game menu"):L.today;
+      $("#card").innerHTML=`<div class="lb">
+        <div class="lbtabs"><button class="btn ghost ${mode==="all"?"on":""}" data-m="all" type="button">Everyone</button><button class="btn ghost ${mode==="menu"?"on":""}" data-m="menu" type="button">On the game menu (${menuNow})</button><button class="btn ghost ${mode==="game"?"on":""}" data-m="game" type="button">Playing a set work (${L.online.length-menuNow})</button></div>
+        <p class="question">Online now (${on.length})</p>${tbl(on,mode==="menu"?"Nobody is on the game menu right now.":"Nobody is playing at the moment.")}
+        <p class="question">Active in the last hour (${rec.length})</p>${tbl(rec,"Nobody else in the last hour.")}
+        <p class="question">Signed in today (${tod.length})</p>
+        ${tod.length?`<div style="overflow-x:auto"><table class="board"><tr><th>Time</th><th>Pupil</th><th>Class</th><th>Opened</th><th>Via</th></tr>${tod.map(x=>`<tr><td>${tm(x.t)}</td><td>${esc(x.name||x.email)}${tag(x)}</td><td>${esc(x.cls||"")}</td><td>${esc(x.game)}</td><td>${esc(x.via||"")}</td></tr>`).join("")}</table></div>`:`<p class="note">No sign-ins yet today.</p>`}
+        <p class="note">"Online now" means active in the last 3 minutes; the page checks in every minute while it is on a pupil's screen. Every sign-in is also kept in the "Sign-ins" tab of the results document; "Via" shows whether the pupil came in through the Google Site. Updated ${tm(L.now)}.</p></div>`;
+      document.querySelectorAll("[data-m]").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.m;load()}));
+    }).catch(e=>{$("#card").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'});
+    $("#card").innerHTML='<p class="spin">Loading…</p>'; load(); setInterval(()=>{ if(document.visibilityState==="visible") load(); },20000);
+  }
+
+  // ---------- menu (redesigned 20 Nov 2026): key-stage tabs, one row per set work with the pupil's progress ----------
+  // 24 Nov 2026 (speed): the menu appears instantly from this browser's last copy, then refreshes quietly from the server.
+  function menuFast_(draw){ const K="lgMenu:v1"; let last=null;
+    if(MIR_LIVE){ const c=MCACHE[MIR_LIVE], who=MIR_LIVE; if(c) draw(c); return run0("getMenu").then(m=>{ const s=JSON.stringify(m); if(c&&JSON.stringify(c)===s) return; MCACHE[who]=m; mirSave_(); if(MIR_LIVE===who) return draw(m); }); }   // mirror view: always the pupil's live menu, never this browser's own copy
+    try{ last=localStorage.getItem(K); if(last){ const c=JSON.parse(last); if(c&&!c.needProfile) draw(c); else last=null; } }catch(e){ last=null; }
+    return run0("getMenu").then(m=>{ const s=JSON.stringify(m); try{ if(m&&!m.needProfile) localStorage.setItem(K,s); else localStorage.removeItem(K); }catch(e){} if(s===last) return; return draw(m); }); }
+  function showMenu(VA){
+    VA=VA||"";
+    WHERE="Game menu";
+    document.querySelector(".stats").hidden=true; $("#allBtn").hidden=true;
+    $("#gTitle").textContent="Listening Games"; $("#gSub").textContent="Pearson Edexcel set works for GCSE and A level, and note reading for Years 7 and 8";
+    $("#card").innerHTML='<p class="spin">Loading…</p>';
+    const DRAWM=m=>{
+      if(m.dev) DEVME=true;
+      VA=m.mirror||"";
+      if(m.needProfile&&!VA) return showProfile(m,()=>showMenu());
+      const FBm=m.fb||{}, first=String(m.name||"the pupil").trim().split(/\s+/)[0];
+      const fbBox=(id,nm)=>{ const f=FBm[id];
+        if(VA) return `<div class="fbx" data-fb="${esc(id)}" data-nm="${esc(nm)}"><label>Your comment for ${esc(first)}</label><textarea rows="2" placeholder="Feedback on ${esc(nm)}">${esc(f?f.c:"")}</textarea><div class="fbx-a"><button class="btn" type="button">Save</button><span class="fbx-s">${f?(f.q?"Saved "+esc(f.at)+". Waiting for the 4pm feedback email":"Saved "+esc(f.at)+". Emailed"):""}</span></div></div>`;
+        return f?`<div class="fbnote"><b>Feedback from Mr Masiyakurima${f.at?" · "+esc(f.at):""}</b><p>${esc(f.c)}</p></div>`:""; };
+      const devOpts=()=>{ if(!DEVLIST) return '<option disabled>Loading pupils…</option>'; let y=null,s=""; DEVLIST.forEach(p=>{ if(p.year!==y){ if(y!==null) s+="</optgroup>"; y=p.year; s+=`<optgroup label="${y?"Year "+y:"Year not set"}">`; } s+=`<option value="${esc(p.email)}"${p.email===VA?" selected":""}>${esc(p.name||p.email)}${p.cls?" · "+esc(p.cls):""}</option>`; }); return s+(y!==null?"</optgroup>":""); };
+      const devBar=()=>DEVME?`<div class="devbar"><label for="devPick">Mirror a pupil</label><select id="devPick"><option value="">Off: my own view</option>${devOpts()}</select>${VA?`<span class="devnow">Viewing as <b>${esc(m.name||VA)}</b>${m.cls?", "+esc(m.cls):""}</span><button class="btn ghost" id="fbNow" type="button">Send ${esc(first)}'s feedback now</button><span class="fbx-s" id="fbNowS"></span>`:""}</div>`:"";
+      const wireDev=()=>{ const fn=$("#fbNow"); if(fn) fn.addEventListener("click",()=>{ const s=$("#fbNowS"); fn.disabled=true; s.textContent="Sending…"; run0("sendFeedbackNow",VA).then(r=>{ fn.disabled=false; Object.keys(FBm).forEach(k=>{ if(FBm[k]) FBm[k].q=false; }); document.querySelectorAll(".fbx .fbx-s").forEach(x=>{ if(/Waiting|gets it/.test(x.textContent)) x.textContent="Emailed just now"; }); s.textContent=r.comments?"Sent: "+r.comments+(r.comments>1?" comments in one email":" comment"):"Nothing waiting to send"; }).catch(e=>{ fn.disabled=false; s.textContent="Not sent: "+(e.message||e); }); });
+        const dp=$("#devPick"); if(dp) dp.addEventListener("change",()=>mirrorTo(dp.value,DRAWM));
+        document.querySelectorAll(".fbx").forEach(b=>{ const btn=b.querySelector("button"), ta=b.querySelector("textarea"), st=b.querySelector(".fbx-s");
+          btn.addEventListener("click",()=>{ btn.disabled=true; st.textContent="Saving…";
+            run0("saveFeedback",VA,b.dataset.fb,b.dataset.nm,ta.value).then(r=>{ if(r.c) FBm[b.dataset.fb]={c:r.c,at:r.at}; else delete FBm[b.dataset.fb];
+              if(r.c) FBm[b.dataset.fb].q=r.q; st.textContent=!r.c?"Comment removed. Nothing will be emailed":(r.q?"Saved. "+first+" gets it in "+r.when:"Saved. No change, so nothing new to email"); btn.disabled=false; })
+            .catch(e=>{ st.textContent="Not saved: "+(e.message||e); btn.disabled=false; }); }); }); };
+      if(DEVME&&!DEVFRESH_){ DEVFRESH_=true; prefetchMirrors_(); run0("devPupils").then(l=>{ const had=JSON.stringify(DEVLIST); DEVLIST=l||[]; try{ localStorage.setItem("lgDev:v1",JSON.stringify(DEVLIST)); }catch(e){} prefetchMirrors_(); const s=$("#devPick"); if(s&&had!==JSON.stringify(DEVLIST)){ const cur=s.value; s.innerHTML='<option value="">Off: my own view</option>'+devOpts(); s.value=cur; } }).catch(()=>{ if(!DEVLIST) DEVLIST=[]; }); }
+      if(m.name) $("#who").innerHTML=`Signed in as <b>${esc(m.name)}</b>${m.cls?", "+esc(m.cls):""}`;
+      const href=id=>(id==="compose"||id==="vocab"||id==="live"||id==="theory"||id==="deepcuts"||id==="oola13t"||/^k3|^lat$/.test(id))?(SITE.pages&&SITE.pages[id]?gl(id):BASE+"?g="+id):gl(id);
+      const row=(id,name,by,right,tgt)=>`<li><a class="wrow" target="${tgt||TGT}" href="${esc(href(id))}"><span><span class="nm">${esc(name)}</span><span class="by">${esc(by)}</span></span><span class="pr">${right||""}</span><span class="go">Open</span></a>${fbBox(id,name)}</li>`;
+      const prog=x=>{ const p=(m.prog||{})[x.id];
+        if(!p) return x.n?`${x.n} questions`:"";
+        const pc=p.total?Math.round(100*p.answered/p.total):0;
+        return `<b>${p.answered} of ${p.total}</b> answered${p.grade&&p.grade!=="–"?`, grade <b>${esc(p.grade)}</b>`:""}<span class="tr"><i style="width:${pc}%"></i></span>`; };
+      const name=t=>String(t||"").replace(/ Listening Challenge$/,"");
+      const lvls=[];
+      if(m.notes||m.lat) lvls.push({k:"ks3",tab:"Years 7 and 8",h:"Years 7 and 8",d:"Theory, listening and note reading",
