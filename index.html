@@ -65,6 +65,10 @@
   #cover button { font:700 1rem Montserrat,sans-serif; text-transform:uppercase; letter-spacing:.05em; padding:14px 26px; border-radius:12px; border:0; cursor:pointer; }
   .primary { background:var(--gold); color:var(--navy); }
   .ghost { background:transparent; color:var(--ink); border:1px solid rgba(244,241,232,.35) !important; }
+  #gsi { min-height:44px; display:flex; justify-content:center; }
+  #gsi:empty { display:none; }
+  #authmsg { color:var(--gold); font-size:.9rem; }
+  #authmsg:empty { display:none; }
 </style>
 </head>
 <body>
@@ -78,6 +82,8 @@
   <div class="spin" id="spin"></div>
   <div id="fallback">
     <p>Sign in with your school Google account to open the music portal.</p>
+    <div id="gsi"></div>
+    <p id="authmsg" role="status"></p>
     <button class="primary" id="signin">Sign in</button>
     <button class="ghost" id="retry">I've signed in – reload</button>
     <button class="ghost" id="open">Open in browser</button>
@@ -131,6 +137,10 @@
     cover.classList.remove('hidden'); coverUp = true;
     document.getElementById('spin').style.display = 'none';
     document.getElementById('fallback').style.display = 'flex';
+    if (SMMA_API.direct) {   // sign-in happens here, in the app: Google's button replaces the pop-up and reload buttons
+      document.getElementById('signin').style.display = 'none'; document.getElementById('retry').style.display = 'none';
+      SMMA_API.signInButton(document.getElementById('gsi'));
+    }
   }
   function busy(on) { if (on) { bar.className = ''; void bar.offsetWidth; bar.className = 'go'; } else bar.className = 'done'; }
 
@@ -243,6 +253,20 @@
   function restart() {
     document.getElementById('spin').style.display = ''; document.getElementById('fallback').style.display = 'none';
     SMMA_API.reconnect(); if (startMenu) loadMenu(); else { shown = null; openPage(url); warmMenu(); }
+  }
+  if (SMMA_API.direct) {
+    window.addEventListener('smma-signin', function (e) {
+      document.getElementById('authmsg').textContent = e.detail && e.detail.wrong !== undefined
+        ? 'Please choose your @' + CFG.domain + ' school account.' : '';
+      showFallback();
+    });
+    window.addEventListener('smma-signed-in', function () {
+      if (!coverUp || document.getElementById('fallback').style.display !== 'flex') return;
+      document.getElementById('authmsg').textContent = '';
+      // Signed in again part-way through: the page underneath is still there, so just uncover it
+      if (shown || document.getElementById('menu').children.length) { hideCover(); document.getElementById('fallback').style.display = 'none'; document.getElementById('spin').style.display = ''; }
+      else restart();
+    });
   }
   document.getElementById('signin').onclick = function () {
     var w = window.open('https://accounts.google.com/AccountChooser?hd=' + CFG.domain + '&continue=' + encodeURIComponent(url), 'smma-signin', 'width=520,height=680');
