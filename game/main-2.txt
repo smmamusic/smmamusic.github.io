@@ -89,22 +89,31 @@
   // ---------- one-time profile: name, year group, class code ----------
   function showProfile(m,done){
     document.querySelector(".stats").hidden=true;
-    const cl=m.classes||[], years=["Year 7","Year 8","Year 9","Year 10","Year 11","Year 12","Year 13"]; let yr=m.year||"";
-    const draw=()=>{ const list=cl.filter(c=>c.year===yr);
+    // 9 Dec 2026: name, year, class, then the pupil's official name from that class list. An account that cannot be matched
+    // by school email waits for Mr Masiyakurima to approve it, so the class is never the pupil's own choice.
+    const cl=m.classes||[], years=["Year 7","Year 8","Year 9","Year 10","Year 11","Year 12","Year 13"]; let yr=m.year||"", cc="", off="", P={names:{},waiting:null};
+    const draw=()=>{ const list=cl.filter(c=>c.year===yr), nm=(P.names[cc]||[]), W=P.waiting;
       $("#card").innerHTML=`<div class="form"><p class="question">Welcome. Tell us who you are</p>
         <p class="note">Signed in as <b>${esc(m.email)}</b>. You only do this once. Your answers stay saved to your school account.</p>
+        ${W?`<p class="note"><b>${W.rejected?"Mr Masiyakurima could not confirm your last request.":"Your request is waiting for Mr Masiyakurima to check it."}</b>${W.official?" ("+esc(W.official)+")":""} ${W.rejected?"Please check your details and send it again, or speak to him in your lesson.":"Your games open as soon as he confirms it."}</p>`:""}
         <label>Your first name and surname<input type="text" id="pn" autocomplete="name" value="${esc(m.name||"")}"></label>
         <p style="margin:10px 0 4px"><b>Your year group</b></p><div style="display:flex;gap:6px;flex-wrap:wrap">${years.map(y=>`<button type="button" class="btn ${y===yr?"":"ghost"}" data-y="${y}">${y}</button>`).join("")}</div>
-        ${yr?(list.length?`<p style="margin:12px 0 4px"><b>Your music class</b></p><div style="display:flex;gap:6px;flex-wrap:wrap">${list.map(c=>`<button type="button" class="btn ghost pc" data-c="${esc(c.code)}">${esc(c.code)}${c.course?` · ${esc(c.course)}`:""}</button>`).join("")}</div>`
-          :`<label style="margin-top:12px">Your music class code<input type="text" id="pc" placeholder="e.g. 10/Mu1"></label><button class="btn" id="pgo" type="button">Save</button>`):""}
+        ${yr?(list.length?`<p style="margin:12px 0 4px"><b>Your music class</b></p><div style="display:flex;gap:6px;flex-wrap:wrap">${list.map(c=>`<button type="button" class="btn ${c.code===cc?"":"ghost"} pc" data-c="${esc(c.code)}">${esc(c.code)}${c.course?` · ${esc(c.course)}`:""}</button>`).join("")}</div>`
+          :`<p class="note" style="margin-top:12px">There is no music class for ${esc(yr)} on the list. Please speak to Mr Masiyakurima.</p>`):""}
+        ${cc?`<label style="margin-top:12px">Your name on the class list<select id="po"><option value="">Choose your name…</option>${nm.map(n=>`<option value="${esc(n+" · "+cc)}"${off===n+" · "+cc?" selected":""}>${esc(n)}</option>`).join("")}<option value="-"${off==="-"?" selected":""}>My name is not on this list</option></select></label>
+          <button class="btn" id="pgo" type="button">Save</button>`:""}
         <p class="err" id="per"></p></div>`;
-      document.querySelectorAll("[data-y]").forEach(b=>b.addEventListener("click",()=>{yr=b.dataset.y;draw()}));
-      const save=c=>{ const n=$("#pn").value.trim(); $("#per").textContent="Saving…";
-        run0("setProfile",n,yr,c).then(p=>{LS.set("pg-name",p.name);LS.set("pg-class",p.cls);done(p)}).catch(e=>{$("#per").textContent=e.message||e}); };
-      document.querySelectorAll(".pc").forEach(b=>b.addEventListener("click",()=>save(b.dataset.c)));
-      if($("#pgo")) $("#pgo").addEventListener("click",()=>{const c=$("#pc").value.trim(); if(c) save(c);});
+      document.querySelectorAll("[data-y]").forEach(b=>b.addEventListener("click",()=>{ yr=b.dataset.y; cc=""; off=""; draw(); }));
+      document.querySelectorAll(".pc").forEach(b=>b.addEventListener("click",()=>{ cc=b.dataset.c; off=""; draw(); }));
+      if($("#po")) $("#po").addEventListener("change",e=>{ off=e.target.value; if(off&&off!=="-"&&!$("#pn").value.trim()) $("#pn").value=off.split(" · ")[0]; });
+      if($("#pgo")) $("#pgo").addEventListener("click",()=>{ const n=$("#pn").value.trim();
+        if(!off){ $("#per").textContent="Please choose your name from the list, or 'My name is not on this list'."; return; }
+        $("#per").textContent="Saving…"; $("#pgo").disabled=true;
+        run0("setProfile",n,yr,cc,off==="-"?"":off).then(p=>{LS.set("pg-name",p.name);LS.set("pg-class",p.cls);done(p)})
+          .catch(e=>{ $("#pgo").disabled=false; $("#per").textContent=e.message||e; run0("profileMenu").then(x=>{ P=x; }).catch(()=>{}); }); });
     };
     draw();
+    run0("profileMenu").then(x=>{ P=x||P; const k=$("#pn"), keep=k?k.value:""; draw(); if($("#pn")) $("#pn").value=keep; }).catch(()=>{});
   }
   function showRegister(){
     $("#card").innerHTML=`<div class="form"><p class="question">Welcome!</p>
