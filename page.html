@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SMMA Music</title>
+<style>
+  html,body { margin:0; height:100%; background:#0e1b33; color:#f4f1e8; font-family:Montserrat,system-ui,sans-serif; }
+  .msg { min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px; text-align:center; box-sizing:border-box; }
+  .msg p { margin:0; max-width:34ch; line-height:1.5; }
+  .msg button { font:700 1rem Montserrat,system-ui,sans-serif; padding:12px 24px; border-radius:12px; border:0; background:#d4af37; color:#0e1b33; cursor:pointer; }
+  pre { margin:0; padding:16px; white-space:pre-wrap; font:14px/1.5 ui-monospace,Menlo,Consolas,monospace; }
+</style>
+</head>
+<body>
+<script>
+/* SMMA app page host (8 Dec 2026)
+   Opens any portal page from smmamusic.github.io instead of script.google.com, so it works on every device
+   (Safari on iPhone, iPad and Mac blocks Google's sign-in inside script.google.com frames).
+   The page is the one Apps Script serves for the same address (smmaAppPage in AppSignIn.gs), rendered as the
+   signed-in pupil. Inside it, google.script.run sends each call through the app's sign-in, so the page's own
+   code, and every answer it saves, works exactly as before. Links between pages stay in the app window. */
+(function () {
+  var P = window.parent, API = null;
+  try { if (P !== window && P.location.origin === location.origin && P.SMMA_API && P.SMMA_OPEN) API = P.SMMA_API; } catch (e) {}
+  if (!API) { location.replace('./' + location.search); return; }   // opened on its own: go through the app
+
+  var q = {}; new URLSearchParams(location.search).forEach(function (v, k) { if (k !== 'shell') q[k] = v; });
+  function ready(title) { try { P.postMessage({ type: 'smma-portal-ready', title: title || document.title }, location.origin); } catch (e) {} }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fail(e) {
+    document.body.innerHTML = '<div class="msg"><p>This page could not open just now.</p><p style="opacity:.7;font-size:.9rem">' + esc(e && e.message || e) +
+      '</p><button type="button" id="again">Try again</button></div>';
+    document.getElementById('again').onclick = function () { location.reload(); };
+    ready('SMMA Music');
+  }
+
+  // Runs first inside the page: google.script.run through the app, links kept in the app window, "ready" sent to the app.
+  var SHIM = '<script>(' + function (Q) {
+    var P = window.parent, API = P.SMMA_API, WO = window.open;
+    var RX = /^https:\/\/script\.google\.com\/.*\/(exec|dev)(\?|#|$)/;
+    window.SMMA_IN_APP = true;
+    function runner(ok, fail, uo) {
+      return new Proxy({}, { get: function (_, k) {
+        if (k === 'withSuccessHandler') return function (f) { return runner(f, fail, uo); };
+        if (k === 'withFailureHandler') return function (f) { return runner(ok, f, uo); };
+        if (k === 'withUserObject') return function (o) { return runner(ok, fail, o); };
+        if (typeof k !== 'string' || k === 'then') return undefined;
+        return function () {
+          var a = Array.prototype.slice.call(arguments);
+          API.call.apply(null, [k].concat(a)).then(function (v) { if (ok) ok(v, uo); },
+            function (e) { if (fail) fail(e, uo); else if (window.console) console.error(e); });
+        };
+      } });
+    }
+    window.google = window.google || {};
+    google.script = {
+      run: runner(null, null, undefined),
+      url: { getLocation: function (cb) { var ps = {}; Object.keys(Q).forEach(function (k) { ps[k] = [Q[k]]; }); cb({ parameter: Q, parameters: ps, hash: '' }); } },
+      host: { close: function () {}, setHeight: function () {}, setWidth: function () {}, editor: { focus: function () {} }, origin: location.origin }
+    };
+    function abs(u) { try { return new URL(String(u || ''), location.href).href; } catch (x) { return String(u || ''); } }
+    function go(u) { P.SMMA_OPEN(u); }
+    function outside(u) { WO.call(window, u, '_blank', 'noopener'); }
+    var stub = { closed: false, close: function () {}, focus: function () {}, opener: null };
+    window.open = function (u, n, f) {
+      var s = abs(u);
+      if (RX.test(s)) { go(s); return stub; }
+      if (/^_(top|parent|self)$/i.test(n || '') && /^https?:/i.test(s)) { outside(s); return stub; }   // never take the whole app away
+      return WO.apply(window, arguments);
+    };
+    window.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button) return;
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null; if (!a) return;
+      var raw = a.getAttribute('href') || ''; if (/^(#|javascript:|mailto:|tel:)/i.test(raw)) return;
+      var h = a.href;
+      if (RX.test(h)) { e.preventDefault(); go(h); return; }
+      var base = document.querySelector('base[target]'), t = a.getAttribute('target') || (base ? base.getAttribute('target') : '') || '';
+      if (/^https?:/i.test(h) && (/^_(top|parent|blank)$/i.test(t) || !/^https:\/\/smmamusic\.github\.io\//.test(h))) { e.preventDefault(); outside(h); }
+    }, false);
+    var sent = false;
+    function ready() { if (sent) return; sent = true; try { P.postMessage({ type: 'smma-portal-ready', title: document.title }, location.origin); } catch (x) {} }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
+  } + ')(' + JSON.stringify(q).replace(/</g, '\\u003c') + ');<\/script>';
+
+  API.call('smmaAppPage', q).then(function (r) {
+    r = r || {};
+    if (r.html == null) {   // a plain-text page (teacher tools)
+      document.body.innerHTML = '<pre>' + esc(r.text || '') + '</pre>'; document.title = 'SMMA Music'; ready(); return;
+    }
+    var head = '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+      (r.title ? '<title>' + esc(r.title) + '</title>' : '') + SHIM;
+    var html = String(r.html), m = /<head[^>]*>/i.exec(html);
+    if (m) html = html.slice(0, m.index + m[0].length) + head + html.slice(m.index + m[0].length);
+    else if ((m = /<html[^>]*>/i.exec(html))) html = html.slice(0, m.index + m[0].length) + '<head>' + head + '</head>' + html.slice(m.index + m[0].length);
+    else html = '<!DOCTYPE html><html><head>' + head + '</head><body>' + html + '</body></html>';
+    // The page replaces this one in place: its scripts and load events run as they do on Apps Script, and a reload
+    // (some pages reload after a test) fetches a fresh copy from the server, as before.
+    document.open(); document.write(html); document.close();
+  }, fail);
+})();
+</script>
+</body>
+</html>
