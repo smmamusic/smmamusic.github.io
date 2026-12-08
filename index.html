@@ -120,11 +120,11 @@
     try { for (var w = win, i = 0; w && i < 5; i++) { if (w === A.contentWindow) return A; if (w === B.contentWindow) return B; if (w === w.parent) break; w = w.parent; } } catch (x) {}
     return null;
   }
-  // A link back to the portal's front page or to the games menu opens the menu drawn here (instant, no page load).
+  // A link to the games menu opens the menu drawn here (instant, no page load). When the app starts on the portal, a link to the portal's front page opens the portal.
   function isMenuUrl(u) {
     try { var q = new URL(u, location.href).searchParams, keys = []; q.forEach(function (v, k) { if (k !== 'shell') keys.push(k); });
       var x = new URL(u, location.href); if (x.origin !== 'https://script.google.com') return false;
-      return keys.length === 0 || (keys.length === 1 && q.get('g') === 'games'); } catch (x) { return false; }
+      return (keys.length === 0 && startMenu) || (keys.length === 1 && q.get('g') === 'games'); } catch (x) { return false; }
   }
   function hideCover() { if (coverUp) { coverUp = false; cover.classList.add('hidden'); } }
   function showFallback() {
@@ -206,6 +206,17 @@
     return { games: (m.games || []).map(function (x) { return { id: x.id, level: x.level, title: x.title, work: x.work, n: x.n }; }),
       lat: m.lat, notes: m.notes, oola: m.oola, oola12: m.oola12, oola13t: m.oola13t, compose: m.compose, vocab: m.vocab, live: m.live, theory: m.theory, deepcuts: m.deepcuts };
   }
+  // App opening on the portal: the games menu is fetched out of sight, so it is ready the moment a pupil asks for it.
+  function warmMenu() {
+    menuTried = true;
+    Promise.all([SMMA_API.call('getMenu'), SMMA_API.call('getPuzzleMenu').catch(function () { return null; })]).then(function (r) {
+      var m = r[0], p = r[1] && !r[1].gate ? r[1] : null;
+      if (!m || m.needProfile) return;
+      if (!m.mirror) try { localStorage.setItem(MKEY, JSON.stringify({ m: strip(m), p: p ? { sets: p.sets, krillion: p.krillion, krillionGcse: p.krillionGcse } : null })); } catch (x) {}
+      flushOld(m);
+      SMMA_MENU.last = [m, p, true];
+    }).catch(function () {});
+  }
   function showMenu() {
     clearTimeout(timer); pending = null; busy(false);
     document.body.classList.remove('paged'); document.title = 'SMMA Music';
@@ -230,7 +241,7 @@
 
   function restart() {
     document.getElementById('spin').style.display = ''; document.getElementById('fallback').style.display = 'none';
-    SMMA_API.reconnect(); if (startMenu) loadMenu(); else { shown = null; openPage(url); }
+    SMMA_API.reconnect(); if (startMenu) loadMenu(); else { shown = null; openPage(url); warmMenu(); }
   }
   document.getElementById('signin').onclick = function () {
     var w = window.open('https://accounts.google.com/AccountChooser?hd=' + CFG.domain + '&continue=' + encodeURIComponent(url), 'smma-signin', 'width=520,height=680');
@@ -239,7 +250,7 @@
   document.getElementById('retry').onclick = restart;
   document.getElementById('open').onclick = function () { window.open(url, '_blank', 'noopener'); };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-  if (startMenu) loadMenu(); else openPage(url);
+  if (startMenu) loadMenu(); else { openPage(url); warmMenu(); }
 })();
 </script>
 </body>
