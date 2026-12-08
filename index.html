@@ -106,7 +106,9 @@
   // Pages rebuilt on GitHub (config.js "native") open from here instead of from Apps Script; they save through the same server functions.
   function resolve(u) {
     try { var x = new URL(u, location.href), g = x.searchParams.get('g'), n = CFG.native || {};
-      if (/^https:\/\/script\.google\.com$/.test(x.origin) && g && n[g]) { var keys = []; x.searchParams.forEach(function (v, k) { if (k !== 'shell') keys.push(k); }); if (keys.length === 1) return n[g]; } } catch (e) {}
+      if (/^https:\/\/script\.google\.com$/.test(x.origin) && g && n[g]) { var keys = []; x.searchParams.forEach(function (v, k) { if (k !== 'shell') keys.push(k); }); if (keys.length === 1) return n[g]; }
+      // Sign-in in the app: every other portal page opens from here too (page.html), never from script.google.com
+      if (SMMA_API.direct && /^https:\/\/script\.google\.com$/.test(x.origin) && /\/(exec|dev)$/.test(x.pathname)) return 'page.html' + x.search; } catch (e) {}
     return u;
   }
   function own(f) { try { return f.contentWindow.location.origin === location.origin; } catch (e) { return false; } }
