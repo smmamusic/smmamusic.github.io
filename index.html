@@ -97,6 +97,24 @@
 
   // Frames are moved with location.replace so they never add entries to the browser history (Back always returns to the menu).
   function nav(f, u) { try { f.contentWindow.location.replace(u); } catch (x) { f.src = u; } }
+  // Pages rebuilt on GitHub (config.js "native") open from here instead of from Apps Script; they save through the same server functions.
+  function resolve(u) {
+    try { var x = new URL(u, location.href), g = x.searchParams.get('g'), n = CFG.native || {};
+      if (/^https:\/\/script\.google\.com$/.test(x.origin) && g && n[g]) { var keys = []; x.searchParams.forEach(function (v, k) { if (k !== 'shell') keys.push(k); }); if (keys.length === 1) return n[g]; } } catch (e) {}
+    return u;
+  }
+  function own(f) { try { return f.contentWindow.location.origin === location.origin; } catch (e) { return false; } }
+  // Closing a page: sound stops at once; a page rebuilt here is only cleared once every answer has reached the server.
+  function retire(f) {
+    try { if (own(f)) f.contentWindow.document.querySelectorAll('audio,video').forEach(function (a) { a.pause(); }); } catch (e) {}
+    var t0 = Date.now();
+    (function wait() {
+      if (f === shown || f === pending) return;
+      var busy = false; try { busy = own(f) && f.contentWindow.smmaBusy && f.contentWindow.smmaBusy(); } catch (e) {}
+      if (busy && Date.now() - t0 < 60000) return setTimeout(wait, 500);
+      nav(f, 'about:blank');
+    })();
+  }
   function withShell(u) { return u + (u.indexOf('?') < 0 ? '?' : '&') + 'shell=app'; }
   function frameOf(win) {
     try { for (var w = win, i = 0; w && i < 5; i++) { if (w === A.contentWindow) return A; if (w === B.contentWindow) return B; if (w === w.parent) break; w = w.parent; } } catch (x) {}
@@ -104,7 +122,8 @@
   }
   // A link back to the portal's front page or to the games menu opens the menu drawn here (instant, no page load).
   function isMenuUrl(u) {
-    try { var q = new URL(u).searchParams, keys = []; q.forEach(function (v, k) { if (k !== 'shell') keys.push(k); });
+    try { var q = new URL(u, location.href).searchParams, keys = []; q.forEach(function (v, k) { if (k !== 'shell') keys.push(k); });
+      var x = new URL(u, location.href); if (x.origin !== 'https://script.google.com') return false;
       return keys.length === 0 || (keys.length === 1 && q.get('g') === 'games'); } catch (x) { return false; }
   }
   function hideCover() { if (coverUp) { coverUp = false; cover.classList.add('hidden'); } }
@@ -117,6 +136,7 @@
 
   // Pages load in a hidden frame and only come into view once they say they are ready, so there is never a blank screen.
   function openPage(target) {
+    target = resolve(target);
     var f = shown === A ? B : A;
     pending = f; clearTimeout(timer);
     if (coverUp && !startMenu && !shown) {
@@ -133,7 +153,7 @@
     if (f !== shown) {
       var old = shown; f.classList.add('on'); shown = f;
       if (old) old.classList.remove('on');
-      setTimeout(function () { if (old && old !== shown && old !== pending) nav(old, 'about:blank'); }, 400);
+      if (old) setTimeout(function () { if (old !== shown && old !== pending) retire(old); }, 400);
     }
     document.body.classList.add('paged');
     if (title) document.title = title;
@@ -162,11 +182,23 @@
       if (!m) return;
       if (m.needProfile) { try { localStorage.removeItem(MKEY); } catch (x) {} return openPage(url + '?g=games&full=1'); }   // first visit: the old menu asks for name and class
       if (!m.mirror) try { localStorage.setItem(MKEY, JSON.stringify({ m: strip(m), p: p ? { sets: p.sets, krillion: p.krillion, krillionGcse: p.krillionGcse } : null })); } catch (x) {}
+      flushOld(m);
       if (!pending && !document.body.classList.contains('paged')) { SMMA_MENU.draw(m, p, true); hideCover(); }
       else SMMA_MENU.last = [m, p, true];
     }).catch(function (e) {
       var s = document.getElementById('sync'); if (s) s.textContent = 'Could not update just now. ' + (e && e.message || '');
       if (!cachedMenu()) showFallback();
+    });
+  }
+  // A game moved to GitHub keeps no link to answers its old Apps Script page could not send. Once per device, that old page
+  // is opened out of sight for 25 seconds, so it resends anything it was still holding, exactly as it would on the pupil's next visit.
+  function flushOld(m) {
+    var n = CFG.native || {}, todo = [];
+    if (m.lat && Object.keys(n).some(function (k) { return /^k3/.test(k); })) todo.push('lat');
+    todo.forEach(function (g) {
+      var k = 'smma-flushed-' + g; try { if (localStorage.getItem(k)) return; localStorage.setItem(k, String(Date.now())); } catch (e) { return; }
+      var f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden';
+      f.src = url + '?g=' + g; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 25000);
     });
   }
   // The copy kept on this device holds the game list only: no name, class, progress or to-do list.
@@ -178,21 +210,21 @@
     clearTimeout(timer); pending = null; busy(false);
     document.body.classList.remove('paged'); document.title = 'SMMA Music';
     var old = shown; shown = null;
-    if (old) { old.classList.remove('on'); setTimeout(function () { if (old !== shown && old !== pending) nav(old, 'about:blank'); }, 300); }   // stops any audio still playing
+    if (old) { old.classList.remove('on'); retire(old); }   // stops any audio still playing
     if (SMMA_MENU.last) SMMA_MENU.draw.apply(null, SMMA_MENU.last);
     loadMenu();   // progress may have changed
   }
   window.addEventListener('popstate', function () { if (document.body.classList.contains('paged') || pending) showMenu(); });
 
   window.addEventListener('message', function (e) {
-    if (!/(^https:\/\/script\.google\.com$)|(\.googleusercontent\.com$)/.test(e.origin)) return;
+    if (e.origin !== location.origin && !/(^https:\/\/script\.google\.com$)|(\.googleusercontent\.com$)/.test(e.origin)) return;
     var d = e.data || {}, f = frameOf(e.source);
     if (!f) return;   // the hidden data bridge is not a page
     if (d.type === 'smma-portal-ready') {
       try { e.source.postMessage({ type: 'smma-shell-ack' }, e.origin); } catch (x) {}
       if (f === pending || (f === shown && !pending)) swap(f, d.title);
     }
-    if (d.type === 'smma-nav' && /^https:\/\/script\.google\.com\//.test(d.url || '')) { if (isMenuUrl(d.url)) showMenu(); else openPage(d.url); }
+    if (d.type === 'smma-nav' && (/^https:\/\/script\.google\.com\//.test(d.url || '') || e.origin === location.origin)) { if (isMenuUrl(d.url)) showMenu(); else openPage(d.url); }
     if (d.type === 'smma-open-external' && /^https:\/\//.test(d.url || '')) window.open(d.url, '_blank', 'noopener');
   });
 
