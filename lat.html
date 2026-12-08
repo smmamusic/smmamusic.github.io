@@ -241,6 +241,44 @@ function ui(){var w=document.querySelector('.lg-theme');if(!w||w.querySelector('
 window.addEventListener('storage',function(e){if(e.key===K){var b=document.querySelector('.lg-snd');if(b)paint(b)}});
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',ui):ui()})();</script>
 <style>.lg-theme .lg-snd{border-left:1px solid var(--line);border-radius:0 2px 2px 0;margin-left:2px}.lg-theme .lg-snd[aria-pressed]{background:none;color:var(--muted)}.lg-theme .lg-snd[aria-pressed]:hover{color:var(--ink);background:var(--accent-soft)}.lg-theme .lg-snd[aria-pressed=false]{color:var(--bad)}</style>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* SMMA Music app look (8 Dec 2026): bold and modern, Montserrat, uppercase headings, gold #d4af37 on navy #0e1b33.
+   Light / Dark / System kept. Loaded after the house style so these rules win; staves stay on white paper with dark ink.
+   Look only: nothing here changes how the games work. */
+:root{--navy:#0e1b33;--brand:#d4af37;--gold:#d4af37;--accent:#8a6d12;--accent-soft:#f6efd8;--accent-ink:#0e1b33;--display:"Montserrat",system-ui,sans-serif;--body:"Montserrat",system-ui,sans-serif}
+html.dark{--bg:#0e1b33;--surface:#16284a;--line:#243a63;--accent:#d4af37;--accent-soft:#1d3157;--accent-ink:#d4af37;--muted:#b7bfcf;--ink:#f4f1e8}
+h1,h2,h3,.smma-t b,.fbar .fwhere b{text-transform:uppercase;letter-spacing:.04em!important}
+h1{font-weight:800!important}
+.smma-bar,.fbar,html.dark .smma-bar,html.dark .fbar{background:#0e1b33!important;border-color:#243a63}
+.smma-bar a{border-color:#243a63}.smma-bar a:hover,.fbar .fback:hover{background:#16284a;border-color:#d4af37}
+.smma-bar a.lg-portal{color:#d4af37;border-color:#5a4a17}
+.fbar .fback{border-color:#243a63}
+.fbar .fgrade{background:#d4af37;color:#0e1b33}
+.fbar .fprog i{background:#d4af37}
+.btn,html.dark .btn{background:#d4af37;color:#0e1b33;box-shadow:none}
+.btn:hover:not([disabled]):not(:disabled),html.dark .btn:hover:not([disabled]):not(:disabled){background:#e0c15a}
+.btn.ghost,html.dark .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover:not([disabled]):not(:disabled),html.dark .btn.ghost:hover:not([disabled]):not(:disabled){background:var(--accent-soft)!important;border-color:#d4af37!important;color:var(--ink)!important}
+.btn.ghost.on,.lbtabs button.on,html.dark .btn.ghost.on,html.dark .lbtabs button.on{background:#d4af37!important;border-color:#d4af37!important;color:#0e1b33!important}
+.lg-theme button[aria-pressed=true]{background:#d4af37;color:#0e1b33}
+.medal,html.dark .medal{background:#d4af37!important;color:#0e1b33}
+.game{border-top-color:#d4af37}
+.game:hover,.game:focus-visible{border-color:#d4af37;box-shadow:inset 0 -3px 0 #d4af37}
+.game .meter i,.player .bar i{background:#d4af37}
+.opt:hover:not(:disabled),.tile:hover:not(:disabled),.ans input:focus{border-color:#d4af37}
+.chip{background:rgba(212,175,55,.18)}
+svg.mus text[fill="#06afd9"]{fill:#8a6d12}
+html.dark .chip{background:#1d3157;border-color:#243a63;color:#f4f1e8}
+html.dark .chip.y8{background:#3a3115}
+html.dark :is(.key,.tile){background:#1d3157}
+html.dark .slots{background:#0e1b33}
+html.dark .game .meter,html.dark .player .bar{background:#1d3157}
+html.dark input,html.dark textarea,html.dark select{background:#0e1b33;border-color:#243a63}
+html.dark .spin,html.dark .loading{background:linear-gradient(90deg,#16284a 0%,#203763 40%,#16284a 80%);background-size:200% 100%}
+html.dark .lg-theme{background:#16284a}
+html.dark .panel{border-color:#243a63!important}
+</style>
 
 <script>
 /* SMMA app port (8 Dec 2026): this page runs from smmamusic.github.io inside the app. It talks to the same Apps Script
