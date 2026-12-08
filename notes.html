@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<title>Note Names – weekly challenge</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Noto+Music&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0f4;--surface:#fff;--ink:#1b2130;--muted:#5d6577;--line:#d6dae3;--accent:#a3172e;--accent-soft:#f6e3e6;--good:#1f7a4a;--good-soft:#e2f2e9;--hot:#b45309;--hot-soft:#fdf0e1;
+--display:"Montserrat","Arial Black",system-ui,sans-serif;--body:"Montserrat","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.5}
+.wrap{max-width:820px;margin:0 auto;padding:16px 14px 40px;display:grid;gap:14px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(24px,4vw,34px);margin:0;line-height:1.1}
+h1 small{display:block;font-family:var(--body);font-weight:400;font-size:15px;color:var(--muted)}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 12px;min-width:78px;text-align:center}
+.stat b{display:block;font-family:var(--display);font-size:22px;font-variant-numeric:tabular-nums}.stat span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:14px}
+.btn{border:0;border-radius:6px;padding:12px 18px;cursor:pointer;background:var(--accent);color:#fff;font:inherit;font-weight:700;text-decoration:none;display:inline-block}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,.key:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.q{font-family:var(--display);font-weight:600;font-size:clamp(20px,3vw,26px);margin:0;line-height:1.25}
+.note{font-size:15px;color:var(--muted);margin:0}
+.chip{display:inline-block;font-size:14px;font-weight:700;border-radius:4px;padding:3px 12px;background:var(--accent-soft);color:var(--accent)}
+.stave{width:100%;max-width:640px;justify-self:center;background:#fff;touch-action:manipulation}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.key{font:inherit;font-family:var(--display);font-weight:800;font-size:clamp(22px,5vw,32px);padding:12px 0;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.key:hover{border-color:var(--accent)}
+.fb{min-height:52px;border-radius:10px;padding:10px 14px;font-weight:700}
+.fb.ok{background:var(--good-soft);color:var(--good)}.fb.no{background:var(--hot-soft);color:var(--hot)}.fb.up{background:var(--accent-soft);color:var(--accent)}
+.meter{height:8px;border-radius:8px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--good);transition:width .3s}
+.mn{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mn div{background:var(--bg);border-radius:10px;padding:10px 14px}
+@media (max-width:560px){.mn{grid-template-columns:1fr}.key{padding:10px 0}}
+table{border-collapse:collapse;width:100%;font-size:16px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.err{color:#b4232c;font-weight:700}
+.qt{height:6px;border-radius:6px;background:var(--line);overflow:hidden}.qt i{display:block;height:100%;background:var(--hot);transition:width .25s linear}
+.word{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.word input{font:inherit;font-family:var(--display);font-weight:800;font-size:clamp(22px,5vw,32px);width:min(70vw,360px);text-align:center;letter-spacing:.35em;text-transform:uppercase;padding:10px;border:2px solid var(--line);border-radius:10px}
+.word input:focus{outline:3px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+<script>/* Light / Dark / System colour setting (24 Nov 2026). Saved per browser; "System" follows the device. Runs before the page paints, so there is no white flash. */
+(function(){var K='lg-theme',d=document.documentElement,mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
+function pref(){try{var v=localStorage.getItem(K);return v==='light'||v==='dark'||v==='system'?v:'dark'}catch(e){return 'system'}}
+function apply(){var p=pref(),dark=p==='dark'||(p==='system'&&mq&&mq.matches);d.classList.toggle('dark',!!dark);d.setAttribute('data-theme-pref',p);var b=document.querySelectorAll('.lg-theme button');for(var i=0;i<b.length;i++)b[i].setAttribute('aria-pressed',b[i].getAttribute('data-v')===p?'true':'false')}
+window.lgSetTheme=function(v){try{localStorage.setItem(K,v)}catch(e){}apply()};
+apply();if(mq){mq.addEventListener?mq.addEventListener('change',apply):mq.addListener(apply)}
+window.addEventListener('storage',function(e){if(e.key===K)apply()});
+function ui(){if(document.querySelector('.lg-theme'))return;var w=document.createElement('div');w.className='lg-theme';w.setAttribute('role','group');w.setAttribute('aria-label','Colour mode');
+var o=[['light','Light','<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>'],['dark','Dark','<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/>'],['system','System','<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>']];
+w.innerHTML=o.map(function(x){return '<button type="button" data-v="'+x[0]+'" title="'+x[1]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+x[2]+'</svg><span>'+x[1]+'</span></button>'}).join('');
+w.addEventListener('click',function(e){var b=e.target.closest('button');if(b)lgSetTheme(b.getAttribute('data-v'))});document.body.appendChild(w);apply()}
+document.readyState==='loading'?document.addEventListener('DOMContentLoaded',ui):ui()})();</script>
+<script>/* Inside the Google Site the site's own navy bar (with the logo) is the header, so the app's bar is hidden there (20 Nov 2026). */
+(function(){return;try{var a=location.ancestorOrigins;if(a&&[].some.call(a,function(o){return /\/\/sites\.google\.com$/.test(o)}))document.documentElement.classList.add('in-site')}catch(e){}})();</script>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* SMMA Music house style (6 Dec 2026): matches the Music Portal and the SMMA T&L Platform.
+   Near-black navy, SMMA logo, SMMA cyan #06AFD9 accent, blue buttons, rounded cards, Geist with heavy headings and small tracked labels.
+   Dark is the default; Light and System are still on the switch. Included after each page's own styles, so these rules win. */
+:root{
+  --navy:#0b0f19;--brand:#06afd9;--brand-pale:#d6f3fa;
+  --bg:#f4f6fa;--surface:#ffffff;--ink:#0f172a;--muted:#5b6475;--line:#e2e6ee;
+  --accent:#1d4ed8;--accent-soft:#eef2ff;--accent-ink:#1e3a8a;
+  --good:#047857;--good-soft:#e6f6ef;--bad:#dc2626;--bad-soft:#fdecec;--hot:#b45309;--hot-soft:#fdf3e4;
+  --display:"Geist",ui-sans-serif,system-ui,sans-serif;--body:"Geist",ui-sans-serif,system-ui,sans-serif;--gold:#06afd9;
+  --radius:20px;--radius-sm:12px;
+}
+body{background:var(--bg)!important;color:var(--ink);font-family:var(--body)!important;font-size:16px;line-height:1.55}
+h1,h2,h3,.question,.q{font-family:var(--display)!important;color:var(--ink)}
+h1{font-weight:900!important;letter-spacing:-.025em;line-height:1.05}
+h2,h3{font-weight:800!important;letter-spacing:-.01em}
+button,input,select,textarea{font-family:var(--body)!important}
+.question,.q{font-weight:600!important}
+
+/* top bar, like the Music Portal: near-black, SMMA logo on the left */
+.smma-bar{display:block!important;background:var(--navy);color:#fff;position:relative;z-index:20;border-bottom:1px solid #1f2637}
+.smma-bar .in{max-width:1060px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:12px 20px;min-height:72px}
+.smma-logo{height:34px;width:auto;display:block;flex:none}
+.smma-word{display:none;font-family:var(--display);font-weight:900;font-size:18px}
+.smma-logo.fail{display:none}.smma-logo.fail+.smma-word{display:block}
+.smma-sep{width:1px;height:30px;align-self:center;background:#1f2637;flex:none}
+.smma-t{flex:1;min-width:0;line-height:1.2}
+.smma-t b{display:block;font-family:var(--display);font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.smma-t span{display:block;font-size:11px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#8b93a7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.smma-bar a{color:#cbd5e1;text-decoration:none;font-weight:900;font-size:12px;letter-spacing:.12em;text-transform:uppercase;border:1px solid #1f2637;border-radius:12px;padding:0 14px;min-height:40px;display:inline-flex;align-items:center;white-space:nowrap}
+.smma-bar a:hover{background:#151a27;color:#fff;border-color:#33405d}
+.smma-bar a:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.smma-bar a.lg-portal{color:var(--brand);border-color:#0e4a5c}
+[hidden]{display:none!important}
+@media (max-width:560px){.smma-bar .in{gap:10px;padding:10px 12px}.smma-logo{height:26px}.smma-t span{display:none}.smma-t b{font-size:14px}.smma-sep{display:none}}
+.top{background:var(--navy)!important;color:#fff;border-bottom:1px solid #1f2637!important}
+.top .t,.top b,.top h1,.top h2{font-family:var(--display)!important;font-weight:900!important;color:#fff}
+.top .smma-logo{height:26px;margin-right:4px}
+.top a{border:1px solid #1f2637;border-radius:12px;padding:6px 12px;text-decoration:none}
+
+/* surfaces and controls: flat, square, thin rules */
+.panel{border-radius:var(--radius)!important;border:1px solid var(--line)!important;box-shadow:none!important;background:var(--surface)}
+.note{color:var(--muted)}
+.btn{background:#1d4ed8;color:#fff;border-radius:var(--radius-sm);font-family:var(--body);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:13px;box-shadow:0 0 24px rgba(37,99,235,.22)}
+.btn:hover:not([disabled]):not(:disabled){background:#2563eb}
+.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);box-shadow:none}
+.btn.ghost:hover:not([disabled]):not(:disabled){background:var(--accent-soft);color:var(--ink)}
+.btn.ghost.on,.lbtabs button.on{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#fff!important}
+.opt{border-radius:14px}
+.round,.game{border-radius:16px}
+.round.active{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.tab{border-radius:var(--radius-sm)}
+.tab.on{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#fff!important}
+input[type=text],textarea,select{border-radius:var(--radius-sm);font-family:var(--body)}
+input[type=text]:focus,textarea:focus{outline:2px solid var(--brand)!important;border-color:var(--brand)!important}
+.chip,.pill{border-radius:999px}
+.medal{background:#1d4ed8}
+.stat,.todo,.miss .hear,.ks button{border-radius:var(--radius-sm)}
+.wrow .nm,.lvlhead h2,.toolbar h2{font-family:var(--display)!important;font-weight:800}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+/* the logo bar now shows inside the Google Site too (6 Dec 2026) */
+/* Focus bar (23 Nov 2026): once a game is chosen it fills the page; live grade and score stay pinned at the top */
+.fbar{position:sticky;top:0;z-index:30;background:var(--navy);color:#fff;border-bottom:1px solid #1f2637}
+.fbar .fin{max-width:1060px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px 20px;min-height:68px}
+.fbar .fback{all:unset;cursor:pointer;font-weight:900;font-size:12px;letter-spacing:.12em;text-transform:uppercase;border:1px solid #1f2637;padding:0 14px;min-height:40px;display:inline-flex;align-items:center;border-radius:12px;white-space:nowrap}
+.fbar .fback:hover,.fbar .fback:focus-visible{background:#151a27;border-color:#33405d}
+.fbar .fwhere{flex:1;min-width:0;line-height:1.25}
+.fbar .fwhere b{display:block;font-family:var(--display);font-weight:900;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbar .fwhere span{display:block;font-size:13px;color:#c8d0dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbar .fscore{display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
+.fbar .fnum{text-align:right;line-height:1.15}.fbar .fnum b{display:block;font-family:var(--display);font-weight:600;font-size:24px}.fbar .fnum span{font-size:12px;color:#c8d0dc;text-transform:uppercase;letter-spacing:.06em}
+.fbar .fgrade{min-width:74px;text-align:center;background:var(--brand);color:#0b0f19;padding:6px 10px;border-radius:12px;line-height:1.1}
+.fbar .fgrade b{display:block;font-family:var(--display);font-weight:600;font-size:28px}.fbar .fgrade span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.fbar .fgrade.rG{background:#34d399}.fbar .fgrade.rA{background:#fbbf24}.fbar .fgrade.rR{background:#f87171}
+.fbar .fprog{height:4px;background:rgba(255,255,255,.15)}.fbar .fprog i{display:block;height:100%;background:var(--brand);transition:width .3s}
+.fbar .fbump{animation:fbump .45s}@keyframes fbump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+body.focus .hero,body.focus #who,body.focus #roundsPanel,body.focus .smma-bar{display:none!important}
+body.focus .wrap{max-width:1060px;padding-top:20px}
+body.focus #card{min-height:70vh;padding:28px}
+body.focus #card .question{font-size:clamp(20px,2.6vw,26px)}
+body.staff-view .fbar .fscore{display:none!important}
+@media (max-width:620px){.fbar .fin{gap:8px;padding:8px 10px;min-height:58px}.fbar .fwhere b{font-size:15px}.fbar .fnum b{font-size:19px}.fbar .fgrade{min-width:58px}.fbar .fgrade b{font-size:22px}.fbar .fback{padding:6px 8px;font-size:13px}}
+/* Instant feel (24 Nov 2026, Ngoni: "every click should be instant"):
+   no tap delay on touch screens, every button presses down the moment it is touched, and loading text shimmers. */
+html{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,a,[role=button],.btn,.wrow,.opt,.tile,.k,.wk,.gc,.cell,.sc,label{touch-action:manipulation}
+button,.btn,.wrow,.opt,.tile,.k,.wk,.gc,.tab,.chip,[data-set],[data-g]{transition:transform .06s ease,background-color .12s ease,box-shadow .12s ease}
+button:not(:disabled):active,.btn:not([disabled]):active,.wrow:active,.opt:not(:disabled):active,.tile:active,.k:active,.wk:active,.gc:active,.tab:active,[data-set]:active,[data-g]:active{transform:scale(.97)}
+.wrow:hover,.wk:hover,[data-set]:hover{box-shadow:inset 4px 0 0 var(--gold)}
+.spin,.loading{color:var(--muted)!important;position:relative;min-height:22px;padding:8px 12px;border-radius:12px;background:linear-gradient(90deg,#eef1f6 0%,#f8f9fb 40%,#eef1f6 80%);background-size:200% 100%;animation:shimmer 1s linear infinite}
+@keyframes shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.spin,.loading{animation:none}}
+/* While a page opened from this browser's last copy checks in with the server (about a second), buttons and inputs wait. */
+body.syncing button,body.syncing input,body.syncing textarea,body.syncing select,body.syncing .btn,body.syncing .opt{pointer-events:none!important;opacity:.6}
+body.syncing::before{content:"";position:fixed;top:0;left:0;height:3px;width:100%;z-index:99;background:linear-gradient(90deg,transparent,var(--gold),transparent);background-size:50% 100%;background-repeat:no-repeat;animation:syncbar .9s linear infinite}
+@keyframes syncbar{0%{background-position:-50% 0}100%{background-position:150% 0}}
+</style>
+<style>
+/* Colour-mode switch: Light / Dark / System (24 Nov 2026) */
+.lg-theme{position:fixed;left:12px;bottom:12px;z-index:2147482000;display:flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.12);padding:2px;gap:2px}
+.lg-theme button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:10px;color:var(--muted);font:600 12px/1 var(--body);text-transform:uppercase;letter-spacing:.05em}
+.lg-theme svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lg-theme button:hover{color:var(--ink);background:var(--accent-soft)}
+.lg-theme button[aria-pressed=true]{background:#1d4ed8;color:#fff}
+.lg-theme button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.lg-theme span{display:none}
+.lg-theme button[aria-pressed=true] span{display:inline}
+body:has(#mirrorBar) .lg-theme{bottom:58px}
+body.focus .lg-theme{opacity:.55}body.focus .lg-theme:hover,body.focus .lg-theme:focus-within{opacity:1}
+@media print{.lg-theme{display:none}}
+
+/* ---------- Dark mode ---------- */
+html.dark{color-scheme:dark;
+  --bg:#0b0f19;--surface:#10141f;--ink:#e2e8f0;--muted:#8b93a7;--line:#1f2637;
+  --accent:#06afd9;--accent-soft:#151a27;--accent-ink:#1d4ed8;--brand-pale:#0e3644;
+  --good:#34d399;--good-soft:#0f2a20;--bad:#f87171;--bad-soft:#3a1719;--hot:#fbbf24;--hot-soft:#33270c;
+  --fb:#06afd9;--fb-soft:#0e2530;--hl:#164e63;--hl2:#7d6a00;--near:#a8923a;--miss:#4b5160}
+html.dark body{background:var(--bg)!important;color:var(--ink)}
+html.dark h1,html.dark h2,html.dark h3,html.dark .question,html.dark .q,
+html.dark .btn.ghost,html.dark .ks button.on,html.dark .wrow .nm,html.dark .game b,html.dark .big3 b,html.dark .back,html.dark .chip{color:#f1f4f9}
+
+/* buttons and bars: a lifted navy so they stand out from the dark page */
+html.dark .btn{background:#1d4ed8}
+html.dark .btn:hover:not([disabled]):not(:disabled){background:#2563eb}
+html.dark .btn.ghost{background:transparent;border-color:#1f2637;color:#8b93a7}
+html.dark .btn.ghost:hover:not([disabled]):not(:disabled),html.dark .btn.ghost.on,html.dark .lbtabs button.on,html.dark .tab.on{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#fff!important}
+html.dark .smma-bar,html.dark .top,html.dark .fbar{background:#0b0f19!important}html.dark .medal{background:#1d4ed8!important}
+html.dark .round.active{border-color:#06afd9}
+/* light-coloured boxes become dark surfaces */
+html.dark .step{background:var(--surface)!important}
+:where(html.dark) :is(.panel,.tab,.opt,.game,.set,.cell,.wt,.tcard,.yours){background:var(--surface);color:var(--ink)}
+:where(html.dark) :is(.key,.tile){background:#151a27;color:var(--ink)}
+html.dark .seg button,html.dark .miss .hear{background:var(--surface);color:var(--ink)}html.dark input,html.dark textarea,html.dark select{background:#000;color:var(--ink);border-color:#1f2637}
+:where(html.dark) :is(.aud,.ms,.hint,.slots,.chip,.qtimer){background:#151a27}
+html.dark .wrow:hover,html.dark .game .meter,html.dark .player .bar{background:#151a27}
+html.dark .lq-notes,html.dark .todo{background:#2c2410;border-color:#6b5520}
+html.dark .chip.y8{background:#33290f}
+:where(html.dark) :is(.exp,.pill){background:var(--good-soft)}
+html.dark .qtimer.up{background:var(--bad-soft);color:var(--bad)}
+html.dark .tile{border-color:var(--line)}
+html.dark .spin,html.dark .loading{background:linear-gradient(90deg,#10141f 0%,#1b2232 40%,#10141f 80%);background-size:200% 100%}
+html.dark .done,html.dark .cell.ok,html.dark .wsl li.got b{color:var(--good)!important}
+html.dark .err,html.dark .cell.bad{color:var(--bad)!important}
+html.dark .cell.rev{color:var(--accent)!important}
+/* scores, staves and notation stay on white paper, with dark ink, so they read exactly as printed */
+html.dark .score,html.dark .stave,html.dark .zoom,html.dark .zoom img,html.dark figure.zoom,html.dark figure.big,
+html.dark svg:has([stroke="#1b2130"]),html.dark svg:has([fill="#1b2130"]){background:#fff!important;color:#1b2130;--ink:#1b2130;--muted:#5d6577;--line:#d6dae3;--surface:#fff;--bg:#f7f7f7;--accent:#213453;--accent-soft:#eef1f6;color-scheme:light}
+html.dark .score .shead button{background:#fff!important;color:#1b2130}
+html.dark .score :is(h1,h2,h3,.q,.question,b){color:#1b2130}
+/* inline styles written by the game scripts */
+html.dark [style*="background:#fff"],html.dark [style*="background: #fff"],html.dark [style*="background:white"],html.dark [style*="background:#f7"],html.dark [style*="background:#f1"],html.dark [style*="background:#ee"],html.dark [style*="background:#fa"]{background:var(--surface)!important}
+html.dark [style*="color:#1b2130"],html.dark [style*="color:#333"],html.dark [style*="color:var(--navy)"]{color:var(--ink)!important}
+html.dark .score [style*="color:#1b2130"],html.dark .score [style*="background:#fff"]{color:#1b2130!important;background:#fff!important}
+html.dark a:not(.btn):not(.smma-bar a):not(.top a){color:var(--accent)}
+html.dark .lg-theme{box-shadow:0 10px 30px rgba(0,0,0,.5);background:#10141f}
+html.dark .panel{border-color:#1f2637!important}
+</style>
+<script>/* Answer chimes (27 Nov 2026, Ngoni: correct and wrong chimes like Duolingo). Made in the browser with Web Audio, so there are no sound files to load and they play instantly.
+   lgChime(true) = correct, lgChime(false) = wrong, lgChime("up") = stage up / puzzle solved. The speaker button beside Light / Dark / System turns sound on or off (saved per browser). */
+(function(){var K='lg-sound',ctx=null,bus=null;
+function on(){try{return localStorage.getItem(K)!=='off'}catch(e){return true}}
+function ac(){if(!ctx){var A=window.AudioContext||window.webkitAudioContext;if(!A)return null;try{ctx=new A();bus=ctx.createDynamicsCompressor();bus.connect(ctx.destination)}catch(e){ctx=null;return null}}if(ctx.state==='suspended'&&ctx.resume)ctx.resume();return ctx}
+function tone(c,o){var t=o.t,d=o.d,v=c.createOscillator(),g=c.createGain(),out=g;v.type=o.type||'sine';v.frequency.setValueAtTime(o.f,t);if(o.f2)v.frequency.exponentialRampToValueAtTime(o.f2,t+d);
+ if(o.lp){var f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;g.connect(f);out=f}
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(o.v,t+(o.a||0.008));g.gain.exponentialRampToValueAtTime(0.0001,t+d);v.connect(g);out.connect(bus);v.start(t);v.stop(t+d+0.03)}
+function bell(c,f,t,d,v){tone(c,{f:f,t:t,d:d,v:v});tone(c,{f:f*2,t:t,d:d*0.5,v:v*0.22});tone(c,{f:f,t:t,d:d*0.35,v:v*0.3,type:'triangle'})}
+window.lgChime=function(k){if(!on())return;var c=ac();if(!c)return;var t=c.currentTime+0.005;
+ if(k==='up'){[784,987.8,1174.7,1568].forEach(function(f,i){bell(c,f,t+i*0.085,i===3?0.7:0.35,0.2)});return}
+ if(k===true||k==='ok'){bell(c,1046.5,t,0.28,0.24);bell(c,1568,t+0.09,0.55,0.24);return}
+ /* wrong (27 Nov 2026, softer): a quick, rounded 'bu-bum' falling a minor third, B flat to G, like a muted mallet */
+ tone(c,{f:233,f2:220,t:t,d:0.14,v:0.2,type:'triangle',a:0.004});tone(c,{f:233,f2:220,t:t,d:0.12,v:0.07,type:'square',lp:650,a:0.004});tone(c,{f:116.5,t:t,d:0.12,v:0.12,a:0.004});
+ tone(c,{f:196,f2:180,t:t+0.12,d:0.34,v:0.22,type:'triangle',a:0.004});tone(c,{f:196,f2:180,t:t+0.12,d:0.26,v:0.07,type:'square',lp:550,a:0.004});tone(c,{f:98,f2:92,t:t+0.12,d:0.3,v:0.14,a:0.004})};
+document.addEventListener('pointerdown',function(){if(on())ac()},{capture:true,once:true});
+var IC_ON='<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',IC_OFF='<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>';
+function paint(b){var s=on();b.setAttribute('aria-pressed',s?'true':'false');b.title=s?'Sound on – click to mute':'Sound off – click to turn on';b.setAttribute('aria-label',s?'Sound on':'Sound off');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(s?IC_ON:IC_OFF)+'</svg>'}
+function ui(){var w=document.querySelector('.lg-theme');if(!w||w.querySelector('.lg-snd'))return;var b=document.createElement('button');b.type='button';b.className='lg-snd';paint(b);
+ b.addEventListener('click',function(e){e.stopPropagation();try{localStorage.setItem(K,on()?'off':'on')}catch(x){}paint(b);if(on())lgChime(true)});w.appendChild(b)}
+window.addEventListener('storage',function(e){if(e.key===K){var b=document.querySelector('.lg-snd');if(b)paint(b)}});
+document.readyState==='loading'?document.addEventListener('DOMContentLoaded',ui):ui()})();</script>
+<style>.lg-theme .lg-snd{border-left:1px solid var(--line);border-radius:0 2px 2px 0;margin-left:2px}.lg-theme .lg-snd[aria-pressed]{background:none;color:var(--muted)}.lg-theme .lg-snd[aria-pressed]:hover{color:var(--ink);background:var(--accent-soft)}.lg-theme .lg-snd[aria-pressed=false]{color:var(--bad)}</style>
+<style>
+/* SMMA Music app look (8 Dec 2026): bold and modern, Montserrat, uppercase headings, gold #d4af37 on navy #0e1b33. Dark mode kept.
+   Loaded after the house style so these rules win; staves stay on white paper with dark ink. */
+:root{--navy:#0e1b33;--brand:#d4af37;--gold:#d4af37;--display:"Montserrat",system-ui,sans-serif;--body:"Montserrat",system-ui,sans-serif}
+html.dark{--bg:#0e1b33;--surface:#16284a;--line:#243a63;--accent:#d4af37;--accent-soft:#1d3157;--muted:#b7bfcf}
+h1,.smma-t b,.fbar .fwhere b,#lbx .q{text-transform:uppercase;letter-spacing:.04em!important}
+.smma-bar,.fbar,html.dark .smma-bar,html.dark .fbar{background:#0e1b33!important;border-color:#243a63}
+.btn,html.dark .btn{background:#d4af37;color:#0e1b33;box-shadow:none}
+.btn:hover:not([disabled]):not(:disabled),html.dark .btn:hover:not([disabled]):not(:disabled){background:#e0c15a}
+.btn.ghost,html.dark .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+html.dark .btn.ghost{color:#f4f1e8}
+.lg-theme button[aria-pressed=true]{background:#d4af37;color:#0e1b33}
+.fbar .fgrade{background:#d4af37;color:#0e1b33}
+.chip,html.dark .chip{background:rgba(212,175,55,.16);color:#8a6d12}
+html.dark .chip{color:#d4af37}
+html.dark .key{background:#1d3157;border-color:#2c4677;color:#f4f1e8}
+html.dark .key:hover{border-color:#d4af37}
+html.dark .mn div{background:#0e1b33}
+html.dark .fb.up{color:#d4af37}
+</style>
+<script>
+/* SMMA app port (8 Dec 2026): this page runs from smmamusic.github.io inside the app. It talks to the same Apps Script
+   functions through the app's data bridge, so every answer is saved exactly as on the original page. */
+(function(){
+  var inApp=false; try{ inApp=window.parent!==window&&!!window.parent.SMMA_OPEN&&window.parent.location.origin===location.origin; }catch(e){}
+  window.SMMA_IN_APP=inApp;
+  // Every link to another page goes through the app, in the same window
+  window.smmaGo=function(u){ if(inApp) window.parent.SMMA_OPEN(u); else location.href=/^https:\/\/script\.google\.com\//.test(u)?'index.html':u; };
+  document.addEventListener('click',function(e){ var a=e.target.closest&&e.target.closest('a[href]'); if(!a||e.defaultPrevented) return;
+    var h=a.getAttribute('href')||''; if(!/^https:\/\/script\.google\.com\//.test(h)&&h!=='index.html') return;
+    e.preventDefault(); e.stopImmediatePropagation(); window.smmaGo(h==='index.html'?window.SMMA_CONFIG.execUrl:h); },true);
+  window.SMMA_API_P=new Promise(function(res){
+    if(inApp) return res(window.parent.SMMA_API);
+    var add=function(src,cb){ var x=document.createElement('script'); x.src=src; x.onload=cb; document.head.appendChild(x); };
+    add('config.js',function(){ add('api.js',function(){ res(window.SMMA_API); }); });
+  });
+})();
+</script>
+</head>
+<body>
+<header class="smma-bar"><div class="in"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.classList.add('fail')"><span class="smma-word">SMMA</span><span class="smma-sep" aria-hidden="true"></span><div class="smma-t"><b>Music department</b><span>Note names</span></div></div></header>
+<div class="fbar" id="fbar" hidden><div class="fin">
+  <a class="fback" id="fBack" href="#">← Games</a>
+  <div class="fwhere"><b>Note Names</b><span id="fSub"></span></div>
+  <div class="fscore" aria-live="polite"><div class="fnum"><b id="fNum">0/0</b><span>right</span></div><div class="fgrade" id="fGrade"><span>Grade</span><b id="fG">–</b></div></div>
+</div><div class="fprog"><i id="fProg" style="width:0"></i></div></div>
+<div class="wrap">
+  <header class="hero">
+    <h1>Note Names<small id="sub">Treble clef · 20 minutes a week</small></h1>
+    <div class="stats" id="stats" hidden>
+      <div class="stat"><b id="sTime">20:00</b><span>Time left</span></div>
+      <div class="stat"><b id="sPts">0</b><span>Points</span></div>
+      <div class="stat"><b id="sStreak">0</b><span>Streak</span></div>
+      <div class="stat"><b id="sStage">1</b><span>Stage</span></div>
+    </div>
+  </header>
+  <section class="panel" id="card" aria-live="polite"><p class="note">Loading…</p></section>
+</div>
+<script>
+/* Note Names (Years 7 and 8), rebuilt for the SMMA Music app (8 Dec 2026) from NotesPage.html in Apps Script.
+   Same server functions, same arguments, same order: getNotes, startNotes, submitNotes(items, stage), finishNotes(items, stage),
+   resetNotes (test accounts only) and ping("notes", where, via). The server keeps the 20-minute clock and marks every answer itself.
+   Added for the app: answers not yet confirmed by the server are also kept on this device and sent again on the next visit
+   (same pupil only), and the app waits for them (smmaBusy) before it closes the page. */
+(function(){
+const $=s=>document.querySelector(s), esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let HOME="", HASFONT=false;
+const run=(fn,...a)=>window.SMMA_API_P.then(A=>A.call(fn,...a));
+const VIA=(()=>{try{const a=location.ancestorOrigins;if(a&&a.length){for(let k=0;k<a.length;k++){if(/\/\/sites\.google\.com$/.test(a[k]))return"Google Site"}return"Direct link"}}catch(e){}return""})();
+let WHERE="Note Names";
+const ping=()=>{if(document.visibilityState==="visible") run("ping","notes",WHERE,VIA).catch(()=>{})};
+setTimeout(ping,6000); setInterval(ping,60000);
+const LET="EFGABCD", letter=p=>LET[((p%7)+7)%7], rnd=a=>a[Math.floor(Math.random()*a.length)];
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const fail=e=>{$("#card").innerHTML='<p class="err">Something went wrong.</p><p class="note">'+esc(e&&e.message||e)+'</p><p><button class="btn" type="button" id="again">Try again</button> <a class="btn ghost" href="'+esc(HOME)+'">Back to the games</a></p>'; const b=$("#again"); if(b) b.onclick=()=>location.reload(); };
+
+/* ---------- answers kept on this device until the server has them ---------- */
+const OUTK="notesOut:v1";
+let OUT={who:"",week:"",items:[],stage:1}, SENDING=0, FINISHING=false;
+function outSave(){ try{ OUT.items.length?localStorage.setItem(OUTK,JSON.stringify(OUT)):localStorage.removeItem(OUTK); }catch(e){} }
+function outLoad(){ try{ const o=JSON.parse(localStorage.getItem(OUTK)||"null"); return o&&Array.isArray(o.items)?o:null; }catch(e){ return null; } }
+// The app waits for this before it closes the page, so no answer is ever cut off. Asking also sends anything still waiting.
+window.smmaBusy=()=>{ if(window.__notesFlush&&OUT.items.length&&!SENDING) window.__notesFlush(); return OUT.items.length>0||SENDING>0||FINISHING; };
+// Answers left over from a visit that closed before they were sent: sent once, as the same pupil, for this week's sitting only
+function resend(d){ const o=outLoad(); if(!o||!o.items.length||!d||!d.email) return;
+  if(d.started&&!d.finished) return;   // a sitting still running: the game picks these up itself and sends them
+  if(o.who!==d.email||o.week!==d.week){ if(o.who===d.email) try{ localStorage.removeItem(OUTK); }catch(e){} return; }
+  SENDING++; run("submitNotes",o.items,o.stage).then(()=>{ SENDING--; const c=outLoad(); if(c&&c.items.length===o.items.length) try{ localStorage.removeItem(OUTK); }catch(e){} },()=>{ SENDING--; }); }
+
+/* ---------- MetDemo font (treble clef and minims). Kept on this device after the first visit. ---------- */
+const FONTK="smma-metdemo-v1";
+function useFont(b64){ try{ const f=new FontFace("MetDemo","url(data:font/ttf;base64,"+b64+")",{display:"block"}); document.fonts.add(f); return f.load().then(()=>{ HASFONT=true; },()=>{}); }catch(e){ return Promise.resolve(); } }
+function fontReady(){
+  let b=null; try{ b=localStorage.getItem(FONTK); }catch(e){}
+  if(b) return useFont(b);
+  // The font is the one the Apps Script page carries in its own styles (metdemo_ in Notes.gs): read from that page once.
+  const fromPage=()=>run("smmaAppPage",{g:"notes"}).then(r=>{ const m=/MetDemo";src:url\(data:font\/ttf;base64,([A-Za-z0-9+\/=]+)\)/.exec(String(r&&r.html||"")); return m?m[1]:""; });
+  const get=run("getMetdemo").then(x=>x||fromPage(),fromPage).then(x=>{ if(x){ try{ localStorage.setItem(FONTK,x); }catch(e){} return useFont(x); } }).catch(()=>{});
+  return Promise.race([get,new Promise(r=>setTimeout(r,8000))]);
+}
+
+/* ---------- stave, drawn with the MetDemo font:  : = treble clef, W = minim ---------- */
+const S=20, TOP=70, BOT=TOP+4*S, W=640, H=BOT+90, X0=110;
+const yOf=p=>BOT-p*S/2; yOf.inv=y=>Math.round((BOT-y)/(S/2)); const NS="http://www.w3.org/2000/svg";
+function el(n,a,parent){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);parent&&parent.appendChild(e);return e}
+const INK={};   // the visible ink of a MetDemo glyph at 200px, measured on a canvas (SVG getBBox only gives the font's line box)
+function ink(ch,fam){ fam=fam||"MetDemo"; const key=fam+ch; if(INK[key]) return INK[key]; const c=document.createElement("canvas"); c.width=500; c.height=700; const g=c.getContext("2d"); g.font="200px "+(fam==="MetDemo"?fam:'"'+fam+'"'); g.fillText(ch,150,450);
+  const d=g.getImageData(0,0,500,700).data; let x0=1e9,y0=1e9,x1=-1,y1=-1; for(let y=0;y<700;y++) for(let x=0;x<500;x++) if(d[(y*500+x)*4+3]>100){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  return INK[key]=x1<0?null:{x:x0-150,y:y0-450,w:x1-x0+1,h:y1-y0+1}; }
+function put(svg,ch,col,tf,fam){ const t=el("text",{x:0,y:0,"font-size":200,"font-family":fam||"MetDemo",fill:col},svg); t.textContent=ch; t.setAttribute("transform",tf); return t; }
+function glyph(svg,ch,cx,cy,h,fallback){   // clef: ink scaled to height h, ink centred on (cx,cy); falls back to the Noto Music 𝄞 so a treble clef is always drawn
+  let fam="MetDemo", b=HASFONT&&ink(ch); if(!b&&fallback){ fam="Noto Music"; ch=fallback; b=ink(ch,fam); } if(!b) return null; const k=h/b.h;
+  return put(svg,ch,"#1b2130",`translate(${cx-(b.x+b.w/2)*k},${cy-(b.y+b.h/2)*k}) scale(${k})`,fam);
+}
+function noteGlyph(svg,x,y,col){   // MetDemo W = minim, stem up: head one space high, stem 3.5 spaces. On or above the middle line (B) it is turned round so the stem goes down on the left.
+  const b=HASFONT&&ink("W"); if(!b) return null; const k=4*S/b.h, down=yOf.inv(y)>=4;
+  return put(svg,"W",col,(down?`rotate(180 ${x} ${y}) `:"")+`translate(${x-(b.x+b.w/2)*k},${y+0.5*S-(b.y+b.h)*k}) scale(${k})`);
+}
+function stave(svg,notes,opts){
+  svg.innerHTML=""; svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  for(let i=0;i<5;i++) el("line",{x1:10,x2:W-10,y1:TOP+i*S,y2:TOP+i*S,stroke:"#1b2130","stroke-width":2},svg);
+  el("line",{x1:W-10,x2:W-10,y1:TOP,y2:BOT,stroke:"#1b2130","stroke-width":2},svg);
+  if(!glyph(svg,":",52,yOf(2)-0.88*S,7*S,"𝄞")) el("text",{x:30,y:BOT+S,"font-size":7*S},svg).textContent="𝄞";
+  const n=notes.length, gap=Math.min(110,(W-X0-50)/Math.max(1,n));
+  notes.forEach((p,i)=>{ const x=X0+gap*(i+0.5)+(n===1?(W-X0-60)/2-gap/2:0), y=yOf(p), col=(opts&&opts.cols&&opts.cols[i])||"#1b2130";
+    for(let q=-2;q>=p;q-=2) el("line",{x1:x-S*1.1,x2:x+S*1.1,y1:yOf(q),y2:yOf(q),stroke:"#1b2130","stroke-width":2},svg);
+    for(let q=10;q<=p;q+=2) el("line",{x1:x-S*1.1,x2:x+S*1.1,y1:yOf(q),y2:yOf(q),stroke:"#1b2130","stroke-width":2},svg);
+    if(opts&&opts.acc&&opts.acc[i]) el("text",{x:x-S*1.9,y:y+S*0.55,"text-anchor":"middle","font-size":S*2.4,"font-family":"Noto Music,serif",fill:col},svg).textContent=opts.acc[i]==="#"?"♯":"♭";
+    const g=noteGlyph(svg,x,y,col); if(g) g.setAttribute("fill",col); else el("ellipse",{cx:x,cy:y,rx:S*0.75,ry:S*0.5,fill:"none",stroke:col,"stroke-width":3},svg);
+    if(opts&&opts.labels&&opts.labels[i]) el("text",{x:x,y:H-14,"text-anchor":"middle","font-size":28,"font-weight":700,"font-family":"Montserrat,sans-serif",fill:col},svg).textContent=opts.labels[i]; });
+}
+
+// ---------- KS3 leaderboards (12 Nov 2026): Year 7 · Year 8 · KS3, this week / all time ----------
+function boardsHtml(lb){ if(!lb||!lb.boards) return "";
+  return `<div id="lbx"><p class="q" style="font-size:20px">Leaderboards</p><div class="lbt" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">
+    ${[["y7","Year 7"],["y8","Year 8"],["ks3","KS3 (Y7 + Y8)"]].map(([k,t])=>`<button type="button" class="btn ghost" data-b="${k}">${t}</button>`).join("")}
+    <span style="flex:1"></span>${[["week","This week"],["all","All time"]].map(([k,t])=>`<button type="button" class="btn ghost" data-p="${k}">${t}</button>`).join("")}</div><div id="lbt"></div>
+    <p class="note">1 point for every note named correctly (a word scores a point per letter). The top 10 are shown, plus your own place.</p></div>` }
+function boardsWire(lb){ if(!lb||!lb.boards||!$("#lbx")) return; let b=lb.myYear===8?"y8":"y7", p="week";
+  const draw=()=>{ document.querySelectorAll("#lbx [data-b]").forEach(x=>x.className="btn"+(x.dataset.b===b?"":" ghost")); document.querySelectorAll("#lbx [data-p]").forEach(x=>x.className="btn"+(x.dataset.p===p?"":" ghost"));
+    const B=lb.boards[b][p]; $("#lbt").innerHTML=B.list.length?`<table><tr><th>#</th><th>Pupil</th><th>Points</th></tr>${B.list.map(x=>`<tr${x.me?' style="font-weight:700;background:#fff6d6;color:#111"':""}><td>${x.rank}</td><td>${esc(x.who)}${x.me?" (you)":""}</td><td>${x.pts}</td></tr>`).join("")}</table><p class="note">${B.total} ${B.total===1?"pupil":"pupils"} on this board.</p>`:`<p class="note">${p==="week"?"Nobody has scored this week yet – be the first!":"No scores yet."}</p>` };
+  document.querySelectorAll("#lbx [data-b]").forEach(x=>x.onclick=()=>{b=x.dataset.b;draw()}); document.querySelectorAll("#lbx [data-p]").forEach(x=>x.onclick=()=>{p=x.dataset.p;draw()}); draw(); }
+
+let N=null;
+function load(){ // screens with no clock running open instantly from this device's last copy; buttons wait the second it takes to check with the server
+  const K="notesState:v1", safe=s=>!!s&&!s.locked&&!s.needProfile&&(!s.started||s.finished); let c=null; try{ c=JSON.parse(localStorage.getItem(K)||"null"); }catch(e){}
+  const draw=d=>{N=d; if(d.locked) return locked(d); if(d.needProfile) return needProfile(); d.finished?result(d):d.started?game(d):intro(d)}; if(safe(c)){ document.body.classList.add("syncing"); try{ draw(c); }catch(e){ c=null; } }
+  run("getNotes").then(st=>{ document.body.classList.remove("syncing"); try{ safe(st)?localStorage.setItem(K,JSON.stringify(st)):localStorage.removeItem(K); }catch(e){} resend(st); if(!(safe(c)&&JSON.stringify(c)===JSON.stringify(st))) draw(st); }).catch(e=>{ document.body.classList.remove("syncing"); fail(e); }); }
+function locked(d){ $("#card").innerHTML=`<p class="q">This one isn't for your year group</p><p>${esc(d.locked)}</p><p><a class="btn" href="${esc(HOME)}">Go to my games</a></p>` }   // key-stage lock (12 Nov 2026)
+function needProfile(){ $("#card").innerHTML=`<p class="q">First, tell us who you are</p><p class="note">Open the games menu once to choose your year group and class, then come back here.</p><p><a class="btn" href="${esc(HOME)}">Open the games menu</a></p>` }
+function intro(d){
+  WHERE="Note Names – start";
+  $("#card").innerHTML=`<p class="q">Hello ${esc((d.name||"").split(" ")[0])}! Ready for this week's Note Names?</p>
+   <p>You have <b>${d.mins} minutes</b> and up to <b>${d.maxQs||60} questions</b>. Each question has its own time limit – watch the orange bar. Every right answer is a point. Get 8 out of 10 right and you move up a stage.</p>
+   <div class="mn"><div><b>Spaces spell FACE</b><br>"FACE in the space"<br><span class="note">from the bottom: F A C E</span></div><div><b>Lines: E G B D F</b><br>"Every Good Boy Deserves Football"<br><span class="note">from the bottom line up</span></div></div>
+   <svg class="stave" id="demo"></svg>
+   <p class="note">Notes: choose from four answers. Words: type the word yourself – one letter for each note. The last stage adds sharps (♯) and flats (♭). ${d.startStage>1?`You start at stage ${d.startStage} because of last week's work – well done.`:""}</p>
+   <p><button class="btn" id="go" type="button">Start my 20 minutes</button> <a class="btn ghost" href="${esc(HOME)}">Back to the games</a></p>${boardsHtml(d.lb)}`;
+  boardsWire(d.lb);
+  stave($("#demo"),[1,3,5,7,0,2,4,6,8],{labels:["F","A","C","E","E","G","B","D","F"],cols:["#a3172e","#a3172e","#a3172e","#a3172e","#1f7a4a","#1f7a4a","#1f7a4a","#1f7a4a","#1f7a4a"]});
+  $("#go").onclick=()=>{$("#card").innerHTML='<p class="note">Starting…</p>'; run("startNotes").then(game).catch(fail)};
+}
+
+function game(d){
+  WHERE="Playing Note Names"; $("#stats").hidden=true; document.body.classList.add("focus"); $("#fbar").hidden=false; $("#fBack").href=HOME; let nR=0,nA=0; const SC=d.scale||null;
+  const ST=d.stages, words=d.words.filter(w=>w.length<=7), MAXQ=d.maxQs||60, QS=d.qSecs||{note:10,acc:12,read:5}; let stage=Math.min(ST.length,Math.max(1,d.startStage||1)), pts=0, streak=0, hist={}, task=null, t0=0, busy=false, asked=0, qTimer=null;
+  const SYM={"#":"♯",b:"♭","":""}, nm=(p,a)=>letter(p)+SYM[a||""];
+  // queue = OUT.items: every answer is kept on this device until submitNotes confirms it
+  const prev=outLoad(); OUT={who:d.email,week:d.week,items:(prev&&prev.who===d.email&&prev.week===d.week?prev.items:[]),stage:stage}; const queue=OUT.items;
+  let flushing=false; const end=Date.now()+d.left*1000;
+  const flush=()=>{ if(flushing||!queue.length) return Promise.resolve(); flushing=true; SENDING++; const b=queue.splice(0,queue.length); OUT.stage=stage;
+    return run("submitNotes",b,stage).then(()=>{flushing=false; SENDING--; outSave();}).catch(()=>{queue.unshift(...b); outSave(); flushing=false; SENDING--;}); };
+  window.__notesFlush=flush;
+  const fl=setInterval(flush,20000);
+  const tick=setInterval(()=>{const left=(end-Date.now())/1000; $("#sTime").textContent=fmt(left); const fs=$("#fSub"); if(fs) fs.textContent=fs.textContent.replace(/[\d:]+ left$/,fmt(left)+" left"); if(left<=0) done();},500);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden") flush()});
+  window.addEventListener("pagehide",()=>{ outSave(); flush(); });
+  window.addEventListener("online",()=>{ flush(); });
+  let ended=false;
+  function done(){ if(ended) return; ended=true; clearInterval(tick); clearInterval(qTimer); clearInterval(fl); document.onkeydown=null; $("#card").innerHTML='<p class="note">Time is up – saving your score…</p>';
+    FINISHING=true;
+    const finish=n=>{ const b=queue.splice(0,queue.length); OUT.stage=stage;
+      run("finishNotes",b,stage).then(r=>{ FINISHING=false; outSave(); $("#stats").hidden=true;document.body.classList.remove("focus");$("#fbar").hidden=true;result(r)})
+        .catch(e=>{ queue.unshift(...b); outSave();
+          if(n<4) return setTimeout(()=>finish(n+1),1500*(n+1));   // a dropped connection: try again on its own
+          FINISHING=false;
+          $("#card").innerHTML='<p class="q">Your answers are safe on this device.</p><p class="note">We could not reach the server just now. Check the connection, then press the button to finish saving.</p><p><button class="btn" type="button" id="again">Finish saving</button></p>';
+          $("#again").onclick=()=>{ $("#card").innerHTML='<p class="note">Saving your score…</p>'; FINISHING=true; finish(0); }; }); };
+    finish(0); }
+  function cfg(){return ST[stage-1]}
+  function stats(){ $("#sPts").textContent=pts; $("#sStreak").textContent=streak; $("#sStage").textContent=stage;
+    // live grade bar: right / answered and the grade for that percentage, pinned at the top
+    const nb=$("#fNum"), gb=$("#fGrade"), was=nb.textContent, p=nA?nR/nA:null, w=p===null?0:Math.round(p*100);
+    nb.textContent=nR+"/"+nA; $("#fG").textContent=p===null||!SC?"–":((SC.cut.find(c=>w>=c.pct)||{grade:"U"}).grade);
+    gb.className="fgrade"+(p===null||!SC?"":(w>=SC.greenPct?" rG":w>=SC.amberPct?" rA":" rR")); $("#fProg").style.width=Math.min(100,Math.round(100*asked/MAXQ))+"%";
+    $("#fSub").textContent="Stage "+stage+" of "+ST.length+" · Question "+asked+" of "+MAXQ+" · "+fmt((end-Date.now())/1000)+" left";
+    if(was!==nb.textContent){ gb.classList.remove("fbump"); void gb.offsetWidth; gb.classList.add("fbump"); } }
+  function next(){
+    if(ended) return;
+    if(asked>=MAXQ) return done();   // capped at MAXQ questions a sitting
+    const c=cfg(); busy=false; t0=Date.now();
+    if(c.kind==="note"||c.kind==="acc"){ let p; do{p=rnd(c.pos)}while(task&&task.pos&&task.pos.length===1&&p===task.pos[0]&&c.pos.length>1);
+      const a=c.kind==="acc"?rnd(["#","b"]):""; task={kind:c.kind,pos:[p],acc:[a]}; }
+    else { const w=rnd(words.filter(x=>x.length>=c.min&&x.length<=c.max)); task={kind:"read",word:w,pos:w.split("").map(L=>rnd([0,1,2,3,4,5,6,7,8].filter(p=>letter(p)===L)))}; }
+    if(task.kind==="read"&&task.pos.length!==task.word.length) return next();   // one note for every letter – never more letters than notes
+    if(task.kind==="read") task.opts=null;   // words are typed, not chosen
+    else { const p=task.pos[0], a=task.acc[0], want=nm(p,a);
+      const pool=task.kind==="acc"?[nm(p,a==="#"?"b":"#"),nm(p,""),nm(p+1,a),nm(p-1,a),nm(p+1,a==="#"?"b":"#"),nm(p-1,a==="#"?"b":"#")]:"ABCDEFG".split("");
+      const opts=[want]; while(opts.length<4){const o=rnd(pool); if(opts.indexOf(o)<0) opts.push(o)} task.opts=opts.sort(()=>Math.random()-0.5); }
+    asked++; draw(); startQTimer();
+  }
+  function startQTimer(){ clearInterval(qTimer); const lim=(task.kind==="read"?QS.read*task.word.length:task.kind==="acc"?QS.acc:QS.note)*1000, s0=Date.now();
+    qTimer=setInterval(()=>{ const f=Math.max(0,1-(Date.now()-s0)/lim), b=$("#qt i"); if(b) b.style.width=(100*f)+"%"; if(f<=0){ clearInterval(qTimer); if(!busy){ document.querySelectorAll("[data-k],#wIn,#wGo").forEach(b=>b.disabled=true); check("",true); } } },200);
+  }
+  function draw(){
+    const c=cfg(), h=hist[stage]||[], need=task.kind==="read"?5:10, right=h.slice(-need).filter(Boolean).length;
+    const ask=task.kind==="read"?`Type the word these ${task.pos.length} notes spell`:task.kind==="acc"?"Name this note – letter and sharp or flat":"Which note is this?";
+    $("#card").innerHTML=`<p style="margin:0"><span class="chip">Stage ${stage} of ${ST.length} · ${esc(c.name)}</span> <span class="note">Question ${asked} of ${MAXQ}</span></p>
+      <div class="meter" title="Progress to the next stage"><i style="width:${Math.min(100,100*right/(need*0.8))}%"></i></div>
+      <p class="q">${ask}</p><svg class="stave" id="st"></svg>
+      <div class="qt" id="qt" title="Time left for this question"><i style="width:100%"></i></div>
+      ${task.opts?`<div class="keys">${task.opts.map((o,i)=>`<button class="key" type="button" data-k="${esc(o)}"><span style="font-size:13px;color:var(--muted);display:block">${i+1}</span>${esc(o)}</button>`).join("")}</div>`
+        :`<form class="word" id="wForm" autocomplete="off"><input id="wIn" maxlength="${task.pos.length}" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Type the word"><button class="btn" id="wGo" type="submit">Check</button></form>`}
+      <div class="fb" id="fb"></div>
+      <p class="note">${task.opts?"Tap an answer, or press 1–4.":"Type one letter for each note, then press Enter."} Spaces: FACE in the space · Lines: Every Good Boy Deserves Football</p>`;
+    stave($("#st"),task.pos,{acc:task.acc});
+    document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>key(b.dataset.k));
+    const f=$("#wForm"); if(f){ const inp=$("#wIn"); inp.addEventListener("input",()=>{inp.value=inp.value.toUpperCase().replace(/[^A-G]/g,"")}); inp.focus(); f.onsubmit=e=>{e.preventDefault(); if(busy||!inp.value) return; inp.disabled=true; $("#wGo").disabled=true; check(inp.value.toUpperCase()); }; }
+    stats();
+  }
+  function key(v){ if(busy) return; document.querySelectorAll("[data-k]").forEach(b=>{b.disabled=true; if(b.dataset.k===v) b.style.borderColor="var(--accent)"}); check(v); }
+  document.onkeydown=e=>{ const n=Number(e.key); if(n>=1&&n<=4&&task&&task.opts&&!busy&&!e.ctrlKey&&!e.metaKey){e.preventDefault();key(task.opts[n-1])} };
+  function check(ans,timeUp){
+    if(ended) return;
+    busy=true; clearInterval(qTimer); const c=cfg(), want=task.kind==="read"?task.pos.map(letter).join(""):nm(task.pos[0],task.acc[0]), ok=!timeUp&&ans===want, secs=(Date.now()-t0)/1000;
+    queue.push({stage:stage,task:task.kind,pos:task.pos,acc:task.acc||[],word:task.word||"",ans:ans,secs:Math.round(secs*10)/10}); OUT.stage=stage; outSave(); if(queue.length>=6) flush();
+    (hist[stage]=hist[stage]||[]).push(ok); nA++; if(ok) nR++;
+    if(ok){ streak++; pts+=want.length; } else streak=0;
+    window.lgChime&&lgChime(ok); const fb=$("#fb"), svg=$("#st");
+    if(ok) { fb.className="fb ok"; fb.textContent=rnd(["Brilliant!","Yes – spot on!","Great reading!","Nailed it!","Superb!"])+(streak>=5?` – ${streak} in a row`:""); }
+    else { fb.className="fb no"; if(timeUp) fb.textContent="⏱ Time's up! ";
+      if(task.kind!=="read"){ const p=task.pos[0]; fb.textContent=(timeUp?"⏱ Time's up – ":"Nearly! ")+`This note is ${want}. `+(p<0||p>8?"It sits outside the stave – count on from the nearest line or space.":p%2?"It is in a space – FACE in the space.":"It is on a line – Every Good Boy Deserves Football."); stave(svg,task.pos,{labels:[want],cols:["#1f7a4a"],acc:task.acc}); }
+      else { fb.textContent=(timeUp?"⏱ Time's up – ":"Nearly! ")+`The notes spell ${want}.`; stave(svg,task.pos,{labels:want.split(""),cols:want.split("").map(()=>"#1f7a4a")}); } }
+    document.querySelectorAll("[data-k]").forEach(b=>{ if(b.dataset.k===want){b.style.background="var(--good-soft)";b.style.borderColor="var(--good)"} });
+    stats();
+    const h=hist[stage], need=task.kind==="read"?5:10;
+    if(stage<ST.length && h.length>=need && h.slice(-need).filter(Boolean).length>=Math.ceil(need*0.8)){
+      stage++; setTimeout(()=>{ if(ended) return; window.lgChime&&lgChime("up"); $("#fb").className="fb up"; $("#fb").textContent=`Stage up! Now stage ${stage}: ${ST[stage-1].name}`; },ok?400:1600); setTimeout(next,ok?2000:3400); return; }
+    setTimeout(next,ok?650:2200);
+  }
+  stats(); next();
+}
+
+function result(d){
+  WHERE="Note Names – finished"; const r=d.result||{points:0,pct:0,tries:0,stage:1,words:0};
+  const msg=r.pct>=0.8?"Superb reading – keep it up!":r.pct>=0.5?"Good work – you are getting faster every week.":"Well done for sticking at it – next week will be even better.";
+  $("#card").innerHTML=`<p class="q">This week's Note Names is done!</p><p>${msg}</p>
+    <div class="mn"><div><b style="font-size:28px">${r.points}</b><br>points</div><div><b style="font-size:28px">${Math.round(r.pct*100)}%</b><br>right (${r.right||0} of ${r.tries})</div>
+    <div><b style="font-size:28px">Stage ${r.stage}</b><br>${esc((d.stages[r.stage-1]||{}).name||"")}</div><div><b style="font-size:28px">${r.words}</b><br>words spelled</div></div>
+    ${d.history&&d.history.length?`<p class="q" style="font-size:20px">Your last few weeks</p><table><tr><th>Week of</th><th>Points</th><th>Right</th><th>Stage</th></tr>${d.history.map(h=>`<tr><td>${esc(h.week)}</td><td>${h.points}</td><td>${Math.round(h.pct*100)}%</td><td>${h.stage}</td></tr>`).join("")}</table>`:""}
+    ${boardsHtml(d.lb)}
+    <p class="note">A new Note Names opens every Monday. Your teacher can see your score.</p>
+    <p><a class="btn" href="${esc(HOME)}">Back to the games</a> ${d.isTest?'<button class="btn ghost" id="reset" type="button">Play again (test account)</button>':""}</p>`;
+  boardsWire(d.lb);
+  if($("#reset")) $("#reset").onclick=()=>{$("#card").innerHTML='<p class="note">Clearing…</p>'; run("resetNotes").then(x=>{N=x;intro(x)}).catch(fail)};
+}
+
+// Start: the font first (instant once it is on this device), then the pupil's state
+window.SMMA_API_P.then(()=>{ const C=window.SMMA_CONFIG||(window.parent&&window.parent.SMMA_CONFIG)||{}; HOME=(C.execUrl||"")+"?g=games";
+  return fontReady().then(()=>HASFONT&&document.fonts&&document.fonts.load?document.fonts.load("100px MetDemo",":W").catch(()=>{}):null); }).then(load);
+window.addEventListener("load",()=>{ try{ if(window.SMMA_IN_APP) window.parent.postMessage({type:"smma-portal-ready",title:document.title},location.origin); }catch(e){} });
+})();
+</script>
+</body>
+</html>
