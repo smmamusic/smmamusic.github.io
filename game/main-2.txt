@@ -1,0 +1,244 @@
+        main:[].concat(m.lat?m.lat.games.map(x=>row(x.id,x.title,x.by,"")):[],m.notes?[row("notes",m.notes.title,`Treble clef note names, ${m.notes.mins} minutes`,"")]:[]),extra:[]});
+      const g=m.games.filter(x=>x.level==="gcse"), al=m.games.filter(x=>x.level==="alevel");
+      if(g.length||m.compose||m.vocab) lvls.push({k:"gcse",tab:"GCSE",h:"GCSE",d:"Pearson Edexcel 1MU0",
+        main:g.map(x=>row(x.id,name(x.title),x.work,prog(x))),
+        extra:[].concat(m.live?[row("live","Live Quiz","Play live in class with a PIN, or take on a challenge your teacher has set. Practice only.","")]:[],m.vocab?[row("vocab","Vocabulary Games","Every key term, Section A and B exam-style questions, guide sheets and essay tools. Practice: your scores are saved for your teacher.","")]:[],m.compose?[row("compose","Composition Planner","Plan your free composition stage by stage. Your teacher reads it and leaves feedback.","")]:[])});
+      if(al.length) { const ex=[];
+        if(m.live) ex.push(row("live","Live Quiz","Play live in class with a PIN, or take on a challenge your teacher has set. Practice only.",""));
+        if(m.oola!==false) ex.push(row("oola","Y13 OOLA","Seven A level set works in 50 minutes. One sitting.",""));
+        if(m.oola13t) ex.push(row("oola13t","Y13 OOLA – Cadences and Intervals","Theory only. Real set-work scores and recordings, typed answers, you mark your own. One hour, one sitting.",""));
+        if(m.oola12) ex.push(row("oola12","Y12 OOLA","On Wenlock Edge and Psycho. Written answers, 55 minutes, one sitting.",""));
+        if(m.theory) ex.push(row("theory","Harmony and Tonality tests","Cadences, chords, keys and modes. Typed answers, 14 timed tests.",""));
+        lvls.push({k:"alevel",tab:"A level",h:"A level",d:"Pearson Edexcel 9MU0",main:al.map(x=>row(x.id,name(x.title),x.work,prog(x))),extra:ex}); }
+      const yr=(String(m.year||m.cls||"").match(/\d+/)||[])[0], mine=yr?({7:"ks3",8:"ks3",10:"gcse",11:"gcse",12:"alevel",13:"alevel"})[yr]:"";
+      let pick=VA?"":LS.get("menu-ks"); if(!lvls.some(l=>l.k===pick)) pick=(lvls.find(l=>l.k===mine)||lvls[0]||{}).k;
+      const todo=(m.todo&&m.todo.length)?`<section class="todo"><h2>To do</h2><ul>${m.todo.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></section>`:"";
+      const draw=()=>{ const L=lvls.find(l=>l.k===pick);
+        $("#card").innerHTML=`<div class="menu">${devBar()}${DEVME&&!VA?`<p style="margin:6px 0"><button class="btn ghost" id="dispBtn" type="button">Disputed answers</button></p>`:""}${myChecks(m)}${todo}${lvls.length>1?`<div class="ks" role="tablist">${lvls.map(l=>`<button type="button" role="tab" aria-selected="${l.k===pick}" class="${l.k===pick?"on":""}" data-k="${l.k}">${l.tab}</button>`).join("")}</div>`:""}
+          ${L?`<div class="lvlhead"><h2>${L.h}</h2><p>${L.d}</p></div><ul class="wlist">${L.main.join("")}</ul>${L.extra.length?`<h3 class="sub-h">${L.k==="gcse"?"Vocabulary and composing":"Timed papers and tests"}</h3><ul class="wlist">${L.extra.join("")}</ul>`:""}`:`<p>No games are open for your year group yet.</p>`}
+          <div id="teachSlot"></div>
+          <details class="lbx" id="lbx"><summary>Leaderboards</summary><div id="lbBody"></div></details></div>`;
+        document.querySelectorAll("[data-k]").forEach(b=>b.addEventListener("click",()=>{pick=b.dataset.k;if(!VA)LS.set("menu-ks",pick);draw()}));
+        wireDev(); lbMount(m,pick); const dB=$("#dispBtn"); if(dB) dB.addEventListener("click",showDisputes);
+        if(TL&&!VA) teachHtml();
+      };
+      let TL=null; const teachHtml=()=>{ const t=$("#teachSlot"); if(t&&TL&&TL.length) t.innerHTML=`<h3 class="sub-h">Teacher resources (only you can see these)</h3><ul class="wlist">${TL.map(x=>`<li><a class="wrow" target="_top" href="${esc(BASE+"?view=lesson&r="+encodeURIComponent(x.id))}"><span><span class="nm">${esc(x.title)}</span><span class="by">${esc(x.cls)}: ${esc(x.blurb)}</span></span><span class="pr">${x.n} steps</span><span class="go">Open</span></a></li>`).join("")}</ul>`; };
+      draw();
+      if(m.staff&&!VA) run0("getTeacherLessons").then(T=>{ TL=T; teachHtml(); }).catch(()=>{});
+    }; window.DRAWM_=DRAWM; menuFast_(DRAWM).catch(e=>{$("#card").innerHTML='<p class="err">The games did not load. Refresh the page to try again.</p><p class="note">'+esc(e.message||e)+'</p>'});
+  }
+  // ---------- Leaderboards: fold-out panel at the foot of the main menu (2 Dec 2026) ----------
+  // Shows the last copy on this device at once, then refreshes quietly in the background (at most once a minute).
+  let LBD=null, LBK="", LBT=0, LBopen=false; const LBS={sec:"",tab:"cls",yr:"",per:"week",kind:""};
+  function lbMount(m,pick){ const box=$("#lbx"); if(!box) return;
+    const k="lgLb:v1:"+String(m.email||"").toLowerCase();
+    if(LBK!==k){ LBK=k; LBD=null; LBT=0; LBS.yr=""; try{ const c=localStorage.getItem(k); if(c) LBD=JSON.parse(c); }catch(e){} }
+    if(pick) LBS.sec=pick;
+    box.open=LBopen; box.addEventListener("toggle",()=>{ LBopen=box.open; });
+    $("#lbBody").addEventListener("click",ev=>{ const b=ev.target.closest("[data-lb]"); if(!b) return; const p=b.dataset.lb.split(":"); LBS[p[0]]=p[1]; lbDraw(); });
+    lbDraw();
+    if(Date.now()-LBT>60000){ LBT=Date.now(); setTimeout(()=>run0("getAllLeaderboards").then(L=>{ if(k!==LBK) return; const s=JSON.stringify(L);
+      if(LBD&&JSON.stringify(LBD)===s) return; LBD=L; try{ localStorage.setItem(k,s); }catch(e){} lbDraw(); }).catch(()=>{ LBT=0; if(!LBD&&$("#lbBody")) $("#lbBody").innerHTML='<p class="note">The leaderboards could not load just now. Refresh to try again.</p>'; }),1200); }
+  }
+  function lbDraw(){ const el=$("#lbBody"), L=LBD, S=LBS; if(!el) return;
+    if(!L){ el.innerHTML='<p class="spin">Loading the leaderboards…</p>'; return; }
+    const secs=(L.levels||[]).map(l=>[l.id,l.title]); if(L.ks3) secs.push(["ks3","Years 7 and 8"]);
+    if(!secs.length){ el.innerHTML='<p class="note">There are no leaderboards for your year group yet.</p>'; return; }
+    if(!secs.some(x=>x[0]===S.sec)) S.sec=secs[0][0];
+    const tb=(f,val,t)=>'<button type="button" class="btn ghost'+(S[f]===val?" on":"")+'" data-lb="'+f+':'+val+'">'+esc(t)+'</button>';
+    const medal=r=>r>=1&&r<=3?'<span class="medal">'+r+'</span>':r;
+    const row=(x,c)=>'<tr class="'+(x.me?"me":"")+'"><td>'+medal(x.rank)+'</td><td>'+esc(x.who)+(x.me?" (you)":"")+'</td>'+c.map(y=>'<td class="n">'+y+'</td>').join("")+'</tr>';
+    const tbl=(h,r)=>r.length?'<table class="board"><tr>'+h.map((y,i)=>'<th'+(i>1?' style="text-align:right"':'')+'>'+y+'</th>').join("")+'</tr>'+r.join("")+'</table>':'<p class="note">No scores yet. Be the first!</p>';
+    let h=secs.length>1?'<div class="lbtabs">'+secs.map(x=>tb("sec",x[0],x[1])).join("")+'</div>':"", note;
+    if(S.sec==="ks3"){ const K=L.ks3, kinds=[]; if(K.lat) kinds.push(["lat","Theory and listening"]); if(K.notes) kinds.push(["notes","Note reading"]);
+      if(!kinds.some(x=>x[0]===S.kind)) S.kind=kinds[0][0];
+      if(["y7","y8","ks3"].indexOf(S.yr)<0) S.yr=K.myYear===8?"y8":K.myYear===7?"y7":"ks3";
+      const B=(S.kind==="lat"?K.lat:K.notes).boards[S.yr][S.per];
+      h+=(kinds.length>1?'<div class="lbtabs">'+kinds.map(x=>tb("kind",x[0],x[1])).join("")+'</div>':"")
+        +'<div class="lbtabs">'+tb("yr","y7","Year 7")+tb("yr","y8","Year 8")+tb("yr","ks3","KS3")+'<span class="lbgap"></span>'+tb("per","week","This week")+tb("per","all","All time")+'</div>'
+        +(S.kind==="lat"?tbl(["#","Pupil","Right first time","Answered"],B.list.map(x=>row(x,[x.pct+"%",x.n]))):tbl(["#","Pupil","Points"],B.list.map(x=>row(x,[x.pts]))));
+      note=S.kind==="lat"?"Ranked by the percentage of questions right first time. You join once you have answered "+(K.lat.min||10)+" questions.":"Points from the weekly note-reading game.";
+    } else { const l=L.levels.find(x=>x.id===S.sec), B=S.tab==="school"?l.school:l.cls;
+      h+='<div class="lbtabs">'+(L.cls?tb("tab","cls","My class ("+L.cls+")"):"")+tb("tab","school","Whole school")+'</div>'
+        +tbl(["#","Pupil","Points"],(L.cls?B:l.school).map(x=>row(x,[x.pts])));
+      note="1 point for each question right first time and each test question right. Retries do not score."; }
+    el.innerHTML=h+'<p class="note">'+esc(note)+'</p>';
+  }
+  // ---------- leaderboard ----------
+  function showBoard(){
+    WHERE="Leaderboard"; audio.pause(); $("#card").innerHTML='<p class="spin">Loading the leaderboard…</p>';
+    run("getLeaderboard").then(L=>{
+      let tab="cls", scope="game";
+      const medal=r=>r===1?'<span class="medal">1</span>':r===2?'<span class="medal">2</span>':r===3?'<span class="medal">3</span>':r;
+      const draw=()=>{
+        const B=L[scope][tab==="cls"?"cls":"school"];
+        const rows=B.length?B.map(x=>`<tr class="${x.me?"me":""}"><td>${medal(x.rank)}</td><td>${esc(x.who)}${x.me?" (you)":""}</td><td class="n">${x.pts}</td><td class="n">${x.right}/${x.n}</td></tr>`).join(""):`<tr><td colspan="4">No scores yet – be the first!</td></tr>`;
+        $("#card").innerHTML=`<div class="lb"><p class="question">Leaderboard</p>
+          <div class="lbtabs"><button class="btn ghost ${scope==="game"?"on":""}" data-s="game" type="button">${esc(D.title.replace(/ Listening Challenge$/,""))}</button><button class="btn ghost ${scope==="overall"?"on":""}" data-s="overall" type="button">${D.level==="alevel"?"All A level set works":"All GCSE set works"}</button></div>
+          <div class="lbtabs"><button class="btn ghost ${tab==="cls"?"on":""}" data-t="cls" type="button">My class${L.cls?" ("+esc(L.cls)+")":""}</button><button class="btn ghost ${tab==="school"?"on":""}" data-t="school" type="button">Whole school</button></div>
+          <table class="board"><tr><th>#</th><th>Pupil</th><th style="text-align:right">Points</th><th style="text-align:right">Right</th></tr>${rows}</table>
+          <p class="note">1 point for every practice question answered correctly first time (retries don't score), plus 1 point for every test question you get right (a retried test scores only from your first attempt). GCSE and A level have separate leaderboards. Answers are checked for fair play. Names show first name, surname initial and class. Updates every couple of minutes.</p></div>`;
+        document.querySelectorAll("[data-s]").forEach(b=>b.addEventListener("click",()=>{scope=b.dataset.s;draw()}));
+        document.querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.t;draw()}));
+      };
+      draw();
+    }).catch(e=>{$("#card").innerHTML='<p class="err">Could not load the leaderboard.</p><p class="note">'+esc(e.message||e)+'</p>'});
+  }
+  $("#lbBtn").addEventListener("click",showBoard);
+
+  // ---------- one-time profile: name, year group, class code ----------
+  function showProfile(m,done){
+    document.querySelector(".stats").hidden=true;
+    const cl=m.classes||[], years=["Year 7","Year 8","Year 9","Year 10","Year 11","Year 12","Year 13"]; let yr=m.year||"";
+    const draw=()=>{ const list=cl.filter(c=>c.year===yr);
+      $("#card").innerHTML=`<div class="form"><p class="question">Welcome. Tell us who you are</p>
+        <p class="note">Signed in as <b>${esc(m.email)}</b>. You only do this once. Your answers stay saved to your school account.</p>
+        <label>Your first name and surname<input type="text" id="pn" autocomplete="name" value="${esc(m.name||"")}"></label>
+        <p style="margin:10px 0 4px"><b>Your year group</b></p><div style="display:flex;gap:6px;flex-wrap:wrap">${years.map(y=>`<button type="button" class="btn ${y===yr?"":"ghost"}" data-y="${y}">${y}</button>`).join("")}</div>
+        ${yr?(list.length?`<p style="margin:12px 0 4px"><b>Your music class</b></p><div style="display:flex;gap:6px;flex-wrap:wrap">${list.map(c=>`<button type="button" class="btn ghost pc" data-c="${esc(c.code)}">${esc(c.code)}${c.course?` · ${esc(c.course)}`:""}</button>`).join("")}</div>`
+          :`<label style="margin-top:12px">Your music class code<input type="text" id="pc" placeholder="e.g. 10/Mu1"></label><button class="btn" id="pgo" type="button">Save</button>`):""}
+        <p class="err" id="per"></p></div>`;
+      document.querySelectorAll("[data-y]").forEach(b=>b.addEventListener("click",()=>{yr=b.dataset.y;draw()}));
+      const save=c=>{ const n=$("#pn").value.trim(); $("#per").textContent="Saving…";
+        run0("setProfile",n,yr,c).then(p=>{LS.set("pg-name",p.name);LS.set("pg-class",p.cls);done(p)}).catch(e=>{$("#per").textContent=e.message||e}); };
+      document.querySelectorAll(".pc").forEach(b=>b.addEventListener("click",()=>save(b.dataset.c)));
+      if($("#pgo")) $("#pgo").addEventListener("click",()=>{const c=$("#pc").value.trim(); if(c) save(c);});
+    };
+    draw();
+  }
+  function showRegister(){
+    $("#card").innerHTML=`<div class="form"><p class="question">Welcome!</p>
+      ${me.email?`<p class="note">You are signed in as <b>${esc(me.email)}</b>. Your answers will be saved to this account.</p>`:`<p class="note">We couldn't read your school Google account, so type your name and class carefully. Use the same details every time.</p>`}
+      <label>Your full name<input type="text" id="nm" autocomplete="name" value="${esc(LS.get("pg-name"))}"></label>
+      <label>Your class (e.g. 10M)<input type="text" id="cl" value="${esc(LS.get("pg-class"))}"></label>
+      <button class="btn" id="go" type="button">Start</button><p class="err" id="er"></p></div>`;
+    $("#go").addEventListener("click",()=>{
+      const n=$("#nm").value.trim(), c=$("#cl").value.trim();
+      if(!n||!c){$("#er").textContent="Please fill in your name and class.";return}
+      $("#go").disabled=true;
+      run("register",n,c).then(r=>{me.name=r.name;me.cls=r.cls;prog=r.progress||{};LS.set("pg-name",n);LS.set("pg-class",c);start()})
+        .catch(e=>{$("#er").textContent=e.message||e;$("#go").disabled=false});
+    });
+  }
+
+  function start(){ focusOff(); TCACHE=null;
+    $("#who").innerHTML=`Playing as <b>${esc(me.name)}</b> (${esc(me.cls)})${me.email?" · "+esc(me.email):""}`;
+    $("#roundsPanel").hidden=false; calcPts(); stats(); renderRounds(); if(!LQ) lessonHook(); else renderLessonSlot();
+    $("#card").innerHTML=`<p class="question">Pick a section to start.</p><p class="note">Work through the sections in order. Each takes about 10 minutes, so the whole game is about an hour. Use headphones if you can.</p>`;
+  }
+
+  function qsFor(id){return D.questions.filter(q=>q.round===id)}
+  // ---------- under-50% redo rule: a finished section under 50% right first time must be redone, in a new order ----------
+  const PASS=0.5;
+  function hashS(s){let h=0;String(s||"").toLowerCase().split("").forEach(c=>{h=(h*31+c.charCodeAt(0))%100003});return h}
+  function seededO(n,seed){const a=[...Array(n).keys()];let x=seed*9301+49297;for(let i=n-1;i>0;i--){x=(x*9301+49297)%233280;const j=Math.floor(x/233280*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+  function redoN(id){return ((D.redo||{})["s:"+id])||0}
+  function secScore(id){const qs=qsFor(id), done=qs.filter(q=>prog[q.id]).length, right=qs.reduce((a,q)=>a+(prog[q.id]?(+prog[q.id].first||0):0),0); return {n:qs.length,done,right,pct:qs.length?right/qs.length:0}}
+  function needsRedo(id){if(D&&D.staff)return false; const s=secScore(id); return s.n>0&&s.done>=s.n&&s.pct<PASS}
+  function showRedo(id){
+    const r=D.rounds.find(x=>x.id===id)||{}, s=secScore(id);
+    cur={round:id,list:[],pos:0,mode:"redo"}; renderRounds(); audio.pause();
+    $("#card").innerHTML=`<p class="question">Time to redo ${esc(r.title||"this section")}</p>
+      <p>You scored <b>${s.right} of ${s.n}</b> (${Math.round(s.pct*100)}%) right first time. You need <b>50% or more</b> to pass a section, so let's go through it again – you've got this.</p>
+      <p class="note">This is attempt ${redoN(id)+2}. The questions and the A–D answers are in a new order. Your new score replaces the old one in your grade, and your teacher can still see every attempt.</p>
+      <div class="nav"><span></span><button class="btn" id="goRedo" type="button">Start the redo</button></div><p class="err" id="redoErr"></p>`;
+    $("#goRedo").addEventListener("click",()=>{ $("#goRedo").disabled=true; $("#goRedo").textContent="Getting it ready…";
+      Promise.all([...PEND]).then(()=>run("startRedo",id,me.name,me.cls)).then(x=>{prog=x.progress||{}; D.redo=x.redo||{}; finished=false; calcPts(); stats(); startRound(id,true)})
+        .catch(e=>{$("#goRedo").disabled=false; $("#goRedo").textContent="Start the redo"; $("#redoErr").textContent=e.message||e}); });
+    $("#card").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  function renderRounds(){
+    const fx=D.rounds.findIndex(r=>/^x\d+$/.test(r.id));
+    $("#rounds").innerHTML=D.rounds.map((r,ri)=>{
+      const qs=qsFor(r.id), head=ri===fx?'<h3 class="sub-h" style="grid-column:1/-1;margin:14px 0 0">Further questions</h3><p class="note" style="grid-column:1/-1;margin:0 0 6px">Type your answers – no options to choose from. Spelling slips that are very close still count.</p>':"", done=qs.filter(q=>prog[q.id]).length, right=qs.filter(q=>prog[q.id]&&prog[q.id].first).length, rd=needsRedo(r.id);
+      return head+`<button class="round${cur.round===r.id?" active":""}${rd?" redo":""}" data-id="${r.id}" type="button"><h3>${esc(r.title)}${rd?' <span class="pill rR">Redo needed</span>':(redoN(r.id)?` <span class="pill">Attempt ${redoN(r.id)+1}</span>`:"")}</h3><span class="sub">${esc(r.sub)} · ${qs.length} questions</span>
+        <span class="meter"><i style="width:${Math.round(100*done/qs.length)}%"></i></span><span class="count">${r1(right)}/${qs.length} right first time · ${done} answered${done?` · <span class="pill ${({Green:"rG",Amber:"rA",Red:"rR"})[ragOf(qs.reduce((a,q)=>a+(prog[q.id]?(+prog[q.id].first||0):0),0)/done)]}">${pg(qs.reduce((a,q)=>a+(prog[q.id]?(+prog[q.id].first||0):0),0)/done)}</span>`:""}</span></button>`}).join("");
+    document.querySelectorAll(".round[data-id]").forEach(b=>b.addEventListener("click",()=>startRound(b.dataset.id)));
+    $("#rounds").insertAdjacentHTML("beforeend",'<div id="extSlot" style="grid-column:1/-1"></div>'); extDraw();
+  }
+  // ---------- extension tests (24 Nov 2026): the five tests sit under the sections, not behind a separate button ----------
+  let TCACHE=null, tLoading=false;
+  function extDraw(){ const s=$("#extSlot"); if(!s) return;
+    if(!TCACHE){ s.innerHTML='<h3 class="sub-h" style="margin:14px 0 8px">Extension tests</h3><p class="note">Loading…</p>'; if(!tLoading){ tLoading=true; run("getTests").then(T=>{ TCACHE=T; tLoading=false; extDraw(); }).catch(()=>{ tLoading=false; s.innerHTML=""; }); } return; }
+    const T=TCACHE;
+    if(!T.unlocked){ s.innerHTML=`<h3 class="sub-h" style="margin:14px 0 8px">Extension tests</h3><p class="note">The extension tests open once you have answered every question in this set work (${T.answered}/${T.total} so far) and scored 50% or more first time.</p>`; return; }
+    s.innerHTML=`<h3 class="sub-h" style="margin:14px 0 8px">Extension tests</h3><div class="rounds">${T.tests.map(x=>{ const rd=x.answered>=x.n&&x.right/x.n<PASS;
+      return `<button class="round${rd?" redo":""}" data-t="${x.t}" type="button"><h3>${x.wl?"Wider listening test":(x.ext?"Extended test":"Extension test")} ${x.wl?x.t-10:x.t}${rd?' <span class="pill rR">Redo needed</span>':(x.attempt>1?` <span class="pill">Attempt ${x.attempt}</span>`:"")}</h3><span class="sub">${x.n} questions${x.wl?" linking wider listening to the set work · multiple choice and typed answers":" from across the piece"+(x.typed?" · typed answers":"")}</span>
+        <span class="meter"><i style="width:${Math.round(100*x.answered/x.n)}%"></i></span><span class="count">${x.answered?`${x.right}/${x.n} right${x.grade?` · Grade ${esc(x.grade)}`:""}${x.answered<x.n?` · ${x.answered}/${x.n} done`:""}`:"Not started"}</span></button>`; }).join("")}</div>${T.isTest?'<p class="note"><b>Test account:</b> your test answers never count. <button class="btn ghost" id="treset" type="button">Clear my test answers</button></p>':""}`;
+    s.querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>{ const x=T.tests.find(y=>y.t===+b.dataset.t); if(x&&x.answered>=x.n&&x.right/x.n<PASS) testRedo(x); else runTest(+b.dataset.t); }));
+    const tr=$("#treset"); if(tr) tr.addEventListener("click",()=>{ tr.disabled=true; run("resetMine","tests").then(()=>{ TCACHE=null; extDraw(); }).catch(e=>{ tr.disabled=false; }); });
+  }
+  // Wider listening (26 Nov 2026, Ngoni): pupils read about the piece and why it links to the set work before the questions and tests
+  function introHtml(r){ const I=r.intro||{}, L=a=>(a||[]).length?`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"";
+    return `${I.about?`<h3 class="sub-h">About the piece</h3><p>${esc(I.about)}</p>`:""}${I.link?`<h3 class="sub-h">Why it links to the set work</h3><p>${esc(I.link)}</p>`:""}${(I.common||[]).length?`<h3 class="sub-h">What it has in common with the set work</h3>${L(I.common)}`:""}${(I.differ||[]).length?`<h3 class="sub-h">How it is different</h3>${L(I.differ)}`:""}${(I.listen||[]).length?`<h3 class="sub-h">Listen out for</h3>${L(I.listen)}`:""}${(I.words||[]).length?`<p class="note"><b>Key words:</b> ${I.words.map(esc).join(" · ")}</p>`:""}`; }
+  function showIntro(r,go){ audio.pause(); WHERE=r.title||"Introduction";
+    $("#card").innerHTML=`<p class="question">${esc(r.title||"")}</p><p class="note">Read this first. It tells you about the piece and how it links to the set work – the questions build on it.</p>${introHtml(r)}<div class="nav"><button class="btn" id="goIntro" type="button">Start the questions</button></div>`;
+    $("#goIntro").addEventListener("click",go); $("#card").scrollIntoView({behavior:"smooth",block:"start"}); }
+  function showWlIntro(t){ audio.pause(); WHERE="Wider listening test "+(t-10); const R=(D.rounds||[]).filter(r=>r.intro&&/^Wider listening/.test(r.title||""));
+    $("#card").innerHTML=`<p class="question">Wider listening test ${t-10}: before you start</p><p class="note">This test mixes questions on all the wider listening pieces below. Read about each piece and why it links to the set work, then start. One attempt per question.</p>${R.map(r=>`<details class="wlintro"><summary><b>${esc(String(r.title).replace(/^Wider listening \d+ · /,""))}</b></summary>${introHtml(r)}</details>`).join("")}<div class="nav"><button class="btn ghost" id="tbk" type="button">Back</button><button class="btn" id="goWT" type="button">Start the test</button></div>`;
+    $("#tbk").addEventListener("click",showTests); $("#goWT").addEventListener("click",()=>{ TINTRO[t]=1; runTest(t); }); $("#card").scrollIntoView({behavior:"smooth",block:"start"}); }
+  const TINTRO={};
+  function startRound(id,fresh){
+    if(!fresh&&needsRedo(id)) return showRedo(id);
+    const RI=(D.rounds||[]).find(r=>r.id===id)||{}; if(RI.intro&&!fresh&&!startRound.ok){ return showIntro(RI,()=>{ startRound.ok=1; try{ startRound(id,fresh); } finally { startRound.ok=0; } }); }
+    const rn=redoN(id), seed=rn*977+hashS(me.email||me.name);   // a redo: new question order (and new A–D order in renderQ)
+    let list=qsFor(id); if(rn) list=seededO(list.length,seed).map(i=>list[i]);
+    cur={round:id,list,pos:0,mode:"round",shuf:rn?seed:0}; document.body.classList.toggle("in-ml",id==="ml"); WHERE=((D.rounds||[]).find(r=>r.id===id)||{}).title||"Playing";
+    const f=cur.list.findIndex(q=>!prog[q.id]); cur.pos=f<0?0:f;
+    renderRounds(); renderQ(); prefetch(cur.list.slice(cur.pos)); $("#card").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  // ---------- go over missed questions (20 Nov 2026): every practice and test question the pupil got wrong,
+  // with their answer, the right answer and why, and the clip to hear again. Looking does not change any score.
+  const reviewAudio=new Audio();
+  function showMissed(){
+    audio.pause(); WHERE="Going over missed questions"; cur={round:"miss",list:[],pos:0,mode:"miss"}; renderRounds();
+    const P=D.questions.filter(q=>!CQ[q.id]&&prog[q.id]&&!(prog[q.id].first>=1));
+    const open=P.filter(q=>!prog[q.id].last);
+    const rowP=q=>{ const k=q.k?deob(q.id,q.k):null, o=cleanOpts(q.opts), still=!prog[q.id].last;
+      return `<tr><td data-h="Bars">${esc(nb(q.bars||""))}</td><td>${dyn(q.q)}</td><td data-h="Your first answer" class="no">${dyn(prog[q.id].firstAns||prog[q.id].answer||"–")}</td>
+        <td data-h="Right answer" class="yes">${k?dyn(o[k.a]||""):"Answer it again to see"}${k&&k.e?`<span class="why">${dyn(k.e)}</span>`:""}</td>
+        <td><span class="st ${still?"open":"fixed"}">${still?"Not yet right":"Right on a later try"}</span>${q.noAudio?"":`<br><button class="hear" type="button" data-a="${esc(q.id)}">Hear it</button>`}</td></tr>`; };
+    $("#card").innerHTML=`<div class="miss"><p class="question" style="margin:0">Missed questions</p>
+      <p class="note" style="margin:0">Everything you got wrong the first time, with the right answer and why. Listen again, then practise them. Going over them does not change your grade or points.</p>
+      <h3 style="margin:10px 0 0">Practice questions (${P.length})</h3>
+      ${P.length?`<div class="nav"><span class="note">${open.length?`${open.length} still to get right`:"You have since got all of these right."}</span><span style="display:flex;gap:8px;flex-wrap:wrap">${open.length?`<button class="btn" id="mOpen" type="button">Practise the ${open.length} not yet right</button>`:""}<button class="btn ghost" id="mAll" type="button">Practise all ${P.length}</button></span></div>
+        <div style="overflow-x:auto"><table><thead><tr><th>Bars</th><th>Question</th><th>Your first answer</th><th>Right answer</th><th></th></tr></thead><tbody>${P.map(rowP).join("")}</tbody></table></div>`
+        :`<p>Nothing to go over: you got every practice question you have answered right first time.</p>`}
+      <h3 style="margin:14px 0 0">Test questions</h3><div id="mTests"><p class="spin">Loading…</p></div></div>`;
+    const m1=$("#mOpen"), m2=$("#mAll");
+    if(m1) m1.addEventListener("click",()=>practise(open.map(q=>q.id)));
+    if(m2) m2.addEventListener("click",()=>practise(P.map(q=>q.id)));
+    run("getMissedTests").then(T=>{ const box=$("#mTests"); if(!box) return;
+      box.innerHTML=T.length?`<div style="overflow-x:auto"><table><thead><tr><th>Test</th><th>Question</th><th>Your answer</th><th>Right answer</th><th></th></tr></thead><tbody>${T.map(x=>`<tr><td data-h="Test">${x.t}${x.bars?`<span class="why">${esc(x.bars)}</span>`:""}</td><td>${dyn(x.q)}</td><td data-h="Your answer" class="no">${dyn(x.yours||"–")}</td><td data-h="Right answer" class="yes">${dyn(x.correct)}${x.why?`<span class="why">${dyn(x.why)}</span>`:""}</td><td><button class="hear" type="button" data-a="${esc(x.id)}">Hear it</button>${x.near?`<span class="askcell" data-q="${esc(x.id)}" data-an="${esc(x.yours)}" data-t="${x.t}">${askBtn()}</span>`:""}</td></tr>`).join("")}</tbody></table></div>`
+        :`<p>No test questions to go over yet.</p>`;
+      document.querySelectorAll(".askcell").forEach(c=>wireAsk(c,c.dataset.q,c.dataset.an,"test:"+c.dataset.t));
+    }).catch(e=>{ const box=$("#mTests"); if(box) box.innerHTML='<p class="err">Test answers did not load: '+esc(e.message||e)+'</p>'; });
+    $("#card").onclick=e=>{ const b=e.target.closest(".hear"); if(!b) return; const id=b.dataset.a;
+      if(b.dataset.on==="1"){ reviewAudio.pause(); return; }
+      document.querySelectorAll(".hear").forEach(x=>{x.dataset.on="";x.textContent="Hear it"}); reviewAudio.pause(); b.textContent="Loading…";
+      getAudio(id).then(src=>{ reviewAudio.src=src; reviewAudio.currentTime=0; return reviewAudio.play(); }).then(()=>{ b.dataset.on="1"; b.textContent="Stop"; })
+        .catch(()=>{ delete audioCache[id]; b.textContent="Try again"; });
+      reviewAudio.onended=reviewAudio.onpause=()=>{ b.dataset.on=""; if(b.textContent==="Stop") b.textContent="Hear it"; };
+    };
+    $("#card").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  $("#missBtn").addEventListener("click",showMissed);
+  $("#wrongBtn").addEventListener("click",()=>{
+    const list=D.questions.filter(q=>!CQ[q.id]&&prog[q.id]&&!prog[q.id].last);
+    if(!list.length){$("#card").innerHTML='<p class="question">All mastered – brilliant work! Every question you practised is now right.</p>';return}
+    cur={round:"wrong",list,pos:0,mode:"wrong"}; renderRounds(); renderQ();
+  });
+
+  // ---------- audio ----------
+  function getAudio(id){ if(!audioCache[id]) audioCache[id]=run("getAudio",id); return audioCache[id]; }
+  // Speed (12 Nov 2026): load the next clips in the background, two at a time, so ▶ plays straight away
+  function prefetch(list){ const ids=(list||[]).filter(q=>q&&!q.noAudio).map(q=>q.id).filter(id=>!audioCache[id]); let k=0;
+    const next=()=>{ if(k>=ids.length) return; const id=ids[k++]; if(audioCache[id]) return next(); getAudio(id).catch(()=>{ delete audioCache[id]; }).then(next); }; next(); }   // one at a time – keeps the class under Google's limit on simultaneous calls
+  const PEND=new Set();   // answers still being saved
+  // 12 Nov 2026 (Ngoni): no descriptions of the answer in multiple-choice options, game-wide – bracketed hints such as "(with mutes)" are removed.
+  // If removing them would leave two options the same (or one empty), that question keeps its original wording.
+  const stripOpt=t=>String(t==null?"":t).replace(/\s*\([^()]*\)/g,"").replace(/\s+([,.;:])/g,"$1").replace(/\s{2,}/g," ").trim();
+  function cleanOpts(arr){ const raw=(arr||[]).map(x=>String(x==null?"":x)), c=raw.map(stripOpt); return c.every(x=>x)&&new Set(c.map(x=>x.toLowerCase())).size===c.length?c:raw; }
+  const deob=(id,s)=>{ try{ const b=Uint8Array.from(atob(s),ch=>ch.charCodeAt(0)), k=new TextEncoder().encode("smma"+id); return JSON.parse(new TextDecoder().decode(b.map((x,i)=>x^k[i%k.length]))); }catch(e){ return null; } };
+  // ---------- listen-first rules ----------
+  // No scrubbing: any jump that normal playback did not make is undone; the only allowed jump is back to 0 for a replay.
