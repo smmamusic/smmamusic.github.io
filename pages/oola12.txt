@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0f4;--surface:#fff;--ink:#1b2130;--muted:#5d6577;--line:#d6dae3;--accent:#a3172e;--accent-soft:#f6e3e6;--good:#1f7a4a;--hot:#b45309;--hot-soft:#fdf0e1;
+--display:"Montserrat","Arial Black",system-ui,sans-serif;--body:"Montserrat","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5}
+.top{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 18px}
+.top .t{flex:1;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clk{font-family:var(--display);font-weight:800;font-variant-numeric:tabular-nums}
+#qclk{font-size:28px;min-width:92px;text-align:right}#pclk{font-size:14px;opacity:.75;font-weight:600}
+#qclk.warn{color:#f6c453}#qclk.low{color:#ff8a7a}
+.bar{height:5px;background:#2c313b}.bar i{display:block;height:100%;width:100%;background:#f6c453;transition:width 1s linear}.bar i.low{background:#ff8a7a}
+.wrap{max-width:1480px;margin:0 auto;padding:18px 16px 60px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px 22px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 6px}
+h2{font-family:var(--display);font-weight:800;font-size:clamp(20px,2.6vw,26px);line-height:1.15;margin:0}
+.note{font-size:15px;color:var(--muted);margin:0}
+.chip{display:inline-block;font-size:14px;font-weight:700;border-radius:4px;padding:4px 12px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.btn{border:0;border-radius:6px;padding:13px 20px;cursor:pointer;background:var(--accent);color:#fff;font:inherit;font-weight:700;text-decoration:none;display:inline-block;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+ul.rules{padding-left:20px;margin:12px 0}ul.rules li{margin:6px 0}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.5fr);gap:22px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:1fr}.score{position:static!important;max-height:none!important}}
+.part{border-top:1px solid var(--line);padding:14px 0}.part:first-child{border-top:0;padding-top:0}
+.pq{display:flex;justify-content:space-between;gap:10px}.pq b{white-space:nowrap}.mk{color:var(--muted);white-space:nowrap;font-size:15px}
+textarea{width:100%;min-height:80px;margin-top:8px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;resize:vertical;background:#fff;color:var(--ink)}
+textarea:focus{outline:3px solid var(--accent);outline-offset:1px;border-color:transparent}
+.score{position:sticky;top:78px;max-height:calc(100vh - 100px);overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px}
+.score figure{margin:0 0 10px}.score img{width:100%;display:block;cursor:zoom-in}.score figcaption{font-size:13px;color:var(--muted);padding:3px 2px}
+.load{min-height:220px;display:grid;place-items:center;color:var(--muted);font-size:15px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.err{color:#b4232c;font-weight:700}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;z-index:9;overflow:auto;cursor:zoom-out;padding:16px}.zoom img{width:min(1700px,100%);display:block;margin:0 auto;background:#fff}
+.toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;display:none;z-index:8}
+.stats{display:flex;gap:24px;flex-wrap:wrap;margin:12px 0}.stats div{font-weight:700;font-size:14px;color:var(--muted)}.stats b{display:block;font-family:var(--display);font-size:28px;color:var(--ink)}
+.aud{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px;background:#f7f8fb}
+.aud h3{margin:0 0 8px;font-size:15px;font-weight:700}.trk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0}
+.trk .lb{flex:1 1 180px;font-weight:700;font-size:15px}.trk .btn{padding:9px 14px;min-height:40px;font-size:15px}
+.trk .pg{flex:1 1 100%;height:6px;background:var(--line);border-radius:3px;overflow:hidden;pointer-events:none}.trk .pg i{display:block;height:100%;width:0;background:var(--accent)}
+.trk .n{font-size:13px;color:var(--muted);white-space:nowrap}
+table.res{width:100%;border-collapse:collapse;font-size:15px;margin-top:14px}.res th,.res td{text-align:left;vertical-align:top;padding:8px;border-bottom:1px solid var(--line)}.res td.m{white-space:nowrap;font-weight:700}.res th{font-size:13px;color:var(--muted)}
+</style>
+<?!= include_('Theme') ?>
+</head>
+<body>
+<div class="top"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.remove()"><div class="t" id="tt">Y12 OOLA</div><div class="clk" id="pclk"></div><div class="clk" id="qclk"></div></div>
+<div class="bar"><i id="bar"></i></div>
+<div class="wrap"><div id="app" class="panel load">Loading…</div></div>
+<div class="zoom" id="zoom"><img alt="Score extract, enlarged"></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const HOME=<?!= JSON.stringify(home) ?>;
+const run=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
+const $=s=>document.querySelector(s), app=$("#app");
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+const CAP={"w_n1_b1-4":"No. 1, bars 1–4","w_n1_b29-32":"No. 1, bars 29–32","w_n3_b19-22":"No. 3, bars 19–22","w_n3_b33-39":"No. 3, bars 33–39","w_n3_b44-47":"No. 3, bars 44–47","w_n5_b100-109":"No. 5, bars 100–109","w_n5_b110-114":"No. 5, bars 110–114","p_prel_b1-10":"Prelude, bars 1–10","p_prel_b21-30":"Prelude, bars 21–30","p_prel_b99-106":"Prelude, bars 99–106","p_city":"The City, bars 1–16","p_marion":"Marion, bars 1–17","p_murder":"The Murder, opening","p_finale":"Finale, bars 1–19"};
+const IMG={}, IMGP={}; const img=k=>IMG[k]?Promise.resolve(IMG[k]):IMGP[k]||(IMGP[k]=run("getOola12Score",k+".png").then(u=>(IMG[k]=u)).catch(e=>{ delete IMGP[k]; throw e; }));
+let S=null, timer=null, drafts={}, dirty=false, busy=false, away=0, awayMs=0, awayAt=0, qT0=0;
+const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",1600)};
+const fail=e=>{app.className="panel";app.innerHTML='<p class="err">'+esc(e&&e.message||e)+'</p><p><button class="btn ghost" onclick="location.reload()">Try again</button></p>'};
+
+function load(){ // 24 Nov 2026 (speed): screens with no clock running open instantly from this browser's last copy; buttons wait the second it takes to check with the server
+  const K="o12State:v1", safe=s=>!!s&&!s.gate&&(!s.started||s.finished); let c=null; try{ c=JSON.parse(localStorage.getItem(K)||"null"); }catch(e){}
+  const draw=show; if(safe(c)){ document.body.classList.add("syncing"); try{ draw(c); }catch(e){ c=null; } }
+  run("getOola12").then(st=>{ document.body.classList.remove("syncing"); try{ safe(st)?localStorage.setItem(K,JSON.stringify(st)):localStorage.removeItem(K); }catch(e){} if(!(safe(c)&&JSON.stringify(c)===JSON.stringify(st))) draw(st); }).catch(e=>{ document.body.classList.remove("syncing"); fail(e); }); }
+function show(st){ setTimeout(()=>{ try{ pre(st&&st.next); }catch(e){} },300);
+  S=st; clearInterval(timer); app.className="panel";
+  if(st.gate){ $("#tt").textContent="Y12 OOLA"; app.innerHTML=`<h2>Y12 OOLA</h2><p>${esc(st.gate)}</p><p><a class="btn" target="_top" href="${esc(HOME)}">Listening Games menu</a></p>`; return; }
+  $("#tt").textContent=`${st.title} · ${st.name||""}`;
+  if(!st.started) return intro(st);
+  if(st.finished) return done(st);
+  question(st);
+}
+function intro(st){
+  $("#qclk").textContent=fmt(st.mins*60); $("#pclk").textContent="";
+  app.innerHTML=`<h1>${esc(st.title)}</h1>
+    <p class="note">${st.marks} marks · ${st.mins} minutes · ${st.count} questions · written answers</p>
+    <ul class="rules">
+      <li>Answer every question in writing. Use precise musical vocabulary and refer to bar numbers where you can.</li>
+      <li>Each question has its own time, shown at the top: <b>one minute for each mark</b>. A 4-mark question has 4 minutes.</li>
+      <li>When the time for a question reaches zero, your answers are saved and the next question opens.</li>
+      <li>If you finish a question early, press <b>Save and continue</b>. Saved questions cannot be reopened.</li>
+      <li>Every question has its score extract beside it. Click an extract to enlarge it.</li>
+      <li>Where there is a recording, press <b>Play</b> to hear the exact bars the question is about. You can play it as many times as you like, always from the start.</li>
+      <li>Your work saves as you type, so if the page closes, open it again and carry on.</li>
+    </ul>
+    <div class="foot"><span class="note">The time starts when you press Start.</span><button class="btn" id="go">Start the OOLA</button></div>`;
+  $("#go").onclick=()=>{ $("#go").disabled=true; $("#go").textContent="Starting…"; run("startOola12").then(show).catch(fail); };
+}
+function question(st){
+  const q=st.q; drafts=Object.assign({},st.draft||{}); dirty=false; qT0=Date.now();
+  app.innerHTML=`<div class="head"><div><p class="note">${esc(q.section)}</p><h2>Question ${esc(q.id)} · ${esc(q.song)} · ${esc(q.bars)}</h2></div><span class="chip">${q.marks} mark${q.marks>1?"s":""} · ${fmt(q.secs)}</span></div>
+    <div class="grid"><div>${audioBox(q)}<div id="parts">${q.parts.map(p=>`<div class="part"><div class="pq"><div><b>${esc(p.id)}</b>&nbsp; ${esc(p.q)}</div><span class="mk">(${p.marks})</span></div>
+      <textarea data-p="${esc(p.id)}" spellcheck="false" autocomplete="off" aria-label="Answer ${esc(p.id)}">${esc(drafts[p.id]||"")}</textarea></div>`).join("")}</div></div>
+      <div class="score" id="score">${q.scores.map(k=>`<figure><div class="load" data-k="${esc(k)}">Loading score…</div><figcaption>${esc(CAP[k]||k)}</figcaption></figure>`).join("")}</div></div>
+    <div class="foot"><span class="note">${st.idx===st.count-1?"This is the last question.":`Question ${st.idx+1} of ${st.count}.`}</span><button class="btn" id="save">${st.idx===st.count-1?"Save and finish":"Save and continue"}</button></div>`;
+  q.scores.forEach(k=>img(k).then(u=>{const d=document.querySelector(`.load[data-k="${k}"]`); if(d) d.outerHTML=`<img src="${u}" alt="Score extract: ${esc(CAP[k]||k)}">`; }).catch(()=>{const d=document.querySelector(`.load[data-k="${k}"]`); if(d) d.textContent="Score extract could not load – use your Anthology score.";}));
+  document.querySelectorAll("#parts textarea").forEach(t=>{
+    t.addEventListener("input",()=>{ drafts[t.dataset.p]=t.value; dirty=true; });
+    t.addEventListener("paste",e=>e.preventDefault()); t.addEventListener("drop",e=>e.preventDefault());
+  });
+  wireAudio(q);
+  const f=$("#parts textarea"); if(f) f.focus({preventScroll:true}); window.scrollTo(0,0);
+  let armed=false;
+  $("#save").onclick=()=>{ const blank=[...document.querySelectorAll("#parts textarea")].some(t=>!t.value.trim());
+    if(blank&&!armed){ armed=true; $("#save").textContent="One answer is blank – press again to save"; setTimeout(()=>{armed=false; if($("#save")) $("#save").textContent=st.idx===st.count-1?"Save and finish":"Save and continue";},3000); return; }
+    lock(false); };
+  const end=Date.now()+st.left*1000;
+  const tick=()=>{ const left=(end-Date.now())/1000, frac=Math.max(0,left/q.secs);
+    $("#qclk").textContent=fmt(left); $("#pclk").textContent=fmt(Math.max(0,left)+st.laterSecs)+" left";
+    $("#qclk").className="clk"+(frac<=.2||left<=20?" low":frac<=.5?" warn":""); $("#bar").style.width=(frac*100)+"%"; $("#bar").className=frac<=.2?"low":"";
+    if(left<=0){ clearInterval(timer); lock(true); } };
+  tick(); timer=setInterval(tick,250);
+}
+function lock(byClock){
+  if(busy) return; busy=true; clearInterval(timer); stopAll();
+  document.querySelectorAll("#parts textarea").forEach(t=>{ drafts[t.dataset.p]=t.value; t.disabled=true; });
+  if($("#save")){ $("#save").disabled=true; $("#save").textContent="Saving…"; }
+  if(byClock) toast("Time – answers saved");
+  const a=away, ms=awayMs; away=0; awayMs=0;
+  // 24 Nov 2026 (no wait after answering): the next question was sent in advance, so it opens at once; saving carries on
+  // in the background, one answer after another in order, retrying if the connection drops.
+  const cur=S, dr=Object.assign({},drafts), used=(Date.now()-qT0)/1000, my=++SEQ, nx=cur.next;
+  const send=n=>run("lockOola12",cur.idx,dr,used,a,ms,!!byClock).catch(e=>{ if(n<3) return new Promise(r=>setTimeout(r,2000)).then(()=>send(n+1)); throw e; });
+  INFL++; PEND=PEND.catch(()=>{}).then(()=>send(0)).then(st=>{ INFL--; busy=false;
+      if(my!==SEQ) return;                                     // a later answer is already on its way
+      if(nx&&!st.finished&&st.q&&st.idx===S.idx){ S.next=st.next; try{ pre(S.next); }catch(e){} S.laterSecs=st.laterSecs; } else show(st);
+    }).catch(e=>{ INFL--; busy=false; away+=a; awayMs+=ms; fail(e); });
+  if(nx){ busy=false; show(Object.assign({},cur,{idx:cur.idx+1,left:nx.secs,q:nx,next:null,draft:{},laterSecs:Math.max(0,(cur.laterSecs||0)-nx.secs)})); }
+  else if($("#save")) $("#save").textContent="Finishing…";
+}
+let PEND=Promise.resolve(), SEQ=0, INFL=0;
+function pre(q){ if(!q) return; (q.audio||[]).forEach(x=>audUrl(x.f).catch(()=>{})); (q.scores||[]).forEach(k=>img(k).catch(()=>{})); }   // 24 Nov 2026: the next question's recording and score download in the background
+// ---- Audio: Play (always from the start) and Stop only. No seek bar, no speed change, no download.
+const AUD={}, PLAYS={}; let cur=null;
+const AUDP={}; const audUrl=f=>AUD[f]?Promise.resolve(AUD[f]):AUDP[f]||(AUDP[f]=run("getOola12Audio",f).then(u=>{const b=atob(u.split(",")[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return (AUD[f]=URL.createObjectURL(new Blob([a],{type:"audio/mpeg"})));}).catch(e=>{ delete AUDP[f]; throw e; }));
+function audioBox(q){
+  const a=q.audio||[];
+  if(!a.length) return `<div class="aud"><h3>Recording</h3><p class="note">This question is answered from the score extract only.</p></div>`;
+  return `<div class="aud"><h3>Recording${a.length>1?"s":""}</h3>${a.map((x,i)=>`<div class="trk" data-i="${i}"><span class="lb">${esc(x.label)}</span>
+    <button class="btn" data-play="${i}" disabled>Loading…</button><button class="btn ghost" data-stop="${i}" disabled>Stop</button><span class="n" data-n="${i}"></span>
+    <div class="pg" aria-hidden="true"><i data-pg="${i}"></i></div></div>`).join("")}</div>`;
+}
+function stopAll(){ if(cur){ try{cur.el.pause();}catch(e){} cur.btn.textContent="Play"; cur.bar.style.width="0%"; cur=null; } }
+function wireAudio(q){
+  (q.audio||[]).forEach((x,i)=>{
+    const play=document.querySelector(`[data-play="${i}"]`), stop=document.querySelector(`[data-stop="${i}"]`), bar=document.querySelector(`[data-pg="${i}"]`), n=document.querySelector(`[data-n="${i}"]`);
+    const showN=()=>{ const k=PLAYS[x.f]||0; n.textContent=k?`Played ${k} time${k>1?"s":""}`:""; };
+    audUrl(x.f).then(url=>{
+      const el=new Audio(url); el.preload="auto"; el.controls=false; el.playbackRate=1;
+      el.addEventListener("ratechange",()=>{ if(el.playbackRate!==1) el.playbackRate=1; });
+      el.addEventListener("timeupdate",()=>{ if(cur&&cur.el===el&&el.duration) bar.style.width=(el.currentTime/el.duration*100)+"%"; });
+      el.addEventListener("ended",()=>{ if(cur&&cur.el===el){ bar.style.width="100%"; play.textContent="Play again"; cur=null; } });
+      play.disabled=false; stop.disabled=false; play.textContent="Play"; showN();
+      play.onclick=()=>{ stopAll(); el.currentTime=0; cur={el,btn:play,bar}; play.textContent="Playing…"; PLAYS[x.f]=(PLAYS[x.f]||0)+1; showN();
+        el.play().catch(()=>{ play.textContent="Play"; cur=null; }); };
+      stop.onclick=()=>{ if(cur&&cur.el===el) stopAll(); };
+    }).catch(()=>{ play.textContent="Recording unavailable"; n.textContent="Tell your teacher – use the score for now."; });
+  });
+}
+function done(st){
+  $("#qclk").textContent="00:00"; $("#qclk").className="clk"; $("#pclk").textContent=""; $("#bar").style.width="0%";
+  const R=null;   // marks and grades are never shown to pupils
+  app.innerHTML=R?`<h1>Your OOLA result</h1><p>Well done for completing it, ${esc((st.name||"").split(" ")[0])}. Here is how you did.</p>
+    <div class="stats"><div><b>${R.got}/${R.total}</b>marks</div><div><b>${R.pct}%</b>score</div><div><b>${esc(R.grade)}</b>grade</div></div>
+    <p class="note">Grades use the A level bands (Pearson 9MU0/03, highest June boundary since 2018 – June 2026): E 40%, D 47%, C 54%, B 61%, A 68%, A* 76%.</p>
+    <table class="res"><thead><tr><th>Question</th><th>Your answer</th><th>Mark</th><th>Feedback</th></tr></thead><tbody>${R.parts.map(x=>`<tr><td><b>${esc(x.id)}</b><br><span class="note">${esc(x.text)}</span></td><td>${esc(x.their)}</td><td class="m">${x.got}/${x.marks}</td><td>${esc(x.fb)}</td></tr>`).join("")}</tbody></table>`
+  :`<h1>OOLA complete</h1><p>Well done, ${esc((st.name||"").split(" ")[0])}. Your answers are saved and have gone to Mr Masiyakurima, who will go through your marks with you.</p>
+    <div class="stats"><div><b>${st.answered||0}</b>answers written</div><div><b>${st.marks}</b>marks available</div></div>
+    <p><a class="btn ghost" target="_top" href="${esc(HOME)}">Back to the Listening Games</a>${st.test?' <button class="btn ghost" id="reset">Reset (test account)</button>':''}</p>`;
+  if($("#reset")) $("#reset").onclick=()=>run("resetOola12").then(show).catch(fail);
+}
+// drafts save every 5 seconds while typing, so a closed page loses nothing
+setInterval(()=>{ if(dirty&&S&&S.q&&!busy){ dirty=false; run("saveOola12Draft",S.q.id,drafts).catch(()=>{dirty=true;}); } },5000);
+document.addEventListener("visibilitychange",()=>{ if(!S||!S.q||S.finished) return;
+  if(document.hidden){ away++; awayAt=Date.now(); } else { if(awayAt){ awayMs+=Date.now()-awayAt; awayAt=0; } if(!INFL) run("getOola12").then(st=>{ if(!INFL&&(st.finished||!st.q||st.idx!==S.idx)) show(st); }).catch(()=>{}); } });
+const ping=()=>{ if(document.visibilityState==="visible") try{ google.script.run.withFailureHandler(()=>{}).ping("oola12", S&&S.q?"Y12 OOLA · Question "+S.q.id:"Y12 OOLA",""); }catch(e){} };
+setInterval(ping,60000);
+$("#zoom").onclick=()=>$("#zoom").style.display="none";
+document.addEventListener("click",e=>{ const i=e.target.closest(".score img"); if(i){ $("#zoom").querySelector("img").src=i.src; $("#zoom").style.display="block"; } });
+load();
+}
+</script>
+</body>
+</html>
