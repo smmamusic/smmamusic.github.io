@@ -1,4 +1,4 @@
-const CACHE = 'smma-shell-v12';
+const CACHE = 'smma-shell-v13';
 const SHELL = ['./', 'index.html', 'config.js', 'api.js', 'menu.js', 'lat.html', 'page.html', 'app.html', 'manifest.webmanifest', 'icon.svg',
   'icon-192.png', 'icon-512.png', 'favicon.png'];
 
