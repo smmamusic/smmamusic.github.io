@@ -9,15 +9,20 @@
    SMMA_API.pending()                -> number of saves not yet confirmed */
 (function () {
   var BASE = window.SMMA_CONFIG.execUrl, OUTBOX = 'smma-outbox-v1', CACHE = 'smma-cache-v1:';
-  var frame = null, ready = false, waiters = [], calls = {}, seq = 0, flushing = false;
+  var frame = null, target = null, targetOrigin = '*', ready = false, waiters = [], calls = {}, seq = 0, flushing = false;
   var ORIGIN_RX = /(^https:\/\/script\.google\.com$)|(\.googleusercontent\.com$)/;
 
   function ls(k, v) {
     try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); }
     catch (x) { return null; }
   }
+  // Apps Script puts the real page in a nested sandbox frame: accept a window anywhere inside our iframe
+  function inside(win, host) {
+    try { for (var w = win, i = 0; w && i < 5; i++) { if (w === host) return true; if (w === w.parent) break; w = w.parent; } } catch (x) {}
+    return false;
+  }
   function mount() {
-    ready = false;
+    ready = false; target = null;
     if (frame) frame.remove();
     frame = document.createElement('iframe');
     frame.id = 'rpc'; frame.title = 'data bridge'; frame.setAttribute('aria-hidden', 'true');
@@ -28,9 +33,12 @@
   function whenReady() { return ready ? Promise.resolve() : new Promise(function (r) { waiters.push(r); }); }
 
   window.addEventListener('message', function (e) {
-    if (!ORIGIN_RX.test(e.origin) || !frame || e.source !== frame.contentWindow) return;
+    if (!ORIGIN_RX.test(e.origin) || !frame || !inside(e.source, frame.contentWindow)) return;
     var d = e.data || {};
-    if (d.type === 'smma-rpc-ready') { ready = true; frame.__origin = e.origin; var w = waiters; waiters = []; w.forEach(function (f) { f(); }); flush(); }
+    if (d.type === 'smma-rpc-ready') {
+      ready = true; target = e.source; targetOrigin = e.origin;
+      var w = waiters; waiters = []; w.forEach(function (f) { f(); }); flush();
+    }
     if (d.type === 'smma-rpc-result' && calls[d.id]) {
       var c = calls[d.id]; delete calls[d.id]; clearTimeout(c.t);
       d.ok ? c.res(d.value) : c.rej(new Error(d.error || 'Server error'));
@@ -43,7 +51,7 @@
       return new Promise(function (res, rej) {
         var id = 'c' + (++seq) + '_' + Date.now();
         calls[id] = { res: res, rej: rej, t: setTimeout(function () { delete calls[id]; rej(new Error('No reply from the server')); }, 30000) };
-        frame.contentWindow.postMessage({ type: 'smma-rpc', id: id, fn: fn, args: args }, frame.__origin || '*');
+        target.postMessage({ type: 'smma-rpc', id: id, fn: fn, args: args }, targetOrigin);
       });
     });
   }
@@ -86,6 +94,7 @@
   window.SMMA_API = {
     call: call, save: save, cached: cached,
     pending: function () { return (ls(OUTBOX) || []).length; },
+    ready: function () { return ready; },
     reconnect: mount
   };
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
