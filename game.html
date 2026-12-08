@@ -538,14 +538,14 @@ html.dark .devbar{background:rgba(212,175,55,.08)}
     <div class="toolbar"><h2>Sections</h2><div class="acts"><button class="btn" id="missBtn" type="button">Go over missed questions</button><button class="btn ghost" id="wrongBtn" type="button">Practise to master</button><button class="btn ghost" id="lbBtn" type="button">Leaderboard</button><button class="btn ghost" id="reportBtn" type="button">My revision report</button></div></div>
     <div class="rounds" id="rounds"></div>
     <div id="lessonSlot"></div>
-    <p class="note" style="margin:10px 0 0">Every question has its own clip, which starts at the bars it asks about. Play the whole clip to unlock the answers, then replay it as often as you need; your teacher can see how many times you listened. Your answers are saved to your school account.</p>
+    <p class="note" style="margin:10px 0 0">Every question has its own clip, which starts at the bars it asks about. You can answer straight away and play the clip as often as you need; your teacher can see how many times you listened. Your answers are saved to your school account.</p>
   </section>
   <section class="panel card" id="card" aria-live="polite"><p class="spin">Loading…</p></section>
 </div>
 <script>document.querySelectorAll("[data-smma-base]").forEach(a=>a.href=SMMA_T.base+a.dataset.smmaBase);</script>
 <script>
 /* SMMA app port: the page's own code (Index.html in Apps Script, unchanged) is kept in game/main-1.txt … main-5.txt and run here. */
-(function(){ var V="197afe08d5", N=5, LEN=148437, tries=0;
+(function(){ var V="20261208h1", N=5, LEN=149705, tries=0;
   function get(mode){ var p=[]; for(var k=1;k<=N;k++) p.push(fetch('game/main-'+k+'.txt?v='+V,{cache:mode}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); }));
     return Promise.all(p).then(function(t){ var s=t.join(''); if(s.length!==LEN) throw new Error('Part of the page is out of date'); return s; }); }
   function run(src){ var x=document.createElement('script'); x.textContent=src; document.body.appendChild(x); }
