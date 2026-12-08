@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0f4;--surface:#fff;--ink:#1b2130;--muted:#5d6577;--line:#d6dae3;--accent:#a3172e;--accent-soft:#f6e3e6;--good:#1f7a4a;--good-soft:#e2f2e9;--bad:#b4232c;--bad-soft:#fbe5e6;--fb:#1d4f91;--fb-soft:#e7f1fb;
+--display:"Montserrat","Arial Black",system-ui,sans-serif;--body:"Montserrat","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5}
+.top{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 18px}
+.top .t{flex:1;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top a{color:#fff;font-size:14px;font-weight:700}
+.st{font-size:14px;opacity:.85;white-space:nowrap}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 70px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:16px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 6px}
+h2{font-family:var(--display);font-weight:800;font-size:clamp(20px,2.6vw,26px);line-height:1.15;margin:0 0 8px}
+h3{font-size:17px;margin:18px 0 6px}
+.note{font-size:15px;color:var(--muted);margin:4px 0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;color:var(--ink)}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tab .d{display:inline-block;min-width:18px;margin-left:6px;font-size:12px;padding:1px 6px;border-radius:999px;background:var(--good-soft);color:var(--good)}
+.tab.on .d{background:#fff}
+.btn{border:0;border-radius:10px;padding:12px 20px;cursor:pointer;background:var(--accent);color:#fff;font:inherit;font-weight:700;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,.tab:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.item{border-top:1px solid var(--line);padding:14px 0}.item:first-of-type{border-top:0}
+.q{font-weight:700}.no{color:var(--accent);margin-right:6px}
+input[type=text],textarea{width:100%;margin-top:8px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+input[type=text]:focus,textarea:focus{outline:3px solid var(--accent);outline-offset:1px;border-color:transparent}
+.grid{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+.grid th{text-align:left;font-size:13px;color:var(--muted);padding:6px;border-bottom:1px solid var(--line);vertical-align:bottom}
+.grid td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+.grid td.lb{font-weight:700;width:170px}.grid td.hint{color:var(--muted);width:220px}
+.grid textarea{min-height:64px;margin:0;font-size:15px}
+@media (max-width:760px){.grid,.grid tbody,.grid tr,.grid td{display:block;width:100%!important}.grid thead{display:none}.grid td:not(.lb):not(.hint)::before{content:attr(data-c);display:block;font-size:13px;color:var(--muted)}}
+.fb{margin-top:8px;border-left:4px solid var(--fb);background:var(--fb-soft);border-radius:8px;padding:8px 12px;font-size:15px}
+.fb b{color:var(--fb)}
+.when{font-size:13px;color:var(--muted);margin-top:4px}
+.checks label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:16px;cursor:pointer}
+.checks input{width:20px;height:20px;margin-top:3px;accent-color:var(--accent)}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+table.mk{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}.mk th,.mk td{text-align:left;vertical-align:top;padding:8px;border-bottom:1px solid var(--line)}.mk th{font-size:13px;color:var(--muted)}
+.guide ul{margin:6px 0 10px;padding-left:22px}.guide li{margin:4px 0}
+.opt{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;cursor:pointer;font-size:16px}
+.opt input{margin-right:10px;accent-color:var(--accent)}
+.opt.ok{border-color:var(--good);background:var(--good-soft)}.opt.no{border-color:var(--bad);background:var(--bad-soft)}
+.why{font-size:15px;color:var(--muted);margin:6px 0 0}
+.chip{display:inline-block;font-size:14px;font-weight:700;border-radius:999px;padding:4px 12px;background:var(--accent-soft);color:var(--accent)}
+.load{min-height:220px;display:grid;place-items:center;color:var(--muted)}
+.err{color:var(--bad);font-weight:700}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;display:none;z-index:8}
+</style>
+<?!= include_('Theme') ?>
+<style>body.focus .top{display:none!important}</style>
+</head>
+<body>
+<div class="top"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.remove()"><div class="t" id="tt">Composition Planner</div><div class="st" id="st"></div><a id="home" href="#">Games menu</a></div>
+<div class="fbar" id="fbar" hidden><div class="fin">
+  <a class="fback" id="fBack" href="#">← Games</a>
+  <div class="fwhere"><b>GCSE Composition Planner</b><span id="fSub">Your answers save automatically</span></div>
+  <div class="fscore" aria-live="polite"><div class="fnum"><b id="fNum">0/0</b><span>answered</span></div><div class="fgrade" id="fGrade"><span>Best quiz</span><b id="fG">–</b></div></div>
+</div><div class="fprog"><i id="fProg" style="width:0"></i></div></div>
+<div class="wrap"><div id="app" class="panel load">Loading…</div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const HOME=<?!= JSON.stringify(home) ?>;
+const run=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
+const $=s=>document.querySelector(s), app=$("#app");
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const para=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>");
+$("#home").href=HOME; $("#fBack").href=HOME;
+let D=null, tab="guide", kind="free", dirty={}, saving=false, quizDone=null;
+const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",2200);};
+
+// ---- answers: one string per question id. Grid rows are stored as "Column: text" lines; checklists as ticked items.
+const gridId=(it,r,i)=>r.no||(it.id+"."+(i+1));
+// 20 Nov 2026: a grid box with more than one line used to lose every line after the first when the page reloaded.
+const parseGrid=(s,cols)=>{const o={};let last=-1;String(s||"").split("\n").forEach(l=>{const k=cols.findIndex(c=>l.startsWith(c+": "));if(k>=0){o[k]=l.slice(cols[k].length+2);last=k;}else if(last>=0)o[last]+="\n"+l;});return o;};
+function collect(stage){
+  const out={};
+  stage.items.forEach(it=>{
+    if(it.type==="grid") it.rows.forEach((r,i)=>{const id=gridId(it,r,i);
+      const parts=it.cols.map((c,k)=>{const el=document.getElementById("g_"+id+"_"+k);return el&&el.value.trim()?c+": "+el.value.trim():"";}).filter(Boolean);
+      out[id]=parts.join("\n");});
+    else if(it.type==="choice"){const k=it.options.findIndex((o,k)=>{const el=document.getElementById("o_"+it.id+"_"+k);return el&&el.checked;});out[it.id]=k>=0?it.options[k]:"";}
+    else if(it.type==="check"){const t=it.options.filter((o,k)=>{const el=document.getElementById("c_"+it.id+"_"+k);return el&&el.checked;});out[it.id]=t.map(x=>"✓ "+x).join("\n");}
+    else if(it.type!=="info"){const el=document.getElementById("a_"+it.id);if(el)out[it.id]=el.value.trim();}
+  });
+  return out;
+}
+const fbBox=id=>{const s=D.saved[id];return (s&&s.fb)?`<div class="fb"><b>Feedback:</b> ${para(s.fb)}</div>`:"";};
+const val=id=>D.saved[id]?D.saved[id].a:"";
+function itemHtml(it){
+  if(it.showFor&&it.showFor!==kind) return "";
+  if(it.type==="info") return `<div class="item"><p class="note">${para(it.text)}</p></div>`;
+  if(it.type==="grid"){
+    const hint=it.rows.some(r=>r.hint);
+    return `<div class="item"><div class="q"><span class="no">${esc(it.id)}</span>${esc(it.prompt)}</div>${it.help?`<p class="note">${para(it.help)}</p>`:""}
+      <table class="grid"><thead><tr><th>${esc(it.rowHead||"")}</th>${hint?`<th>${esc(it.hintHead||"")}</th>`:""}${it.cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>
+      ${it.rows.map((r,i)=>{const id=gridId(it,r,i),g=parseGrid(val(id),it.cols);
+        return `<tr><td class="lb">${esc(r.label)}</td>${hint?`<td class="hint">${esc(r.hint||"")}</td>`:""}${it.cols.map((c,k)=>`<td data-c="${esc(c)}"><textarea id="g_${esc(id)}_${k}" data-s aria-label="${esc(r.label+" – "+c)}">${esc(g[k]||"")}</textarea></td>`).join("")}</tr>${fbBox(id)?`<tr><td colspan="${it.cols.length+(hint?2:1)}">${fbBox(id)}</td></tr>`:""}`;}).join("")}
+      </tbody></table></div>`;
+  }
+  if(it.type==="check"){
+    const have=val(it.id);
+    return `<div class="item"><div class="q"><span class="no">${esc(it.id)}</span>${esc(it.q)}</div><div class="checks">${it.options.map((o,k)=>`<label><input type="checkbox" id="c_${esc(it.id)}_${k}" data-s ${have.indexOf("✓ "+o)>=0?"checked":""}>${esc(o)}</label>`).join("")}</div>${fbBox(it.id)}</div>`;
+  }
+  if(it.type==="choice"){
+    const have=val(it.id);
+    return `<div class="item"><div class="q"><span class="no">${esc(it.id)}</span>${esc(it.q)}</div><div class="checks">${it.options.map((o,k)=>`<label><input type="radio" name="r_${esc(it.id)}" id="o_${esc(it.id)}_${k}" data-s ${have===o?"checked":""}>${esc(o)}</label>`).join("")}</div>${fbBox(it.id)}</div>`;
+  }
+  const s=D.saved[it.id];
+  return `<div class="item"><label class="q" for="a_${esc(it.id)}"><span class="no">${esc(it.id)}</span>${esc(it.q)}</label>${it.help?`<p class="note">${para(it.help)}</p>`:""}
+    ${it.type==="short"?`<input type="text" id="a_${esc(it.id)}" data-s value="${esc(val(it.id))}">`:`<textarea id="a_${esc(it.id)}" data-s rows="${it.rows||4}">${esc(val(it.id))}</textarea>`}
+    ${s&&s.at?`<div class="when">Saved ${esc(s.at)}</div>`:""}${fbBox(it.id)}</div>`;
+}
+function answered(stage){let n=0,t=0;stage.items.forEach(it=>{if(it.type==="info"||(it.showFor&&it.showFor!==kind))return;const ids=it.type==="grid"?it.rows.map((r,i)=>gridId(it,r,i)):[it.id];ids.forEach(id=>{t++;if(val(id))n++;});});return {n,t};}
+function tabsHtml(){
+  return `<div class="tabs" role="tablist"><button class="tab ${tab==="guide"?"on":""}" data-t="guide">What the examiner looks for</button>${D.stages.map(s=>{const a=answered(s);return `<button class="tab ${tab===s.id?"on":""}" data-t="${esc(s.id)}">${esc(s.short||s.title)}${a.n?`<span class="d">${a.n}/${a.t}</span>`:""}</button>`;}).join("")}<button class="tab ${tab==="quiz"?"on":""}" data-t="quiz">Quiz</button></div>`;
+}
+function guideHtml(){
+  const g=D.guide;
+  return `<h2>${esc(g.title)}</h2><p class="note">${para(g.lead)}</p>
+    <table class="mk"><thead><tr>${g.grid.head.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${g.grid.rows.map(r=>`<tr>${r.map((c,i)=>`<td>${i===0?"<b>"+esc(c)+"</b>":para(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>
+    <div class="guide">${g.lists.map(l=>`<h3>${esc(l.title)}</h3><ul>${l.items.map(x=>`<li>${para(x)}</li>`).join("")}</ul>`).join("")}</div>
+    <div class="foot"><span class="note">Check what you have learnt in the quiz.</span><button class="btn" data-t="quiz">Take the quiz</button></div>`;
+}
+function stageHtml(s){
+  const noBrief=s.id!=="sb"&&(!val("B.0")||!val("B.6")), noModel=s.id!=="sb"&&s.id!=="s1"&&(!val("1.1")||!val("1.2"));
+  return `${noBrief?`<div class="fb" style="border-left-color:var(--bad);background:var(--bad-soft);margin-bottom:12px"><b style="color:var(--bad)">Write your brief first.</b> Choose your Area of Study and write your brief in one sentence on the Your brief page (B.0 and B.6).</div>`:""}${noModel?`<div class="fb" style="border-left-color:var(--bad);background:var(--bad-soft);margin-bottom:12px"><b style="color:var(--bad)">State your model piece first.</b> Fill in its title and composer or artist in Stage 1 (1.1 and 1.2).</div>`:""}<h2>${esc(s.title)}</h2>${s.intro?`<p class="note">${para(s.intro)}</p>`:""}${s.items.map(itemHtml).join("")}
+    <div class="foot"><span class="note" id="sv">${waiting()?"Saving…":"Your answers save automatically while you type."}</span><button class="btn" id="save">Save</button></div>`;
+}
+function quizHtml(){
+  if(quizDone){const r=quizDone;
+    return `<h2>Quiz: what the examiner looks for</h2><p><span class="chip">${r.got} out of ${r.total} · ${r.pct}%</span> <span class="note">Attempt ${r.attempt}${r.best!=null?` · your best so far: ${r.best}%`:""}</span></p>
+      ${D.quiz.map((q,i)=>{const m=r.marks[i];return `<div class="item"><div class="q"><span class="no">${i+1}</span>${esc(q.q)}</div>${q.options.map((o,k)=>`<div class="opt ${k===m.answer?"ok":(k===m.pick?"no":"")}">${esc(o)}</div>`).join("")}<p class="why">${para(m.why)}</p></div>`;}).join("")}
+      <div class="foot"><span></span><button class="btn" id="again">Try again</button></div>`;}
+  return `<h2>Quiz: what the examiner looks for</h2><p class="note">${D.quiz.length} questions. Choose one answer for each, then press Check my answers.${D.quizBest!=null?` Your best so far: ${D.quizBest}%.`:""}</p>
+    ${D.quiz.map((q,i)=>`<fieldset class="item" style="border:0;margin:0;padding:14px 0"><legend class="q"><span class="no">${i+1}</span>${esc(q.q)}</legend>${q.options.map((o,k)=>`<label class="opt"><input type="radio" name="q_${esc(q.id)}" value="${k}">${esc(o)}</label>`).join("")}</fieldset>`).join("")}
+    <div class="foot"><span class="note" id="qn"></span><button class="btn" id="mark">Check my answers</button></div>`;
+}
+function briefHtml(){
+  const bAos=val("B.0"), bTxt=val("B.6");
+  return `${(bAos||bTxt)?`<div style="background:var(--ink);color:#fff;border-radius:12px;padding:14px 18px;margin:-4px 0 16px"><div style="font-size:13px;opacity:.8;font-weight:700;letter-spacing:.04em;text-transform:uppercase">My brief${bAos?" · "+esc(bAos):""}</div><div style="font-family:var(--display);font-weight:800;font-size:20px;line-height:1.3;margin-top:4px">${bTxt?esc(bTxt):"Write your brief in one sentence (B.6)."}</div>${val("1.1")?`<div style="font-size:14px;opacity:.85;margin-top:6px">Model piece: ${esc(val("1.1"))}${val("1.2")?" – "+esc(val("1.2")):""}</div>`:""}</div>`:""}`;
+}
+function render(){
+  const s=D.stages.find(x=>x.id===tab);
+  app.className="panel";
+  app.innerHTML=`<div id="brief">${briefHtml()}</div><h1>${esc(D.title)}</h1><p class="note">${esc(D.name)}${D.cls?" · "+esc(D.cls):""}${D.test?" · test account":""}</p>
+    ${D.brief?`<p><label class="note">Composition: <select id="kind"><option value="free" ${kind==="free"?"selected":""}>Free composition</option><option value="brief" ${kind==="brief"?"selected":""}>Composition to a brief</option></select></label></p>`:""}
+    ${D.brief&&kind==="brief"?`<div class="fb" style="margin-bottom:14px"><b>Set briefs ${esc(D.brief.year)}</b><p class="note">${para(D.brief.lead)}</p>${D.brief.options.map(o=>`<p style="margin:6px 0"><b>Brief ${esc(o.no)}: ${esc(o.name)}.</b> ${esc(o.text)}</p>`).join("")}</div>`:""}
+    ${tab==="guide"?`<p class="note">${para(D.intro)}</p>`:""}${tabsHtml()}<div>${tab==="guide"?guideHtml():tab==="quiz"?quizHtml():stageHtml(s)}</div>
+    ${D.test?`<p class="note" style="margin-top:24px"><button class="btn ghost" id="reset">Reset this test account</button></p>`:""}`;
+  document.body.classList.add("focus"); $("#fbar").hidden=false; fbar();
+  window.scrollTo(0,0);
+}
+/* Saving (rewritten 20 Nov 2026). Answers used to be lost when a pupil typed while an earlier save was still on its way,
+   or changed page before it finished. Now every change is copied into a queue the moment it happens (and into this
+   browser's storage as a backup), and the queue is sent to the school account one stage at a time until it is empty. */
+let pend={}, flushing=null, lastErr="";
+const LSK=()=>"cp-pend:"+(D&&D.name||"")+":"+kind;
+const keep=()=>{try{const has=Object.keys(pend).some(k=>Object.keys(pend[k]).length);has?localStorage.setItem(LSK(),JSON.stringify(pend)):localStorage.removeItem(LSK());}catch(e){}};
+const waiting=()=>Object.keys(pend).some(k=>Object.keys(pend[k]).length);
+function status(t,bad){const el=$("#sv");if(el){el.innerHTML=bad?`<span class="err">${esc(t)}</span>`:esc(t);}const st=$("#st");if(st)st.textContent=bad?"Not saved yet":t;const fs=$("#fSub");if(fs)fs.textContent=bad?"Not saved yet – trying again":t;}
+function capture(){
+  const s=D&&D.stages.find(x=>x.id===tab); if(!s||!dirty[s.id]) return;
+  const ans=collect(s); dirty[s.id]=false;
+  Object.keys(ans).forEach(id=>{ if(val(id)===ans[id]&&!(pend[s.id]&&id in pend[s.id])) return;
+    (pend[s.id]=pend[s.id]||{})[id]=ans[id]; D.saved[id]=Object.assign({},D.saved[id]||{},{a:ans[id]}); });
+  keep();
+}
+function flush(){
+  if(flushing) return flushing;
+  flushing=(async()=>{
+    while(waiting()){
+      const sid=Object.keys(pend).find(k=>Object.keys(pend[k]).length), snap=Object.assign({},pend[sid]);
+      status("Saving…");
+      try{ const r=await run("saveCompose",kind,sid,snap); lastErr="";
+        Object.keys(snap).forEach(id=>{ if(pend[sid]&&pend[sid][id]===snap[id]) delete pend[sid][id]; if(D.saved[id]) D.saved[id].at=r.at; });
+        keep(); status("All changes saved · "+r.at); const bx=$("#brief"); if(bx) bx.innerHTML=briefHtml(); refreshTabs();
+      }catch(e){ lastErr=String(e&&e.message||e); status("Not saved yet – trying again in a moment. Your work is kept on this device.",true); setTimeout(()=>{ if(waiting()) flush(); },4000); break; }
+    }
+  })().finally(()=>{flushing=null;});
+  return flushing;
+}
+function save(quiet){ capture(); if(!waiting()){ if(!quiet){toast("All changes saved");status("All changes saved");} return Promise.resolve(); } return flush().then(()=>{ if(!quiet) toast(waiting()?"Not saved yet – check your connection":"Saved"); }); }
+function refreshTabs(){ const t=document.querySelector(".tabs"); if(t) t.outerHTML=tabsHtml(); fbar(); }
+// live bar (24 Nov 2026): questions answered across the whole booklet, best quiz score, save state – pinned at the top
+function fbar(){ if(!D||!D.stages) return; let n=0,t=0; D.stages.forEach(s=>{const a=answered(s); n+=a.n; t+=a.t;});
+  const nb=$("#fNum"), was=nb.textContent; nb.textContent=n+"/"+t; $("#fProg").style.width=(t?Math.round(100*n/t):0)+"%";
+  const b=D.quizBest; $("#fG").textContent=b==null?"–":b+"%"; $("#fGrade").className="fgrade"+(b==null?"":b>=70?" rG":b>=50?" rA":" rR");
+  if(was!==nb.textContent){ const g=$("#fGrade"); g.classList.remove("fbump"); void g.offsetWidth; g.classList.add("fbump"); } }
+let typeT=0;
+app.addEventListener("input",e=>{ if(e.target.hasAttribute("data-s")){ dirty[tab]=true; status("Saving shortly…"); clearTimeout(typeT); typeT=setTimeout(()=>save(true),1500); }});
+app.addEventListener("change",async e=>{ if(e.target.id==="kind"){ capture(); await flush(); if(waiting()){ e.target.value=kind; toast("Your last changes have not saved yet. Try again in a moment."); return; } kind=e.target.value; load(); return; } if(e.target.hasAttribute("data-s")){ dirty[tab]=true; save(true); }});
+app.addEventListener("focusout",e=>{ if(e.target.hasAttribute&&e.target.hasAttribute("data-s")&&dirty[tab]) save(true); });
+app.addEventListener("click",async e=>{
+  const t=e.target.closest("[data-t]"); if(t){ capture(); flush(); tab=t.getAttribute("data-t"); render(); return; }
+  if(e.target.id==="save") return save(false);
+  if(e.target.id==="again"){ quizDone=null; render(); return; }
+  if(e.target.id==="reset"){ pend={}; keep(); D=await run("resetCompose"); quizDone=null; render(); return; }
+  if(e.target.id==="mark"){
+    const picks={}; let miss=0; D.quiz.forEach(q=>{const c=document.querySelector(`input[name="q_${q.id}"]:checked`); picks[q.id]=c?Number(c.value):null; if(!c) miss++;});
+    if(miss){ $("#qn").textContent=miss+" question"+(miss===1?"":"s")+" still to answer."; return; }
+    e.target.disabled=true; e.target.textContent="Checking…";
+    try{ quizDone=await run("submitComposeQuiz",picks); D.quizBest=quizDone.best; render(); }
+    catch(err){ e.target.disabled=false; e.target.textContent="Check my answers"; $("#qn").innerHTML=`<span class="err">${esc(err.message||err)}</span>`; }
+  }
+});
+setInterval(()=>{ capture(); if(waiting()) flush(); },15000);
+window.addEventListener("beforeunload",e=>{ capture(); if(waiting()){ flush(); e.preventDefault(); e.returnValue=""; }});
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"){ capture(); if(waiting()) flush(); }});
+const ping=()=>{ if(document.visibilityState==="visible") try{ google.script.run.withFailureHandler(()=>{}).ping("compose","Composition Planner"+(tab!=="guide"&&tab!=="quiz"?" · "+tab:""),""); }catch(e){} };
+async function load(){
+  app.className="panel load"; app.textContent="Loading…";
+  try{ D=await run("getCompose",kind);
+    if(D.gate){ app.className="panel"; app.innerHTML=`<h2>Composition Planner</h2><p>${esc(D.gate)}</p><p><a class="btn" href="${esc(HOME)}">Games menu</a></p>`; return; }
+    try{ const old=JSON.parse(localStorage.getItem(LSK())||"{}"); Object.keys(old).forEach(sid=>Object.keys(old[sid]||{}).forEach(id=>{ (pend[sid]=pend[sid]||{})[id]=old[sid][id]; D.saved[id]=Object.assign({},D.saved[id]||{},{a:old[sid][id]}); })); }catch(e){}
+    $("#tt").textContent=D.title; if(!val("B.6")) tab="sb"; render(); if(waiting()) flush(); if(!window._pinging){ window._pinging=1; ping(); setInterval(ping,60000); }
+  }catch(e){ app.className="panel"; app.innerHTML=`<p class="err">The planner could not load: ${esc(e.message||e)}</p><p><button class="btn" onclick="location.reload()">Try again</button></p>`; }
+}
+load();
+}
+</script>
+</body>
+</html>
