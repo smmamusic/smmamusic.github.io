@@ -1,0 +1,278 @@
+  // a slider pupils can drag to move backwards or forwards through the clip (12 Nov 2026)
+  function addScrub(after,a){ if(!after) return null; const r=document.createElement("input"); r.type="range"; r.min=0; r.max=1000; r.value=0; r.className="scrub"; r.setAttribute("aria-label","Move backwards or forwards through the clip");
+    after.insertAdjacentElement("afterend",r); let drag=false;
+    r.addEventListener("input",()=>{ drag=true; if(a.duration) a.currentTime=a.duration*r.value/1000; });
+    r.addEventListener("change",()=>{ drag=false; });
+    a.addEventListener("timeupdate",()=>{ if(!drag&&document.body.contains(r)&&a.duration) r.value=Math.round(1000*a.currentTime/a.duration); });
+    return r; }
+  function noSeek(a){
+    if(a._noSeek) return a; a._noSeek=true; let last=0;
+    a.addEventListener("timeupdate",()=>{ if(!a.seeking) last=a.currentTime; });
+    // 12 Nov 2026 (Ngoni): scrubbing allowed again for every class – the seeking block is switched off
+    a.addEventListener("ratechange",()=>{ if(a.playbackRate!==1) a.playbackRate=1; });
+    a.reset=()=>{ last=0; }; a.restart=()=>{ last=0; a.currentTime=0; };
+    return a;
+  }
+  noSeek(audio);
+  try{ ["seekto","seekforward","seekbackward","previoustrack","nexttrack"].forEach(x=>navigator.mediaSession.setActionHandler(x,()=>{})); }catch(e){}
+  // answers stay locked until the whole clip has been heard
+  let heardQ=null, heard=false;
+  // 11 Nov 2026 (Ngoni): Year 13 pupils only need to press play – the answers unlock as soon as the clip starts
+  // 12 Nov 2026 (Ngoni): Year 12 too – all audio unlocked for Y12 and Y13 (press play, no need to hear the whole clip)
+  const y13=()=>/^1\s*[23]/.test(String(me.cls||"").trim().toUpperCase().replace(/^Y(EAR)?\s*/,""));
+  // 12 Nov 2026 (Ngoni): Year 12 – all audio unlocked on every question: answers open straight away, no need to play first, and the clip can be moved freely
+  const y12=()=>/^1\s*2/.test(String(me.cls||"").trim().toUpperCase().replace(/^Y(EAR)?\s*/,""));
+  const lockNote={toString:()=>'<p class="note lock" id="lockNote">'+(y13()?'Press play':'Play the whole clip')+' to unlock the answers.</p>'};
+  function unlockOpts(){
+    if(!heard) return;
+    document.querySelectorAll(".opt.locked,#ta.locked,#ts.locked,#oa.locked,#ob.locked,#tyA.locked,.tyBox.locked").forEach(b=>{b.disabled=false;b.classList.remove("locked")});
+    const n=$("#lockNote"); if(n) n.remove();
+    qtStart();
+  }
+  // 17 Nov 2026 (Ngoni): misconception round – 90 seconds per question, starting when the clip ends (click the timer to pause)
+  let QT=null, QTs=0;
+  function qtShow(e){ if(QTs<=0){ e.textContent="⏰ Time's up – boards up!"; e.classList.add("up"); } else e.textContent="⏱ "+Math.floor(QTs/60)+":"+String(QTs%60).padStart(2,"0")+(e.dataset.paused?" (paused)":""); }
+  function qtStart(){ const e=$("#qTimer"); if(!e||e.dataset.on) return; e.dataset.on="1"; QTs=90; qtShow(e); clearInterval(QT);
+    QT=setInterval(()=>{ if(!document.body.contains(e)){ clearInterval(QT); return; } if(e.dataset.paused) return; QTs--; qtShow(e); if(QTs<=0) clearInterval(QT); },1000);
+    e.addEventListener("click",()=>{ if(QTs<=0) return; if(e.dataset.paused){ delete e.dataset.paused; e.classList.remove("paused"); } else { e.dataset.paused="1"; e.classList.add("paused"); } qtShow(e); }); }
+  function wirePlayer(q){
+    const old=$("#playBtn"), btn=old.cloneNode(true); old.replaceWith(btn);
+    const prog_=$("#prog"), t=$("#ptime");
+    { const sb=$("#seek"); if(sb){ sb.style.display="none"; addScrub(sb,audio); } }   // draggable slider instead of the fixed progress bar
+    // a new question needs a fresh full listen; "Answer this question again" keeps the one already heard
+    if(heardQ!==q.id){ heardQ=q.id; heard=y12(); listens=0; }
+    audio.pause(); btn.disabled=true; t.textContent="Loading…";
+    getAudio(q.id).then(src=>{
+      if(!document.body.contains(btn)) return;
+      if(loadedId!==q.id){audio.reset(); audio.src=src; loadedId=q.id}
+      btn.disabled=false; sync();
+    }).catch(()=>{t.textContent="Audio failed – press ▶ to retry"; delete audioCache[q.id]; btn.disabled=false});
+    function sync(){const d=audio.duration||q.secs; prog_.style.width=(d?100*audio.currentTime/d:0)+"%"; t.textContent=fmt(audio.currentTime)+" / "+fmt(d)+(listens?" · ▶"+listens:""); btn.textContent=audio.paused?"▶":"❚❚"; btn.setAttribute("aria-label",audio.paused?"Play clip":"Pause clip")}
+    audio.ontimeupdate=sync; audio.onloadedmetadata=sync; audio.onpause=sync;
+    // seeking is blocked, so reaching the end means the whole clip was played
+    audio.onended=()=>{ sync(); if(loadedId===q.id&&heardQ===q.id){ heard=true; unlockOpts(); } };
+    audio.onplay=()=>{ if(audio.currentTime<0.5) listens++; sync(); if(y13()&&loadedId===q.id&&heardQ===q.id){ heard=true; unlockOpts(); } };
+    btn.addEventListener("click",()=>{
+      if(loadedId!==q.id){ wirePlayer(q); return; }
+      if(audio.paused){ if(audio.ended) audio.restart(); audio.play().catch(()=>{}) } else audio.pause();
+    });
+  }
+
+  // ---------- score ----------
+  function scoreBlock(q){
+    if(!q.score||!q.score.length) return "";
+    const hide=LS.get("pg-score-hidden")==="1";
+    return `<div class="score${hide?" hidden":""}" id="score"><div class="shead"><span>Score: find ${esc(q.bars.toLowerCase())}</span><button type="button" id="scoreBtn">${hide?"Show score":"Hide score"}</button></div>
+      <div class="sbody">${q.score.map(f=>`<img data-f="${f}" alt="Score, line starting at bar ${parseInt(f.slice(3),10)}">`).join("")}</div></div>`;
+  }
+  function wireScore(){
+    document.querySelectorAll("#score img").forEach(img=>{const f=img.dataset.f; if(!scoreCache[f]) scoreCache[f]=run("getScore",f); scoreCache[f].then(src=>img.src=src).catch(()=>{delete scoreCache[f]})});
+    const b=$("#scoreBtn"); if(!b) return;
+    b.addEventListener("click",()=>{const s=$("#score"),h=!s.classList.contains("hidden"); s.classList.toggle("hidden",h); b.textContent=h?"Show score":"Hide score"; LS.set("pg-score-hidden",h?"1":"0")});
+  }
+
+  // ---------- question ----------
+  function renderQ(){ try{reviewAudio.pause()}catch(e){}
+    if(!FB.on||FB.mode!=="game") focusOn("game",D.title||"",""); 
+    const L=cur.list; if(cur.pos>=L.length){ fbar(); return summary(); } setTimeout(fbar,0);
+    const q=L[cur.pos], p=prog[q.id], rt=(D.rounds.find(r=>r.id===q.round)||{}).title||"";
+    if(q.noAudio||y12()){ if(heardQ!==q.id){ heardQ=q.id; listens=0; } heard=true; }   // score/knowledge question: no clip to play
+    const revisit=cur.mode==="round"&&p&&!cur.retry;  // already answered in this section
+    const order=q.ty?[]:cur.retry?cur.order:(cur.shuf&&cur.mode==="round"?seededO(q.opts.length,cur.shuf+13*q.id.length):[...Array(q.opts.length).keys()]);
+    startT=Date.now();
+    $("#card").innerHTML=`<div class="chips"><span class="chip bars">${esc(q.bars)}</span><span class="chip">${esc(q.topic)}</span>${q.asked>=(D.hotMin||2)?`<span class="chip hot">Hot topic · in ${q.asked} official Pearson papers</span>`:(q.asked?`<span class="chip">In 1 official Pearson paper</span>`:"")}<span class="qnum">${esc(cur.mode==="wrong"?"Practise":rt)} · Question ${q.n||cur.pos+1}</span></div>
+      ${q.noAudio?'<p class="note">Score question – use the score below or your Anthology. No recording to play.</p>':`<div class="player"><button class="play" id="playBtn" type="button" aria-label="Play clip">▶</button>
+        <div class="track"><span class="label">Clip: ${esc(q.clip.toLowerCase())}</span><div class="bar" id="seek" role="progressbar" aria-label="How far through the clip"><i id="prog"></i></div></div><span class="time" id="ptime"></span></div>`}
+      ${scoreBlock(q)}
+      <p class="question">${dyn(q.q)} <span class="marks" style="white-space:nowrap;font-weight:600">${mkLabel(q.mk)}</span></p>
+      ${cur.round==="ml"&&cur.mode==="round"?'<div class="qtimer" id="qTimer" title="Click to pause">⏱ 1:30 – starts when the clip ends</div>':''}
+      ${cur.retry?'<p class="note" style="margin:0"><b>Have another go.</b> Listen again – the options are in a new order.</p>':''}
+      ${!revisit&&!(heardQ===q.id&&heard)?lockNote:''}
+      ${q.ty?`<p>${tyBoxes("tyA",q.mk,!revisit&&!(heardQ===q.id&&heard),"opt-typed")}</p><p><button class="btn opt${!revisit&&!(heardQ===q.id&&heard)?" locked":""}" id="tyB" type="button" ${!revisit&&!(heardQ===q.id&&heard)?"disabled":""}>Check my answer</button></p>`
+        :`<div class="opts">${order.map((oi,k)=>`<button class="opt${!revisit&&!(heardQ===q.id&&heard)?" locked":""}" type="button" data-i="${oi}" ${!revisit&&!(heardQ===q.id&&heard)?"disabled":""}><span class="k">${"ABCD"[k]}</span><span>${dyn(cleanOpts(q.opts)[oi])}</span></button>`).join("")}</div>`}
+      <div id="fb"></div>
+      <div class="nav"><button class="btn ghost" id="prevBtn" type="button" ${cur.pos?"":"disabled"}>Previous</button>${D.staff&&cur.round==="ml"?'<a class="btn ghost vis" href="microsoft.windows.camera:" target="_blank" rel="noopener" title="Opens the Camera app on this PC – switch to the visualiser">Visualiser</a>':""}<button class="btn" id="nextBtn" type="button">${revisit?"Next question":"Skip for now"}</button></div>`;
+    if(q.noAudio) audio.pause(); else wirePlayer(q); wireScore();
+    clearInterval(QT); if(heardQ===q.id&&heard) qtStart();
+    if(revisit){ document.querySelectorAll(".opt").forEach(b=>b.disabled=true);
+      $("#fb").innerHTML=`<div class="feedback ${p.last?"ok":"no"}"><b>You have answered this one${p.last?" correctly":" – it's on your practice list to master"}.</b>Your answer: ${dyn(p.answer||"")}</div>`; }
+    else if(q.ty){ const go=()=>{ const v=tyRead("tyA"); if(v) answerTyped(q,v); }; $("#tyB").addEventListener("click",go); tyWire("tyA",go); }
+    else document.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>answer(q,+b.dataset.i)));
+    $("#prevBtn").addEventListener("click",()=>{cur.retry=false;cur.pos--;renderQ()});
+    $("#nextBtn").addEventListener("click",()=>{cur.retry=false;cur.pos++;renderQ();renderRounds()});
+    const nx=L[cur.pos+1]; if(nx&&!nx.noAudio) setTimeout(()=>getAudio(nx.id),1500);
+  }
+  // Further questions (26 Nov 2026): typed answers, marked at once in the page with the same rule as the server (tOk / typedOk_)
+  function saveAns_(A,qid){   // practice answers: kept on this device until saved (26 Nov 2026)
+    const rid=newRid(); FLY.add(rid); if(me.email){ OUT_ME=OUT_ME||String(me.email).toLowerCase(); outAdd({rid,fn:"submit",gid:GID,a:A,who:String(me.email).toLowerCase(),t:Date.now()}); }
+    const send=n=>{ const p=run("submit",...A,rid).then(r=>{ outDel(rid); FLY.delete(rid); return r; },e=>{ const msg=String(e&&e.message||e);
+      if(n<4&&!/clip|play/i.test(msg)) return new Promise(res=>setTimeout(res,2500)).then(()=>send(n+1));
+      FLY.delete(rid);
+      const f=$("#fb");
+      if(me.email&&OUT_ERR.test(msg)){ if(f) f.insertAdjacentHTML("beforeend",'<p class="note">Your answer is kept on this device and is being sent again automatically.</p>'); return; }
+      outDel(rid); if(f) f.insertAdjacentHTML("beforeend",'<p class="err">Your last answer did not save ('+esc(msg)+'). Please answer it again.</p>'); delete prog[qid]; stats(); renderRounds(); });
+      PEND.add(p); p.then(()=>PEND.delete(p),()=>PEND.delete(p)); return p; };
+    return send(0);
+  }
+  function answerTyped(q,txt){   // 1 Dec 2026: ONE verdict – the server marks, saves and returns it; the page shows exactly that
+    const tb=$("#tyB"); tyOff("tyA"); if(tb) tb.disabled=true;
+    const secs=(Date.now()-startT)/1000, was0=prog[q.id], attempt=(was0?was0.attempts:0)+1, qid=q.id, myTurn=++answerTyped.n;
+    $("#fb").innerHTML='<p class="spin">Checking…</p>';
+    saveAns_([q.id,txt,listens,secs,me.name,me.cls,attempt],q.id).then(r=>{
+      if(!r||r.id&&r.id!==qid) return;   // kept on this device (no connection) – sent and marked when it reaches the server
+      if(r.queued){ if((cur.list||[])[cur.pos]===q) $("#fb").innerHTML='<div class="feedback ok"><b>Saved – marking shortly.</b>Your answer is safe; the mark will appear in your results soon.</div>'; return; }
+      const m={got:+r.got||(r.ok?1:0),marks:+r.marks||1}, ok=!!r.ok;
+      const was=prog[qid]; prog[qid]={first:was?was.first:m.got/m.marks,last:ok,attempts:r.attempt||attempt,answer:txt,firstAns:was?(was.firstAns||was.answer):txt};
+      if(ok) streak++; else streak=0; if(!was) pts+=m.got/m.marks;
+      stats(); renderRounds();
+      const L=cur.list||[]; if(L[cur.pos]!==q||answerTyped.n!==myTurn) return;   // the pupil has moved on: the result is saved, nothing is painted on another question
+      $("#fb").innerHTML=`<div class="feedback ${ok?"ok":"no"}"><b>${mkFb(m,r.correct||"")}</b>${!ok&&r.why?`<span style="display:block;margin-top:4px">${esc(r.why)}</span>`:""}<span style="display:block;margin-top:4px"><b style="display:inline">Why: </b>${dyn(r.exp||"")}</span>${!ok&&r.near?askBtn():""}${SAVED_TICK}</div>`;
+      if(!ok&&r.near) wireAsk($("#fb"),qid,txt,"practice");
+      window.lgChime&&lgChime(ok); nudgeWriter();
+      if(!ok && !cur.retry){ const nb=$("#nextBtn"), nb2=nb.cloneNode(true); nb.replaceWith(nb2); nb2.textContent="Answer this question again"; nb2.addEventListener("click",()=>{ cur.retry=true; cur.order=[]; renderQ(); }); nb2.focus(); }
+    });
+  }
+  answerTyped.n=0;
+  function answer(q,i){
+    const btns=[...document.querySelectorAll(".opt")]; btns.forEach(b=>b.disabled=true);
+    $("#fb").innerHTML='<p class="spin">Checking…</p>';
+    const secs=(Date.now()-startT)/1000;
+    // Speed (12 Nov 2026): mark straight away in the browser, save in the background (retries if the connection drops)
+    const key=q.k?deob(q.id,q.k):null, was0=prog[q.id];
+    // 2 Dec 2026 (Ngoni): saved and confirmed first – the verdict shown is the one the server saved
+    $("#fb").innerHTML='<p class="spin">Checking…</p>';
+    saveAns_([q.id,i,listens,secs,me.name,me.cls,(was0?was0.attempts:0)+1],q.id).then(r=>{
+      if(!r||(r.id&&r.id!==q.id)) return;
+      if(r.queued){ if((cur.list||[])[cur.pos]===q) $("#fb").innerHTML='<div class="feedback ok"><b>Saved – marking shortly.</b>Your answer is safe; the mark will appear in your results soon.</div>'; return; }
+      if((cur.list||[])[cur.pos]!==q){ const was=prog[q.id]; prog[q.id]={first:was?was.first:(r.ok?1:0),last:r.ok,attempts:r.attempt,answer:q.opts[i],firstAns:was?(was.firstAns||was.answer):q.opts[i]}; stats(); renderRounds(); return; }
+      const B=k=>document.querySelector('.opt[data-i="'+k+'"]');
+      B(r.answer).classList.add("correct"); if(!r.ok) B(i).classList.add("wrong");
+      const letter="ABCD"[btns.indexOf(B(r.answer))];
+      const was=prog[q.id];
+      prog[q.id]={first:was?was.first:r.ok,last:r.ok,attempts:r.attempt,answer:q.opts[i],firstAns:was?(was.firstAns||was.answer):q.opts[i]};
+      if(r.ok){streak++; if(!was) pts+=1} else streak=0;
+      $("#fb").innerHTML=`<div class="feedback ${r.ok?"ok":"no"}"><b>${r.ok?"Correct.":"Good try – the answer is "+letter+": "+esc(cleanOpts(q.opts)[r.answer])+"."}</b><span style="display:block;margin-top:4px"><b style="display:inline">Why: </b>${dyn(r.exp)}</span>${SAVED_TICK}</div>`; nudgeWriter();
+      window.lgChime&&lgChime(r.ok); stats(); renderRounds();
+      if(!r.ok && !cur.retry){
+        // show the same question again, options reshuffled, once they have read why
+        const nb=$("#nextBtn"), nb2=nb.cloneNode(true); nb.replaceWith(nb2);
+        nb2.textContent="Answer this question again";
+        nb2.addEventListener("click",()=>{
+          let o; do{o=[0,1,2,3].sort(()=>Math.random()-.5)}while(o.every((v,k)=>v===k));
+          cur.retry=true; cur.order=o; renderQ();
+        });
+        nb2.focus();
+      } else {
+        const nb=$("#nextBtn"); nb.textContent="Next question"; nb.focus();
+        cur.retry=false;
+        if(gIds().length>=nG() && !finished){
+          finished=true; const nb2=nb.cloneNode(true); nb.replaceWith(nb2);
+          nb2.textContent="Finish – see my revision report"; nb2.addEventListener("click",()=>showReport(true));
+        }
+      }
+    }).catch(e=>{btns.forEach(b=>b.disabled=false); $("#fb").innerHTML='<p class="err">Your answer did not save ('+esc(e.message||e)+'). Try again.</p>'});
+  }
+  // ---------- RAG revision report ----------
+
+
+  // ---------- Y13 OOLA (one hour, timed) ----------
+  function showOola(){
+    document.querySelector(".stats").hidden=true; $("#gTitle").textContent="Y13 OOLA"; $("#gSub").textContent="A level listening · 50 minutes · one attempt per question";
+    $("#card").innerHTML='<p class="spin">Loading…</p>';
+    run0("getOola").then(O=>O.locked?showLocked(O.locked):O.needProfile?showProfile(O,()=>showOola()):(O.finished?oolaResult(O):(O.started?oolaRun(O):oolaIntro(O)))).catch(e=>{$("#card").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'});
+  }
+  function oolaIntro(O){
+    $("#card").innerHTML=`<p class="question">${esc(O.title)}</p><p class="note">${esc(O.name)} (${esc(O.cls)}) · ${O.total} questions · ${O.mins} minutes.${O.attempt>1?` · <b>Attempt ${O.attempt}</b>: the questions and A–D answers are in a new order.`:""}</p>
+      <ul class="note"><li>The timer starts when you press Start and cannot be paused.</li><li>Play each extract as often as you need; use your Anthology for the bar numbers.</li><li>Every question is multiple choice – choose one answer.</li><li>Each question can be answered once. You see your marks at the end.</li></ul>
+      <button class="btn" id="os" type="button">Start – the 50 minutes begin now</button>`;
+    $("#os").addEventListener("click",()=>{ $("#card").innerHTML='<p class="spin">Starting…</p>'; run0("startOola").then(oolaRun).catch(e=>{$("#card").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'}); });
+  }
+  function oolaRun(O){
+    const stopA=()=>{audio.pause(); const a=$("#oaud"); if(a) a.pause();};
+    WHERE="OOLA"; const oHeard=new Set(), oListens={}; let i=O.qs.findIndex(q=>!q.done); if(i<0) i=0; let left=O.left; const t0=Date.now();
+    const tick=setInterval(()=>{ const s=Math.max(0,left-Math.round((Date.now()-t0)/1000)); const el=$("#otime"); if(el) el.textContent=fmt(s); if(s<=0){clearInterval(tick); audio.pause(); showOola();} },1000);
+    const draw=()=>{
+      const q=O.qs[i], ok_=q.gid+":"+q.id, heardIt=oHeard.has(ok_), lk=false; /* 11 Nov 2026 (Ngoni): OOLA answers open at once – no need to play the whole extract first */ const qt=Date.now();
+      $("#card").innerHTML=`<div class="row" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>⏱ <span id="otime">${fmt(left-Math.round((Date.now()-t0)/1000))}</span> left</b><span class="note">Question ${i+1} of ${O.qs.length} · ${O.qs.filter(x=>x.done).length} answered</span></div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin:8px 0">${O.qs.map((x,k)=>`<button type="button" class="btn ghost" data-k="${k}" style="padding:4px 8px;min-width:34px;${k===i?"outline:2px solid var(--accent);":""}${x.done?"opacity:.55;":""}">${k+1}</button>`).join("")}</div>
+        <p class="note">${esc(q.work)} · ${esc(q.bars)} · ${esc(q.topic)}</p><p class="question">${dyn(q.q)} <span class="marks" style="white-space:nowrap;font-weight:600">${mkLabel(q.mk)}</span></p>
+        <p class="note">Recording: ${esc(q.clip||q.bars)}</p><p><button class="btn" id="op" type="button">▶ Load and play the extract</button> <span class="time" id="otm"></span></p><audio id="oaud" preload="none" style="display:none"></audio>
+        ${lk?lockNote:''}
+        ${q.done?'<p class="note"><b>Answered.</b> You will see your mark at the end.</p>':(q.typed?`<p>${tyBoxes("oa",q.mk,lk)}</p><p><button class="btn${lk?" locked":""}" id="ob" type="button" ${lk?"disabled":""}>Save answer</button></p>`
+          :`<div class="opts">${q.opts.map((o,k)=>`<button class="opt${lk?" locked":""}" ${lk?"disabled":""} type="button" data-i="${o.i}"><span class="k">${"ABCD"[k]}</span><span>${dyn(cleanOpts(q.opts.map(x=>x.t))[k])}</span></button>`).join("")}</div>`)}
+        <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="oprev" type="button">◀ Previous</button><button class="btn ghost" id="onext" type="button">Next ▶</button><button class="btn ghost" id="ofin" type="button">Finish the OOLA</button></p><div id="omsg"></div>`;
+      document.querySelectorAll("[data-k]").forEach(b=>b.addEventListener("click",()=>{i=+b.dataset.k;stopA();draw()}));
+      $("#oprev").addEventListener("click",()=>{if(i>0){i--;stopA();draw()}}); $("#onext").addEventListener("click",()=>{if(i<O.qs.length-1){i++;stopA();draw()}});
+      $("#ofin").addEventListener("click",()=>{ const n=O.qs.filter(x=>!x.done).length; if(n&&!$("#ofin").dataset.sure){$("#ofin").dataset.sure=1;$("#ofin").textContent=`${n} unanswered – press again to finish`;return;} clearInterval(tick); audio.pause(); $("#card").innerHTML='<p class="spin">Marking…</p>'; run0("finishOola").then(oolaResult).catch(e=>{$("#card").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'}); });
+      // play/pause only, no skipping; answers are NOT locked behind a full listen in the OOLA (11 Nov 2026)
+      const oa_=noSeek($("#oaud")), op=$("#op"), otm=$("#otm"); addScrub(otm.parentNode,oa_);
+      const osync=()=>{ if(!document.body.contains(op)) return; op.textContent=oa_.paused?(oa_.ended?"▶ Play again from the start":(oa_.src?"▶ Play":"▶ Load and play the extract")):"❚❚ Pause"; otm.textContent=oa_.src?fmt(oa_.currentTime)+" / "+fmt(oa_.duration||0):""; };
+      oa_.addEventListener("timeupdate",osync); oa_.addEventListener("pause",osync); oa_.addEventListener("loadedmetadata",osync);
+      oa_.addEventListener("play",()=>{ if(oa_.currentTime<0.5) oListens[ok_]=(oListens[ok_]||0)+1; osync(); });
+      oa_.addEventListener("ended",()=>{ osync(); oHeard.add(ok_); heard=true; unlockOpts(); });
+      op.addEventListener("click",()=>{ if(oa_.src){ if(oa_.paused){ if(oa_.ended) oa_.restart(); oa_.play().catch(()=>{}); } else oa_.pause(); return; } op.disabled=true; op.textContent="Loading…"; run0("getAudio",q.gid,q.id).then(src=>{oa_.reset(); oa_.src=src; oa_.play().catch(()=>{}); op.disabled=false;}).catch(e=>{op.disabled=false;op.textContent="▶ Load and play the extract";$("#omsg").innerHTML='<p class="err">Could not load the recording – try again.</p>';}); });
+      const save=ans=>{ document.querySelectorAll(".opt,#ob,[data-tb=oa]").forEach(b=>b.disabled=true); stopA();
+        run0("submitOola",q.gid,q.id,ans,oListens[ok_]||0,(Date.now()-qt)/1000).then(()=>{ q.done=true; const nx=O.qs.findIndex(x=>!x.done); if(nx>=0){i=nx;draw();} else {clearInterval(tick); showOola();} })
+          .catch(e=>{$("#omsg").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'; document.querySelectorAll(".opt,#ob,[data-tb=oa]").forEach(b=>b.disabled=false);}); };
+      if(!q.done){ if(q.typed){ const gv=()=>{const v=tyRead("oa"); if(v) save(v);}; $("#ob").addEventListener("click",gv); tyWire("oa",gv); }
+        else document.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>save(+b.dataset.i))); }
+    };
+    draw();
+  }
+  function alertBox(e){ const m=document.createElement("p"); m.className="err"; m.textContent=e.message||e; $("#card").prepend(m); }
+  function oolaResult(O){
+    if(O.right==null){ $("#card").innerHTML=`<p class="question">OOLA finished</p><p class="note">Your answers are saved. Your teacher will release the marks.</p>`; return; }
+    $("#card").innerHTML=`<p class="question">OOLA result: ${O.right}/${O.total} · ${Math.round(O.pct*100)}% · Grade ${esc(O.grade)}</p><p class="note"><b>Score by set work:</b> ${(O.byWork||[]).map(w=>`${esc(w.work)} ${w.right}/${w.total}`).join(" · ")}</p><p class="note">Grades: Pearson Paper 3 median boundary + 11% – E 45%, D 53%, C 60%, B 67%, A 74%, A* 81%.</p>
+      ${O.mustRedo?`<div class="feedback no"><b>That's under 50%, so you need to sit the paper again.</b> Go through the answers below first – the redo has the questions and A–D answers in a new order, and a fresh hour. Your new score replaces this one; your teacher can still see every attempt.<p style="margin:8px 0 0"><button class="btn" id="oredo" type="button">Sit the paper again</button></p></div>`:''}
+      ${O.isTest&&!O.mustRedo?'<p><button class="btn ghost" id="oreset" type="button">Start the OOLA again (test account)</button></p>':''}
+      <div style="overflow-x:auto"><table class="board"><tr><th>Set work</th><th>Bars</th><th>Question</th><th>Your answer</th><th>Correct answer</th></tr>${O.review.map(r=>`<tr><td>${esc(r.work)}</td><td>${esc(r.bars)}</td><td>${dyn(r.q)}</td><td class="${r.ok?"yes":"no"}">${esc(r.yours)} ${r.ok?"✓":"✗"}</td><td>${dyn(r.correct)}</td></tr>`).join("")}</table></div>`;
+    if($("#oredo")) $("#oredo").addEventListener("click",()=>{ $("#oredo").disabled=true; $("#oredo").textContent="Getting it ready…"; run0("redoOola").then(showOola).catch(e=>{$("#oredo").disabled=false; $("#oredo").textContent="Sit the paper again"; alertBox(e)}); });
+    if(O.isTest&&$("#oreset")) $("#oreset").addEventListener("click",()=>{ $("#card").innerHTML='<p class="spin">Clearing your test answers…</p>'; run0("resetMine","","oola").then(()=>showOola()).catch(e=>{$("#card").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'}); });
+  }
+
+  // ---------- typed test answers: same rule as the server's typedOk_ (Code.gs), with the same spelling tolerance ----------
+  const tNorm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9#♭♯ ]/g," ").replace(/\s+/g," ").trim();
+  // typed answers: same rules as the server (Marking.gs, 1 Dec 2026)
+const MK_NUM = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const MK_ORD = { first: '1st', second: '2nd', third: '3rd', fourth: '4th', fifth: '5th', sixth: '6th', seventh: '7th', eighth: '8th', ninth: '9th', tenth: '10th', eleventh: '11th', twelfth: '12th', thirteenth: '13th', fifteenth: '15th' };
+const MK_KEEP_S = { bass: 1, chorus: 1, this: 1, plus: 1, thus: 1, minus: 1, process: 1, less: 1, unless: 1, brass: 1, cross: 1, across: 1, emphasis: 1, analysis: 1, basis: 1, various: 1, previous: 1, continuous: 1, ambiguous: 1, harmonious: 1, always: 1, perhaps: 1, sus: 1 };
+function mkStem_(w) {
+  if (w.length < 4 || MK_KEEP_S[w] === 1 || !/s$/.test(w)) return w;
+  if (/ies$/.test(w) && w.length > 4) return w.slice(0, -3) + 'y';
+  if (/(ss|us|is)$/.test(w)) return w;
+  if (/(sses|xes|ches|shes)$/.test(w)) return w.slice(0, -2);
+  return w.slice(0, -1);
+}
+function mkCanon_(x) {
+  let s = String(x == null ? '' : x).normalize('NFD').replace(/[̀-ͯ]/g, '');
+  s = s.replace(/½/g, ' and a half ').replace(/(\d)\s*\.5(?!\d)/g, '$1 and a half').replace(/(\d)\s+1\s*\/\s*2(?!\d)/g, '$1 and a half');   // 7½ = 7.5 = 7 1/2 = 7 and a half
+  s = s.replace(/^\s*([a-gA-G])\s*(b|#|♭|♯)?\s*m\s*$/, (m, l, a) => l.toUpperCase() + (a || '') + 'm').replace(/\+/g, ' plus ');   // a whole answer 'ebm' or 'am' is a key symbol; + = plus
+  // chord symbols written with a capital letter: Ebm, F#m7, Bbmaj7, C♯m – before lower-casing so 'I am' is never read as A minor
+  s = s.replace(/(^|[^A-Za-z])(?<!\bI\s)([A-G])\s*(b|#|♭|♯)?\s*m(?![a-z])/g, (m, p, l, a) => p + l + (a || '') + ' minor ');
+  s = s.toLowerCase()
+    .replace(/♭/g, ' flat ').replace(/♯/g, ' sharp ').replace(/♮/g, ' natural ').replace(/𝄫/g, ' double flat ').replace(/𝄪/g, ' double sharp ')
+    .replace(/([a-g])\s*#/g, '$1 sharp ').replace(/#/g, ' sharp ')
+    .replace(/[‐-―−]/g, '-').replace(/&/g, ' and ').replace(/['’‘`]/g, '')
+    .replace(/(\d)b(?=\d)/g, '$1 flat ').replace(/([a-z])(\d)/g, '$1 $2')                   // c#7b9 = c sharp 7 flat 9, e7 = e 7
+    .replace(/(\d)\s*\/\s*(\d)/g, '$1 $2')                                    // 4/4 = 4 4
+    .replace(/[^a-z0-9 ]+/g, ' ');
+  s = ' ' + s.replace(/\s+/g, ' ').trim() + ' ';
+  s = s.replace(/ ([a-g])(flat|sharp|natural)(?=[ \d]|m |maj|min)/g, ' $1 $2 ')                 // eflat → e flat
+    .replace(/ ([a-g])b(?=( |\d|maj|min|m |dim|aug|sus|add))/g, ' $1 flat ')                     // eb, bb7, abmaj → a flat …
+    .replace(/ ([a-g])((?: (?:flat|sharp|natural))?) ?m(?=( |\d))/g, (m, l, a, r) => (l === 'a' && !a) ? m : ' ' + l + a + ' minor ')   // ebm, e flat m, f sharp m7 (a lone 'a m' is left alone)
+    .replace(/ ([a-g]) ?m(?=(7|9|11) )/g, ' $1 minor ')
+    .replace(/ ([a-g]|\d+) am(?= )/g, ' $1 a minor ')                                           // e am, e7 am = E then A minor
+    .replace(/ maj(?=[ \d])/g, ' major ').replace(/ min(?=[ \d])/g, ' minor ').replace(/ ma(?=7 )/g, ' major ')
+    .replace(/ dim(?=[ \d])/g, ' diminished ').replace(/ aug(?=[ \d])/g, ' augmented ')
+    .replace(/(\d)(st|nd|rd|th) /g, '$1$2 ').replace(/ (\d+)(?=[a-z])(?!st|nd|rd|th)/g, ' $1 ')
+    .replace(/\s+/g, ' ');
+  // numbers: words → digits, ordinals → 1st 2nd …, and fix 2rd → 2nd
+  s = s.replace(/[a-z]+/g, w => MK_NUM[w] !== undefined ? String(MK_NUM[w]) : (MK_ORD[w] || w));
+  s = s.replace(/\b(\d+) and a half\b/g, '$1 half');
+  s = s.replace(/\b([2-9]0) ([1-9])\b/g, (m, a, b) => String(Number(a) + Number(b)));   // twenty two = 22
+  s = o12Ordinals_(s);
+  // British and US terms (US → British)
+  s = s.replace(/ (?:double whole|breve) notes? /g, ' breve ').replace(/ whole notes? /g, ' semibreve ').replace(/ half notes? /g, ' minim ')
+    .replace(/ quarter notes? /g, ' crotchet ').replace(/ 8th notes? /g, ' quaver ').replace(/ 16th notes? /g, ' semiquaver ')
+    .replace(/ 32nd notes? /g, ' demisemiquaver ').replace(/ 64th notes? /g, ' hemidemisemiquaver ')
+    .replace(/ (?:whole|half|quarter|8th|16th|32nd) rests? /g, m => ' ' + { whole: 'semibreve', half: 'minim', quarter: 'crotchet', '8th': 'quaver', '16th': 'semiquaver', '32nd': 'demisemiquaver' }[m.trim().split(' ')[0]] + ' rest ')
