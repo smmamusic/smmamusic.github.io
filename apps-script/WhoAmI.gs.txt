@@ -1,0 +1,56 @@
+/* ================= Who am I – read-only test endpoint for the Apple sign-in test (8 Dec 2026) =================
+   For apple-test.html on smmamusic.github.io. NOT YET IN THE APPS SCRIPT PROJECT: paste it in by hand.
+
+   STEP 1. Add a new script file called WhoAmI.gs and paste everything from "function smmaWhoAmI_" to the end of this file.
+
+   STEP 2. In Automation.gs, in doGet(e), add ONE line as the very first line inside the function, ABOVE the
+           "nobody signed in" line, so the test page gets JSON (not the "Open SMMA Music at…" page) when the sign-in fails:
+
+     function doGet(e) {
+       if (e && e.parameter && e.parameter.g === 'whoami') return smmaWhoAmI_();   // 8 Dec 2026: Apple sign-in test (WhoAmI.gs), read-only
+       if (!realEmail_() && !Session.getTemporaryActiveUserKey()) return HtmlService.createHtmlOutput(…   (unchanged)
+       …
+
+   STEP 3. Deploy › Manage deployments › edit the live web app › Version: New version › Deploy (same /exec address).
+
+   What it does: reads who is signed in (realEmail_, Code.gs) and their Register row (hubWho_, Code.gs). It writes nothing,
+   logs nothing, opens no page and changes no answers. Answer, as JSON (ContentService, so Google returns it from
+   script.googleusercontent.com with access-control-allow-origin: *):
+     { ok: true,  email, name, cls, year, via, at }     signed in
+     { ok: false, error: 'Not signed in', at }          nobody signed in (the token did not reach Apps Script)
+   To remove it later: delete WhoAmI.gs and the one doGet line, then deploy a new version. */
+
+function smmaWhoAmI_() {
+  var out;
+  try {
+    var email = String(realEmail_() || '');
+    if (!email) {
+      out = { ok: false, error: 'Not signed in' };
+    } else {
+      var who = null;
+      try { who = hubWho_(email); } catch (e) { who = null; }   // the Register row, if the pupil has one
+      out = {
+        ok: true,
+        email: email,
+        name: who && who.name ? String(who.name) : '',
+        cls: who && who.cls ? String(who.cls) : '',
+        year: who && who.year ? String(who.year) : '',
+        via: SMMA_APP_USER_ ? 'app sign-in' : 'Google account'
+      };
+    }
+  } catch (err) {
+    out = { ok: false, error: String((err && err.message) || err) };
+  }
+  out.at = new Date().toISOString();
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+
+/* ================= OPTIONAL, separate fix: getMetdemo (MetDemo font for the GitHub pages) =================
+   lat.html and notes.html on GitHub ask the server for the MetDemo font with getMetdemo(), but there is no such
+   function in the project (checked 8 Dec 2026), so lat.html always falls back to Noto Music. notes.html works round it
+   (it reads the font out of the Note Names page once per device), but this one public function, pasted into Notes.gs
+   next to metdemo_(), makes both pages fetch the font directly. Read-only.
+
+function getMetdemo() { return metdemo_(); }
+*/
