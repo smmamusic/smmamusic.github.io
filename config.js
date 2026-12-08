@@ -5,6 +5,13 @@ window.SMMA_CONFIG = {
   clientId: '669480539284-ul28spgtcqmt92eb19sad0l7kicd0rth.apps.googleusercontent.com',
   apiUrl: '',   // the "Anyone" web app deployment of the same Apps Script project: https://script.google.com/macros/s/…/exec
   readyTimeoutMs: 9000,
-  native: { k3values: 'lat.html?g=k3values', k3sums: 'lat.html?g=k3sums' },   // games rebuilt on GitHub, switched on one at a time
+  // games rebuilt on GitHub, switched on one at a time (8 Dec 2026: set-work games, Y13 OOLA and Note game added)
+  native: { k3values: 'lat.html?g=k3values', k3sums: 'lat.html?g=k3sums', notes: 'notes.html',
+    pathetique: 'game.html?g=pathetique', brandenburg: 'game.html?g=brandenburg', purcell: 'game.html?g=purcell', wenlock: 'game.html?g=wenlock',
+    festeburg: 'game.html?g=festeburg', psycho: 'game.html?g=psycho', killerqueen: 'game.html?g=killerqueen', starwars: 'game.html?g=starwars',
+    defyinggravity: 'game.html?g=defyinggravity', houndsoflove: 'game.html?g=houndsoflove', claraschumann: 'game.html?g=claraschumann',
+    revolver: 'game.html?g=revolver', pine: 'game.html?g=pine', berlioz: 'game.html?g=berlioz', batman: 'game.html?g=batman',
+    release: 'game.html?g=release', breathing: 'game.html?g=breathing', samba: 'game.html?g=samba', estampes: 'game.html?g=estampes',
+    riteofspring: 'game.html?g=riteofspring', petals: 'game.html?g=petals', oola: 'game.html?g=oola' },
   start: 'portal'   // 'portal' = pupils land on the portal first (8 Dec 2026); 'menu' = land on the games menu drawn in the app
 };
