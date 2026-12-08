@@ -1,0 +1,308 @@
+    .replace(/ half steps? /g, ' semitone ').replace(/ whole steps? /g, ' tone ').replace(/ measures? /g, ' bar ');
+  return s.trim().split(' ').filter(Boolean).map(mkStem_).join(' ');
+}
+// contradiction families: each family is a list of groups; words in one group mean the same thing
+const MK_FAMILIES = [
+  [['breve'], ['semibreve'], ['minim'], ['crotchet'], ['quaver'], ['semiquaver'], ['demisemiquaver'], ['hemidemisemiquaver']],
+  [['perfect cadence'], ['imperfect cadence', 'imperfect'], ['plagal cadence', 'plagal'], ['interrupted cadence', 'interrupted']],
+  [['monophonic', 'monophony'], ['homophonic', 'homophony', 'chordal'], ['polyphonic', 'polyphony', 'contrapuntal', 'counterpoint'], ['heterophonic', 'heterophony']],
+  [['staccato'], ['legato']],
+  [['ascending', 'rising', 'ascend', 'rise', 'upward'], ['descending', 'falling', 'descend', 'fall', 'downward']],
+  [['conjunct', 'stepwise', 'by step'], ['disjunct', 'leap', 'leaping', 'by leap']],
+  [['diatonic'], ['chromatic']],
+  [['simple time', 'simple duple', 'simple triple', 'simple quadruple'], ['compound time', 'compound duple', 'compound triple', 'compound quadruple']],
+  [['crescendo', 'cresc', 'getting louder'], ['diminuendo', 'decrescendo', 'dim', 'getting quieter', 'getting softer']],
+  [['accelerando', 'getting faster', 'speeding up'], ['rallentando', 'ritardando', 'rit', 'rall', 'getting slower', 'slowing down']],
+  [['pizzicato', 'pizz', 'plucked'], ['arco', 'bowed']]
+].map(f => f.map(g => g.map(mkCanon_)));
+function mkHas_(t, p) { return !!p && (' ' + t + ' ').indexOf(' ' + p + ' ') >= 0; }
+function mkKeys_(t) {   // keys and chords named as note + major/minor (e flat minor, c sharp major …)
+  const out = {}; const re = / ([a-g])((?: (?:flat|sharp|natural))?) (major|minor)(?! (?:key|tonality|chord|scale|mode|interval|2nd|3rd|4th|5th|6th|7th|9th|triad|sound|feel|quality))/g; let m;
+  const s = ' ' + t + ' '; while ((m = re.exec(s))) { out[m[1] + (m[2] === ' natural' ? '' : m[2]) + ' ' + m[3]] = 1; re.lastIndex = m.index + 1; }
+  return Object.keys(out);
+}
+function mkGroups_(t, fam) { const g = []; fam.forEach((grp, i) => { if (grp.some(p => mkHas_(t, p))) g.push(i); }); return g; }
+function mkIvs_(t) { const out = {}, re = /(perfect|major|minor|augmented|diminished) (\d+(?:st|nd|rd|th)|octave|unison)/g; let m; while ((m = re.exec(t))) out[m[1] + ' ' + m[2]] = 1; return Object.keys(out); }
+function mkContradicts_(t, acc, wrong, blk) {
+  for (const fam of MK_FAMILIES) {
+    const allowed = {}; let any = false;
+    acc.forEach(a => mkGroups_(a, fam).forEach(i => { allowed[i] = 1; any = true; }));
+    if (!any) continue;
+    if (mkGroups_(t, fam).some(i => !allowed[i])) return true;
+  }
+  const ak = {}; let anyKey = false; acc.forEach(a => mkKeys_(a).forEach(k => { ak[k] = 1; anyKey = true; }));
+  if (anyKey && mkKeys_(t).some(k => !ak[k])) return true;
+  // note names: a different note contradicts ('B flat pedal' when the answer is a C pedal). A lone 'a' is read as a word, not a note.
+  const nn = t => { const w = t.split(' '), out = {}; w.forEach((x, i) => { if (!/^[a-g]$/.test(x)) return; const acc = /^(flat|sharp)$/.test(w[i + 1] || '') ? ' ' + w[i + 1] : '';
+    if (x === 'a' && !acc && !/^(major|minor|7|pedal|natural)$/.test(w[i + 1] || '')) return; out[x + acc] = 1; }); return out; };
+  const an0 = {}; let anyNote = false; acc.forEach(a => Object.keys(nn(a)).forEach(k => { an0[k] = 1; anyNote = true; }));
+  if (anyNote && Object.keys(nn(t)).some(k => !an0[k])) return true;
+  // intervals: the quality must be right (a major 4th is not a perfect 4th)
+  const iq = {}; let anyIv = false; acc.forEach(a => mkIvs_(a).forEach(k => { iq[k] = 1; anyIv = true; }));
+  if (anyIv && mkIvs_(t).some(k => !iq[k])) return true;
+  // numbers: a different number contradicts ('2 or 3', '3 beats' when the answer is 2)
+  const an = {}; let anyN = false; acc.forEach(a => { if (!/^\d+( |$)/.test(a)) return; a.split(' ').forEach(w => { if (/^\d+$/.test(w)) { an[w] = 1; anyN = true; } }); });   // only counting answers ('2', '3 movements', '4 4')
+  if (anyN) { const tw = t.split(' '); if (tw.some((w, i) => /^\d+$/.test(w) && !an[w] && !(i > 0 && /^([a-g]|[iv]{1,3}|flat|sharp|minor|major|dominant|dom|diminished|augmented|sus|add)$/.test(tw[i - 1])))) return true; }   // a chord's 7 or 9 is not a count
+  if ((blk || []).some(b => b && mkHas_(t, b) && !acc.some(a => mkHas_(a, b)))) return true;   // the mark scheme's blocking terms
+  return (wrong || []).some(w => w && w.length > 2 && mkHas_(t, w) && !acc.some(a => mkHas_(a, w)));
+}
+// q: the question; ans: what the pupil typed; acc: accepted answers (strings). Returns true / false.
+// 1 Dec 2026 (Ngoni's ruling): a bare note name with no quality means MAJOR ('Eb', 'E flat', 'g'). Minor must be said ('minor', 'min', 'Cm').
+// Used only when the answer is just a key or chord name (note names plus words like 'the', 'key', 'chord').
+const MK_KEYFILL = { the: 1, key: 1, chord: 1, of: 1, in: 1, it: 1, is: 1, its: 1, triad: 1, tonality: 1, home: 1, flat: 1, sharp: 1, natural: 1, major: 1, minor: 1, to: 1, and: 1, then: 1 };
+function mkBareMajor_(t) {
+  const w = t.split(' '); if (!w.length || !w.every(x => /^[a-g]$/.test(x) || MK_KEYFILL[x])) return t;
+  const out = [];
+  for (let i = 0; i < w.length; i++) { out.push(w[i]); if (!/^[a-g]$/.test(w[i])) continue;
+    let j = i; if (/^(flat|sharp|natural)$/.test(w[j + 1] || '')) { out.push(w[++j]); } if (!/^(major|minor)$/.test(w[j + 1] || '')) out.push('major'); i = j; }
+  return out.join(' ');
+}
+function mkItems_(raw) {   // an accepted answer written as a list ('flute, violin and harpsichord') → its items, in any order
+  const parts = String(raw).split(/,|\band\b|&|\+|;/i).map(mkCanon_).filter(Boolean);
+  return parts.length >= 2 ? parts : null;
+}
+// 1 Dec 2026 (Ngoni's ruling): words the question already states need not be repeated ('crotchet' for 'crotchet rest' when asked
+// 'What is this rest called?'; '2nd' for 'second inversion' when asked 'Which inversion…'). Never reduces to a bare letter or a lone generic word.
+const MK_STOP = { subject: 1, rest: 1, note: 1, chord: 1, key: 1, major: 1, minor: 1, the: 1, a: 1, of: 1, and: 1, it: 1, is: 1, '7th': 1, '6th': 1, '5th': 1, '3rd': 1, '9th': 1, beat: 1, time: 1 };
+const MK_SHORTOK = { down: 1, up: 1, '1st': 1, '2nd': 1, '3rd': 1, root: 1, no: 1, yes: 1, arco: 1, pizz: 1, slow: 1, fast: 1, loud: 1, soft: 1 };
+function mkReduce_(A, qtext) {
+  const qw = {}; mkCanon_(qtext).split(' ').forEach(w => { if (w !== 'minor') qw[w] = 1; });
+  const out = []; A.forEach(a => { const w = a.split(' '), r = w.filter(x => !qw[x]); if (!r.length || r.length === w.length) return; const t = r.join(' ');
+    if (r.length === 1 && (MK_STOP[t] || /^([a-g]|[iv]{1,3}|\d+)$/.test(t) || (t.length < 5 && !MK_SHORTOK[t]))) return; out.push(t); });
+  return out;
+}
+// 1 Dec 2026 (Ngoni's ruling): 'perfect' is implied for 4ths, 5ths and octaves ('fourth' = perfect 4th)
+function mkPerfect_(t) { return t.replace(/(^| )(4th|5th|octave|8ve|unison)(?= |$)/g, (m, p, n, i) => (/(perfect|major|minor|augmented|diminished) $/.test(t.slice(0, i + p.length)) ? m : p + 'perfect ' + n)); }
+const MK_REALWORDS = ['forth', 'fourth', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];   // real words a spelling slip is never 'corrected' into or out of (1 Dec 2026: 'forty' now counts as a slip for forte, at Mr Masiyakurima's request)
+function mkTyped_(acc, ans, wrongOpts, block, opt, qtext) {
+  const a = mkCanon_(ans); if (!a) return false;
+  const A = (acc || []).map(mkCanon_).filter(Boolean), W = (wrongOpts || []).map(mkCanon_).filter(Boolean), B = (block || []).map(mkCanon_).filter(Boolean);
+  const L = (acc || []).map(mkItems_).filter(Boolean), RD = qtext ? mkReduce_(A, qtext) : [];
+  const hit = s => (A.some(x => mkHas_(s, x) && mkBareOk_(s, x)) || L.some(it => it.every(x => mkHas_(s, x) && mkBareOk_(s, x)))) && !mkContradicts_(s, A, W, B);
+  const ok = s => {
+    if (hit(s)) return true;
+    const am = mkBareMajor_(s); if (am !== s && A.some(x => mkKeys_(x).some(k => / major$/.test(k))) && hit(am)) return true;   // 'Eb' = E flat major
+    if (A.some(x => /perfect (4th|5th|octave|8ve|unison)/.test(x))) { const ap = mkPerfect_(s); if (ap !== s && hit(ap)) return true; }   // 'fourth' = perfect 4th
+    return RD.length > 0 && RD.some(x => mkHas_(s, x) && mkBareOk_(s, x)) && !mkContradicts_(s, A.concat(RD), W, B);   // the question already says the rest
+  };
+  if (ok(a)) return true;
+  if (/\bforty\b/i.test(String(ans)) && A.some(x => /\bforte\b/.test(x)) && ok(a.replace(/\b40\b/, 'forte'))) return true;   // 'forty' = a slip for forte (Ngoni, 1 Dec 2026)
+  if (opt && opt.exact) return false;   // no spelling tolerance when asked for exact marking
+  const vocab = {}; A.concat(W, RD).forEach(s => (s.match(/[a-z]{5,}/g) || []).forEach(w => vocab[w] = true));
+  if (a.split(' ').some(w => MK_REALWORDS.indexOf(w) >= 0 && !vocab[w])) { MK_REALWORDS.forEach(w => vocab[w] = true); }
+  const fixed = o12RespellWords_(a, Object.keys(vocab)).text;
+  return fixed !== a && ok(fixed);
+}
+
+// A bare note or chord letter (a, b, e flat, g 7 …) only counts in an answer made of note names – so the word 'a' never earns 'A'.
+const MK_MUSIC_TOKENS = { flat: 1, sharp: 1, natural: 1, major: 1, minor: 1, to: 1, and: 1, then: 1, chord: 1, chords: 1, tonic: 1, subdominant: 1, dominant: 1, sus: 1, add: 1, diminished: 1, augmented: 1 };
+function mkIsBare_(p) { return /^([a-g]|[iv]{1,3})( 7)?$/.test(p); }   // a single note letter or Roman numeral
+function mkMusicW_(w) { return /^([a-g]|[iv]{1,3})$/.test(w) || /^\d+(st|nd|rd|th)?$/.test(w) || MK_MUSIC_TOKENS[w] === 1; }
+function mkBareAt_(words, i) {   // the bare letter at word i sits in a run of 2+ note/chord words ('I IV V', 'A to D'), or the whole answer is note names
+  if (words.every(mkMusicW_)) return true;
+  let a = i, b = i; while (a > 0 && mkMusicW_(words[a - 1])) a--; while (b < words.length - 1 && mkMusicW_(words[b + 1])) b++;
+  return b - a >= 1 && words.slice(a, b + 1).filter(w => /^([a-g]|[iv]{1,3})$/.test(w) || /^\d+$/.test(w)).length >= 2;
+}
+function mkBareOk_(t, p) { if (!mkIsBare_(p)) return true; const w = t.split(' '), pw = p.split(' ');
+  for (let i = 0; i + pw.length <= w.length; i++) if (pw.every((x, k) => w[i + k] === x) && mkBareAt_(w, i)) return true; return false; }
+
+/* Multi-mark questions (1 Dec 2026, Ngoni). A question with marks: n (n ≥ 2) and points: [[accepted wordings of point 1], [point 2] …]
+   shows n answer boxes. Each box earns at most 1 mark, for one mark-scheme point; a point is never credited twice;
+   ordered: true means box 1 must hold point 1, box 2 point 2 …; the contradiction rule applies to each box.
+   An answer written before the boxes existed (one string) earns 1 mark for each different point it contains, up to n. */
+const MK_SEP = ' | ';
+function mkPointsIn_(t, P) {   // which points the text contains: longest wording wins, wordings never overlap ('half diminished' is not also 'diminished')
+  const words = t.split(' '), used = [], found = {};
+  const cands = [];
+  P.forEach((wl, pi) => wl.forEach(w => { if (!w) return; const ww = w.split(' ');
+    for (let i = 0; i + ww.length <= words.length; i++) if (ww.every((x, k) => words[i + k] === x)) cands.push({ pi: pi, s: i, e: i + ww.length, w: w }); }));
+  cands.sort((a, b) => (b.e - b.s) - (a.e - a.s) || a.s - b.s);
+  cands.forEach(c => { for (let i = c.s; i < c.e; i++) if (used[i]) return; if (mkIsBare_(c.w) && !mkBareAt_(words, c.s)) return; for (let i = c.s; i < c.e; i++) used[i] = 1; (found[c.pi] = found[c.pi] || []).push(c.s); });
+  return found;   // {pointIndex: [start positions]}
+}
+function mkMulti_(q, ans, wrongOpts, opt) {
+  const marks = Math.max(1, Number(q.marks) || 1), P = (q.points || []).map(l => l.map(mkCanon_).filter(Boolean));
+  const ALL = [].concat.apply([], P), W = (wrongOpts || []).map(mkCanon_).filter(Boolean), B = (q.block || []).map(mkCanon_).filter(Boolean);
+  const raw = String(ans == null ? '' : ans), boxed = raw.indexOf(MK_SEP) >= 0 || raw.indexOf('\n') >= 0;
+  const fix = t => { const vocab = {}; ALL.concat(W).forEach(s => (s.match(/[a-z]{5,}/g) || []).forEach(w => vocab[w] = true)); return o12RespellWords_(t, Object.keys(vocab)).text; };
+  const pts = t0 => { if (!t0) return {}; let t = t0; if (!Object.keys(mkPointsIn_(t, P)).length) { const am = mkBareMajor_(t); if (am !== t) t = am; } if (mkContradicts_(t, ALL, W, B)) return {}; const f = mkPointsIn_(t, P); if (Object.keys(f).length || (opt && opt.exact)) return f; const t2 = fix(t); return (t2 !== t && !mkContradicts_(t2, ALL, W, B)) ? mkPointsIn_(t2, P) : {}; };
+  const full = (q.full || []).map(mkCanon_);   // a wording that earns every point at once (e.g. SATB)
+  if (full.some(w => raw.split(/ \| |\n/).some(b => mkCanon_(b) === w))) return { got: marks, marks: marks };
+  if (!boxed) {   // one answer (or a single box): each different point counts once
+    const t = mkCanon_(raw), f = pts(t); let got = Object.keys(f).length;
+    return { got: Math.min(marks, got), marks: marks };
+  }
+  const boxes = raw.split(/ \| |\n/).map(mkCanon_).slice(0, marks);
+  const can = boxes.map(b => Object.keys(pts(b)).map(Number));
+  if (q.ordered) { let got = 0; boxes.forEach((b, i) => { if (can[i].indexOf(i) >= 0) got++; }); return { got: Math.min(marks, got), marks: marks }; }
+  // most boxes matched to different points (small sizes: simple augmenting paths)
+  const owner = {};
+  const tryBox = (bi, seen) => can[bi].some(pi => { if (seen[pi]) return false; seen[pi] = 1; if (owner[pi] === undefined || tryBox(owner[pi], seen)) { owner[pi] = bi; return true; } return false; });
+  let got = 0; boxes.forEach((b, bi) => { if (tryBox(bi, {})) got++; });
+  return { got: Math.min(marks, got), marks: marks };
+}
+// One entry point for every typed question: {got, marks}
+function mkMark_(q, acc, ans, wrongOpts, opt) {
+  if (q && Number(q.marks) > 1 && q.points && q.points.length) return mkMulti_(q, ans, wrongOpts, opt);
+  return { got: mkTyped_(acc, ans, wrongOpts, q && q.block, opt, q && (q.q || q.qt)) ? 1 : 0, marks: 1 };
+}
+function mkResult_(m) { return m.got >= m.marks ? 'Correct' : m.got > 0 ? 'Partly correct (' + m.got + '/' + m.marks + ')' : 'Wrong'; }
+// credit for one result cell: Correct = 1, Partly correct (1/2) = 0.5, anything else = 0
+function credit_(v) { v = String(v || ''); if (v === 'Correct') return 1; const m = v.match(/^Partly correct \((\d+)\/(\d+)\)/); return m ? Number(m[1]) / Number(m[2]) : 0; }
+
+// Feedback for a typed answer that did not get full marks (1 Dec 2026): what was missing or wrong, in plain, encouraging words.
+function mkWhy_(q, acc, ans, wrongOpts, m) {
+  const a = mkCanon_(ans), A = (acc || []).map(mkCanon_).filter(Boolean), show = x => '“' + String(x) + '”';
+  const right = q && q.opts ? q.opts[q.answer] : (acc || [])[0];
+  if (!a) return 'No answer was saved for this one.';
+  if (m && m.marks > 1) {
+    const P = (q.points || []).map(l => l.map(mkCanon_)), f = mkPointsIn_(a.replace(/ \| /g, ' '), P), miss = (q.points || []).filter((l, i) => !f[i]).map(l => l[0]);
+    return m.got ? 'You have ' + m.got + ' of the ' + m.marks + ' points – well done. Still needed: ' + miss.slice(0, m.marks - m.got).map(show).join(', ') + '.'
+                 : 'Each box needs a different point from the mark scheme, for example ' + (q.points || []).slice(0, m.marks).map(l => show(l[0])).join(', ') + '.';
+  }
+  for (const fam of MK_FAMILIES) {
+    const ag = {}, rg = mkGroups_(a, fam); A.forEach(x => mkGroups_(x, fam).forEach(i => ag[i] = 1));
+    if (!Object.keys(ag).length || !rg.length) continue;
+    const bad = rg.filter(i => !ag[i]), good = rg.filter(i => ag[i]), want = fam[Number(Object.keys(ag)[0])][0];
+    if (bad.length && good.length) return 'Your answer names both ' + show(fam[good[0]][0]) + ' and ' + show(fam[bad[0]][0]) + ' – choose one. The answer is ' + show(want) + '.';
+    if (bad.length) return 'This names ' + show(fam[bad[0]][0]) + '; the answer is ' + show(want) + '.';
+  }
+  const ak = [].concat.apply([], A.map(mkKeys_)), rk = mkKeys_(a), bare = mkBareMajor_(a) !== a;
+  if (ak.length && ak.every(k => / minor$/.test(k)) && bare && !rk.length) return 'The quality is missing: minor must be stated (for example ' + show(ak[0].replace(/ minor$/, '') + ' minor') + '). A note name on its own means major.';
+  if (ak.length && rk.length && rk.some(k => ak.indexOf(k) < 0)) return 'This names ' + show(rk.find(k => ak.indexOf(k) < 0)) + '; the answer is ' + show(ak[0]) + '.';
+  const ai = [].concat.apply([], A.map(mkIvs_)), ri = mkIvs_(a);
+  if (ai.length && !ri.length && /\b(\d+(st|nd|rd|th)|octave)\b/.test(a)) return 'The interval quality is missing: say ' + show(ai[0]) + '.';
+  if (ai.length && ri.length && ri.some(k => ai.indexOf(k) < 0)) return 'This names a ' + ri.find(k => ai.indexOf(k) < 0) + '; the interval is a ' + ai[0] + '.';
+  const W = (wrongOpts || []).map(mkCanon_).filter(w => w.length > 2 && mkHas_(a, w));
+  if (W.length) return 'This describes ' + show(W[0]) + ', which is one of the other options; the answer is ' + show(right) + '.';
+  return 'Good try – the key word needed here is ' + show((acc || [right])[0]) + '.';
+}
+
+  function tMark(key,ans){ return mkMark_({marks:key.mk||1,points:key.pts||null,ordered:!!key.ord,full:key.full||null,block:key.blk||null}, key.acc||[key.c], ans, (key.o||[]).filter(o=>o!==key.c)); }
+  function tOk(key,ans){ const m=tMark(key,ans); return m.got>=m.marks; }
+function o12Norm_(s) {
+  return String(s || '').toLowerCase().replace(/♭/g, 'b').replace(/♯/g, '#').replace(/♮/g, '')
+    .replace(/\b([a-g])\s*-?\s*flat\b/g, '$1b').replace(/\b([a-g])\s*-?\s*sharp\b/g, '$1#').replace(/\b([a-g])\s*natural\b/g, '$1')
+    .replace(/[–—−]/g, '-').replace(/\s+/g, ' ').trim();
+}
+function o12Any_(t, list) { return (list || []).some(r => new RegExp(r, 'i').test(t)); }
+function o12Pos_(t, list) { let best = -1; (list || []).forEach(r => { const m = new RegExp(r, 'i').exec(t); if (m && (best < 0 || m.index < best)) best = m.index; }); return best; }
+// ---- Spelling tolerance for the auto-marker (added 20 Nov 2026, Ngoni). Used by the Y12 OOLA and the Harmony and Tonality tests;
+// typedOk_ in Code.gs uses the same rules for typed set-work test answers and the Y13 OOLA.
+// A clear, unintentional spelling slip in a music term earns the mark:
+//   'interupted' → interrupted, 'phyrgian' → phrygian, 'perfec' → perfect, 'minor 2rd' → minor 2nd.
+// Safeguards, so a different answer is never mistaken for a slip:
+//   • only words of 5+ letters are corrected – note names, numbers and Roman numerals are never touched;
+//   • the slip must start with the same letter as the term (so 'perfect' can never become 'imperfect');
+//   • one slip allowed (two in words of 9+ letters); a swapped pair of letters counts as one slip;
+//   • a word that is itself a term in the rule (major, minor, perfect, plagal …) is never changed;
+//   • if the slip is equally close to two terms, it is left alone;
+//   • the corrected reading is used only if it scores higher, and the 'Why' column says what was read.
+function o12Ordinals_(t) {   // '2rd' → '2nd', '3th' → '3rd', '5nd' → '5th' …
+  return t.replace(/\b(\d+)\s*(st|nd|rd|th)\b/g, (m, n) => {
+    const k = Number(n) % 100, e = (k >= 11 && k <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[k % 10] || 'th');
+    return n + e;
+  });
+}
+function o12Dist_(a, b, cap) {   // optimal-string-alignment distance (counts a swapped pair as one), stops early past cap
+  if (Math.abs(a.length - b.length) > cap) return cap + 1;
+  const d = [];
+  for (let i = 0; i <= a.length; i++) { d[i] = [i]; }
+  for (let j = 0; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    let rowMin = Infinity;
+    for (let j = 1; j <= b.length; j++) {
+      const c = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      rowMin = Math.min(rowMin, d[i][j]);
+    }
+    if (rowMin > cap) return cap + 1;
+  }
+  return d[a.length][b.length];
+}
+function o12Vocab_(rule) {   // the music terms named in this part's rule (accept and reject lists)
+  const v = {};
+  (rule.points || []).forEach(pt => [].concat(pt.re || [], pt.all || [], pt.not || []).forEach(r =>
+    (String(r).toLowerCase().replace(/\\[a-z]/g, ' ').match(/[a-z]{5,}/g) || []).forEach(w => v[w] = true)));
+  return Object.keys(v);
+}
+function o12Respell_(t, rule) { return o12RespellWords_(t, o12Vocab_(rule)); }
+function o12RespellWords_(t, vocab) {   // returns {text, fixes[]}
+  const known = {}, fixes = [];
+  vocab.forEach(w => known[w] = true);
+  const text = t.replace(/[a-z]{5,}/g, w => {
+    if (known[w]) return w;
+    const cap = w.length >= 7 ? 2 : 1;   // 1 Dec 2026: two slips allowed from 7 letters (stacatto, pizacato)
+    let best = null, bestD = cap + 1, tie = false;
+    vocab.forEach(v => {
+      if (v[0] !== w[0]) return;
+      if (w.length < v.length && v.indexOf(w) === 0 && v.length - w.length > cap) return;
+      const dd = o12Dist_(w, v, cap);
+      if (dd < bestD) { best = v; bestD = dd; tie = false; } else if (dd === bestD && v !== best) tie = true;
+    });
+    if (!best || tie || bestD > cap) return w;
+    fixes.push(w + ' → ' + best); return best;
+  });
+  return { text: text, fixes: fixes };
+}
+
+  // ---------- unlabelled tests ----------
+  function showTests(){ TCACHE=null; start(); setTimeout(()=>{ const s=$("#extSlot"); if(s) s.scrollIntoView({behavior:"smooth",block:"start"}); },50); }
+  function showTestsOld(){
+    audio.pause(); WHERE="Tests"; focusOff(); $("#card").innerHTML='<p class="spin">Loading tests…</p>';
+    run("getTests").then(T=>{
+      if(!T.unlocked){ $("#card").innerHTML=`<p class="question">Tests are locked</p><p class="note">Answer every question in this set work (${T.answered}/${T.total} so far) and score 50% or more first time to unlock the tests. The tests don't tell you which part of the piece you are hearing.</p>`; return; }
+      $("#card").innerHTML=`<p class="question">Tests: where are we in the piece?</p><p class="note">Each test has about 10 questions from anywhere in the piece. No section or bar numbers, one attempt per question, no retries. ${T.tests.length>5?"Tests 4 to 10":"Tests 4 and 5"}: type your answers.</p><div class="games">${T.tests.map(x=>`<button class="game" type="button" data-t="${x.t}"><b>${x.ext?"Extended test":"Test"} ${x.t}${x.typed?" · typed":""}${x.answered>=x.n&&x.right/x.n<PASS?' <span class="pill rR">Redo needed</span>':(x.attempt>1?` · attempt ${x.attempt}`:"")}</b><span>${x.answered?`${x.right}/${x.n} · Grade ${esc(x.grade)}${x.answered<x.n?` · ${x.answered}/${x.n} done`:""}`:`${x.n} questions`}</span></button>`).join("")}</div>`;
+      if(T.isTest){ $("#card").insertAdjacentHTML("beforeend",'<p class="note"><b>Test account:</b> all the tests are open for you and your answers never count. <button class="btn ghost" id="treset" type="button">Clear my test answers</button></p>');
+        $("#treset").addEventListener("click",()=>{ $("#card").innerHTML='<p class="spin">Clearing…</p>'; run("resetMine","tests").then(()=>showTests()).catch(e=>{$("#card").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'}); }); }
+      document.querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>{ const x=T.tests.find(y=>y.t===+b.dataset.t); if(x&&x.answered>=x.n&&x.right/x.n<PASS) testRedo(x); else runTest(+b.dataset.t); }));
+    }).catch(e=>{$("#card").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'});
+  }
+  function testRedo(x){
+    audio.pause();
+    $("#card").innerHTML=`<p class="question">Time to redo Test ${x.t}</p>
+      <p>You scored <b>${x.right} of ${x.n}</b> (${Math.round(100*x.right/x.n)}%). You need <b>50% or more</b> to pass a test, so let's try it again – you've got this.</p>
+      <p class="note">This is attempt ${(x.attempt||1)+1}. The questions and the A–D answers are in a new order. Your new score replaces the old one, and your teacher can still see every attempt.</p>
+      <div class="nav"><button class="btn ghost" id="tbk" type="button">Back to tests</button><button class="btn" id="goTR" type="button">Start the redo</button></div><p class="err" id="trErr"></p>`;
+    $("#tbk").addEventListener("click",showTests);
+    $("#goTR").addEventListener("click",()=>{ $("#goTR").disabled=true; $("#goTR").textContent="Getting it ready…";
+      run("startTestRedo",x.t).then(()=>runTest(x.t)).catch(e=>{$("#goTR").disabled=false; $("#goTR").textContent="Start the redo"; $("#trErr").textContent=e.message||e}); });
+  }
+  function runTest(t){
+    if(t>=11&&!TINTRO[t]) return showWlIntro(t);
+    $("#card").innerHTML='<p class="spin">Loading…</p>';
+    run("startTest",t).then(Q=>{
+      let i=Q.findIndex(q=>!q.done); if(i<0) i=Q.length; let right=Q.reduce((a,q)=>a+(q.done?(+q.done.ok||0):0),0);
+      focusOn("test",(D.title||"")+(t>=11?" · Wider listening test "+(t-10):" · Extension test "+t),""); FB.test={right,done:Q.filter(q=>q.done).length,n:Q.length}; fbar();
+      const next=()=>{ FB.test={right,done:Math.min(i,Q.length),n:Q.length}; $("#fSub").textContent=i<Q.length?"Question "+(i+1)+" of "+Q.length:"Finished"; fbar();
+        if(i>=Q.length){ const fail=right/Q.length<PASS;
+          $("#card").innerHTML=`<p class="question">Extension test ${t} finished: ${r1(right)}/${Q.length}</p>${fail?`<p>That's under 50%, so this test needs a redo – the questions and answers will be in a new order. Go over the questions you missed first.</p><div class="nav"><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="tb" type="button">Back to tests</button><button class="btn ghost" id="tm" type="button">Go over missed questions</button></span><button class="btn" id="tr" type="button">Redo Test ${t}</button></div>`:`<p class="note">Your score is saved.</p><div class="nav"><button class="btn ghost" id="tb" type="button">Back to tests</button>${right<Q.length?'<button class="btn" id="tm" type="button">Go over missed questions</button>':""}</div>`}`;
+          const tmb=$("#tm"); if(tmb) tmb.addEventListener("click",showMissed);
+          $("#tb").addEventListener("click",showTests); const tr=$("#tr"); if(tr) tr.addEventListener("click",()=>run("getTests").then(T=>{const x=T.tests.find(y=>y.t===t); x?testRedo(x):showTests()})); return; }
+        const q=Q[i]; let listens=0; const t0=Date.now(); heardQ=null; heard=y12(); prefetch(Q.slice(i,i+4));
+        $("#card").innerHTML=`<p class="note">Extension test ${t} · Question ${i+1} of ${Q.length} · ${esc(q.topic)}</p><p class="question">${dyn(q.q)} <span class="marks" style="white-space:nowrap;font-weight:600">${mkLabel(q.mk)}</span></p>
+          <p><button class="btn" id="tp" type="button">▶ Play the extract</button> <span class="time" id="tt"></span></p>
+          ${lockNote}
+          ${q.typed?`<p>${tyBoxes("ta",q.mk,true)}</p><p><button class="btn locked" id="ts" type="button" disabled>Submit</button></p>`
+            :`<div class="opts">${q.opts.map((o,k)=>`<button class="opt locked" disabled type="button" data-i="${o.i}"><span class="k">${"ABCD"[k]}</span><span>${dyn(cleanOpts(q.opts.map(x=>x.t))[k])}</span></button>`).join("")}</div>`}<div id="tf"></div>${scoreBlock({score:q.score,bars:q.sbars||"the extract"})}`;
+        wireScore();
+        if(y12()) unlockOpts();   // Year 12: answers open straight away
+        // same rules as practice: play/pause only, no skipping, answers unlock once the whole extract has played
+        const tp=$("#tp"), tt=$("#tt"), tsync=()=>{ if(!document.body.contains(tp)) return; tp.textContent=audio.paused?"▶ Play the extract":"❚❚ Pause"; tt.textContent=fmt(audio.currentTime)+" / "+fmt(audio.duration||0); };
+        addScrub(tt.parentNode,audio);
+        audio.pause(); loadedId=null;
+        audio.ontimeupdate=tsync; audio.onloadedmetadata=tsync; audio.onpause=tsync;
+        audio.onplay=()=>{ if(audio.currentTime<0.5) listens++; tsync(); if(y13()&&heardQ===q.id){ heard=true; unlockOpts(); } };
+        audio.onended=()=>{ tsync(); if(heardQ===q.id){ heard=true; unlockOpts(); } };
+        tp.addEventListener("click",()=>{
+          if(heardQ!==q.id){ tp.disabled=true; getAudio(q.id).then(src=>{ tp.disabled=false; heardQ=q.id; audio.reset(); audio.src=src; audio.play().catch(()=>{}); }).catch(()=>{tp.disabled=false; delete audioCache[q.id]; tt.textContent="Audio failed – press ▶ to retry"}); return; }
+          if(audio.paused){ if(audio.ended) audio.restart(); audio.play().catch(()=>{}) } else audio.pause();
+        });
+        // 24 Nov 2026 (no wait after answering): mark here from the scrambled key, show it at once, save in the background
+        const send=ans=>{ document.querySelectorAll(".opt,#ts,[data-tb=ta]").forEach(b=>b.disabled=true); audio.pause();
+          const key=q.k?deob(q.id,q.k):null, local=null;   // 2 Dec 2026: every test answer is saved and confirmed by the server before its verdict is shown
+          const paint=r=>{ const rm={got:r.got!==undefined?r.got:(r.ok?1:0),marks:r.marks||1}; $("#tf").innerHTML=`<div class="feedback ${r.ok?"ok":"no"}"><b>${mkFb(rm,r.correct)}</b>${!r.ok&&r.why?`<span style="display:block;margin-top:4px">${esc(r.why)}</span>`:""}<span style="display:block;margin-top:4px">${dyn(r.exp||"")}</span>${SAVED_TICK}</div><p><button class="btn" id="tn" type="button">Next</button></p>`; nudgeWriter();
+            $("#tn").addEventListener("click",()=>{i++;next()}); };
+          const qi=i, TA=[t,q.id,ans,listens,(Date.now()-t0)/1000], trid=newRid(); FLY.add(trid); if(me.email){ OUT_ME=OUT_ME||String(me.email).toLowerCase(); outAdd({rid:trid,fn:"submitTest",gid:GID,a:TA,who:String(me.email).toLowerCase(),t:Date.now()}); }
+          const go=n=>run("submitTest",...TA,trid).then(r=>{ outDel(trid); FLY.delete(trid); return r; },e=>{ const msg=String(e&&e.message||e); if(n<3&&!/play|Unknown|Not in/i.test(msg)) return new Promise(r=>setTimeout(r,2000)).then(()=>go(n+1)); FLY.delete(trid); if(!(me.email&&OUT_ERR.test(msg))) outDel(trid); throw e; });
