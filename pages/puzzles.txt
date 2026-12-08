@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f7f7f7;--surface:#fff;--ink:#121212;--muted:#666a70;--line:#d3d6da;--navy:#213453;--brand:#06afd9;
+--hl:#a7d8ff;--hl2:#ffda00;--good:#6aaa64;--near:#c9b458;--miss:#787c7e;
+--c1:#f9df6d;--c2:#a0c35a;--c3:#b0c4ef;--c4:#ba81c5}
+*{box-sizing:border-box;min-width:0}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+.top{background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 18px}
+.top .t{flex:1;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrap{max-width:1100px;margin:0 auto;padding:18px 16px 60px}
+.panel{background:var(--surface);border:1px solid var(--line);padding:22px}
+h1{margin:0 0 4px;font-size:30px}h2{margin:0 0 6px;font-size:22px}.note{color:var(--muted);font-size:14px}
+.btn{font:inherit;font-weight:600;font-size:15px;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:999px;padding:9px 18px;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--ink)}.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,.cell:focus-visible,.tile:focus-visible,.key:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.lvl{font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:22px 0 8px}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.set{background:#fff;border:1px solid var(--line);padding:14px;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.set:hover{border-color:var(--ink)}.set b{font-size:16px}.set .dots{display:flex;gap:6px;font-size:12px;color:var(--muted)}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:16px}
+.game{border:1px solid var(--line);background:#fff;padding:18px;cursor:pointer;text-align:left;font:inherit;display:flex;flex-direction:column;gap:8px}
+.game:hover{border-color:var(--ink)}.game .ic{width:44px;height:44px;display:grid;place-items:center;font-weight:800;font-size:20px;color:#fff}
+.game b{font-size:19px}.done{color:#1e7a46;font-weight:700;font-size:13px}
+.back{background:none;border:0;font:inherit;color:var(--navy);font-weight:600;cursor:pointer;padding:0;margin-bottom:10px}
+/* crossword */
+.cw{display:grid;grid-template-columns:minmax(0,auto) minmax(260px,1fr);gap:22px;align-items:start}
+@media (max-width:820px){.cw{grid-template-columns:1fr}}
+.clue-bar{background:var(--hl);padding:10px 12px;font-weight:600;margin-bottom:10px;min-height:46px}
+.grid{display:grid;border:2px solid var(--ink);width:max-content;max-width:100%;background:var(--ink);gap:1px;touch-action:manipulation}
+.cell{width:34px;height:34px;background:#fff;position:relative;display:grid;place-items:center;font-weight:700;font-size:19px;text-transform:uppercase;cursor:pointer;user-select:none}
+.cell.blk{background:var(--ink);cursor:default}.cell .n{position:absolute;top:1px;left:2px;font-size:9px;font-weight:600}
+.cell.word{background:var(--hl)}.cell.cur{background:var(--hl2)}.cell.bad{color:#d0011b}.cell.rev{color:#2860d8}.cell.ok{color:#1e7a46}
+@media (max-width:520px){.cell{width:24px;height:24px;font-size:14px}.cell .n{font-size:7px}}
+.clues{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-height:560px;overflow:auto}
+@media (max-width:520px){.clues{grid-template-columns:1fr}}
+.clues h3{margin:0 0 6px;font-size:14px;letter-spacing:.05em;text-transform:uppercase;border-bottom:1px solid var(--line);padding-bottom:4px}
+.clues ol{list-style:none;margin:0;padding:0}.clues li{padding:5px 8px;cursor:pointer;font-size:14px;display:flex;gap:8px;border-left:4px solid transparent}
+.clues li b{min-width:20px}.clues li.on{background:var(--hl);border-left-color:var(--navy)}.clues li.solved{color:var(--muted)}
+#kin{position:absolute;opacity:0;width:1px;height:1px;left:-9999px}
+/* connections */
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:620px;margin:14px auto}
+.tile{background:#efefe6;border:0;border-radius:8px;min-height:72px;font:inherit;font-weight:700;font-size:15px;text-transform:uppercase;cursor:pointer;padding:6px;line-height:1.2;word-break:break-word}
+.tile.sel{background:#5a594e;color:#fff}
+.grp{grid-column:1/-1;border-radius:8px;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px}
+.grp b{text-transform:uppercase;font-size:15px}.grp span{text-transform:uppercase;font-size:14px}
+.lives{display:flex;gap:6px;justify-content:center;align-items:center;margin:8px 0}.lives i{width:14px;height:14px;border-radius:50%;background:#5a594e;display:inline-block}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+/* wordle */
+.wbd{display:grid;gap:6px;justify-content:center;margin:14px 0}
+.wrow{display:grid;gap:6px}.wt{width:54px;height:54px;border:2px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:26px;text-transform:uppercase;background:#fff}
+@media (max-width:520px){.wt{width:40px;height:40px;font-size:20px}}
+.wt.f{border-color:#878a8c}.wt.g{background:var(--good);border-color:var(--good);color:#fff}.wt.y{background:var(--near);border-color:var(--near);color:#fff}.wt.x{background:var(--miss);border-color:var(--miss);color:#fff}
+.kb{display:flex;flex-direction:column;gap:6px;align-items:center;margin-top:10px}.kb div{display:flex;gap:5px}
+.key{min-width:38px;height:52px;border:0;border-radius:4px;background:#d3d6da;font:inherit;font-weight:700;cursor:pointer;padding:0 8px;text-transform:uppercase}
+@media (max-width:520px){.key{min-width:28px;height:46px;padding:0 4px}}
+.key.g{background:var(--good);color:#fff}.key.y{background:var(--near);color:#fff}.key.x{background:var(--miss);color:#fff}
+.hint{background:#f4f6fa;border-left:4px solid var(--navy);padding:10px 14px;margin:10px auto;max-width:620px}
+/* word search */
+.ws{display:grid;grid-template-columns:auto minmax(240px,1fr);gap:22px;align-items:start}@media (max-width:820px){.ws{grid-template-columns:1fr}}
+.wsg{display:grid;gap:2px;user-select:none;touch-action:none;width:max-content;max-width:100%}
+.wc{width:34px;height:34px;display:grid;place-items:center;font-weight:700;font-size:18px;border-radius:50%;cursor:pointer}
+@media (max-width:520px){.wc{width:26px;height:26px;font-size:15px}}
+.wc.drag{background:var(--hl)}.wc.found{background:var(--c3)}
+.wsl{list-style:none;padding:0;margin:0}.wsl li{padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.wsl li.got{color:var(--muted)}.wsl li.got b{color:#1e7a46}
+.msg{text-align:center;font-weight:700;min-height:24px;margin:6px 0}
+.toast{position:fixed;left:50%;top:80px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;font-weight:700;display:none;z-index:50}
+.err{color:#d0011b}
+</style>
+<?!= include_('Theme') ?>
+</head>
+<body>
+<div class="top"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.remove()"><div class="t" id="tt">Interactive Games</div></div>
+<div class="wrap"><div id="app" class="panel">Loading…</div></div>
+<div class="toast" id="toast"></div>
+<input id="kin" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-hidden="true">
+<script>
+{
+const HOME=<?!= JSON.stringify(home) ?>;
+const run=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
+const $=s=>document.querySelector(s), app=$("#app");
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",1800)};
+const fail=e=>{app.innerHTML='<p class="err">'+esc(e&&e.message||e)+'</p><p><button class="btn ghost" onclick="location.reload()">Try again</button></p>'};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a};
+// progress is kept in this browser only (never sent to the results sheets)
+const store={get(k){try{return JSON.parse(localStorage.getItem("pz:"+k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem("pz:"+k,JSON.stringify(v))}catch(e){}}};
+let M=null, SET=null, keyHandler=null;
+const NAMES={crossword:"Crossword",connections:"Connections",wordle:"Wordle",search:"Word search"};
+const BLURB={crossword:"Fill the grid from clues written from this set work.",connections:"Sort sixteen terms into four groups by musical element.",wordle:"Guess the set-work term in six tries.",search:"Find the hidden answers to the clues."};
+const ICON={crossword:["#213453","✚"],connections:["#ba81c5","▦"],wordle:["#6aaa64","W"],search:["#06afd9","⌕"]};
+function setKeys(h){ keyHandler=h; }
+document.addEventListener("keydown",e=>{ if(keyHandler&&!e.metaKey&&!e.ctrlKey&&!e.altKey) keyHandler(e); });
+
+// 24 Nov 2026 (speed): the puzzle menu appears instantly from this browser's last copy; then every set work's puzzles are
+// fetched in the background, so opening a set work is instant too.
+const SETS={}, LSG=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}, LSS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function prefetchSets(){ (M.sets||[]).forEach(s=>{ if(!SETS[s.id]){ const c=LSG("pzSet:v1:"+s.id); if(c) SETS[s.id]=c; }
+  run("getPuzzleSet",s.id).then(x=>{ if(x&&!x.gate){ SETS[s.id]=x; LSS("pzSet:v1:"+s.id,x); } }).catch(()=>{}); }); }
+function load(){ const c=LSG("pzMenu:v1"); if(c&&!c.gate){ M=c; menu(); }
+  run("getPuzzleMenu").then(m=>{ const fresh=JSON.stringify(m)!==JSON.stringify(c); M=m; if(!m.gate) LSS("pzMenu:v1",m); if(fresh&&(!c||document.querySelector("[data-set]"))) menu(); if(!m.gate) prefetchSets(); }).catch(e=>{ if(!c) fail(e); }); }
+function menu(){
+  setKeys(null);
+  if(M.gate){ app.innerHTML=`<h1>Interactive Games</h1><p>${esc(M.gate)}</p><p><a class="btn ghost" target="_top" href="${esc(HOME)}">Listening Games menu</a></p>`; return; }
+  const by=l=>M.sets.filter(s=>s.level===l);
+  const card=s=>{ const done=Object.keys(NAMES).filter(g=>s.games[g]&&store.get(s.id+":"+g+":done")).length, n=Object.keys(NAMES).filter(g=>s.games[g]).length;
+    return `<button class="set" data-set="${esc(s.id)}"><b>${esc(s.work)}</b><span class="dots">${n} puzzles${done?` · ${done} solved`:""}</span></button>`; };
+  app.innerHTML=`<h1>Interactive Games</h1><p class="note">Crosswords, Connections, Wordle and word searches for every set work. All the clues come from your set-work questions. Puzzles are for practice: they do not count towards your grades or the leaderboards.</p>
+    ${M.krillion?`<p class="lvl">A level</p><div class="sets"><a class="set" style="display:block;text-decoration:none;color:inherit" target="_top" href="${esc(M.krillion)}"><b>Music Krillion</b><span class="dots">Seven set-work questions a day. Type any correct answer: the rarer it is, the deeper you dive.</span></a></div>`:""}
+    ${M.krillionGcse?`<p class="lvl">GCSE</p><div class="sets"><a class="set" style="display:block;text-decoration:none;color:inherit" target="_top" href="${esc(M.krillionGcse)}"><b>Music Krillion</b><span class="dots">Set-work listening and every term in the GCSE glossary. Type any correct answer: the rarer it is, the deeper you dive.</span></a></div>`:""}
+    ${by("gcse").length?`<p class="lvl">GCSE set works</p><div class="sets">${by("gcse").map(card).join("")}</div>`:""}
+    ${by("alevel").length?`<p class="lvl">A level set works</p><div class="sets">${by("alevel").map(card).join("")}</div>`:""}
+    <p style="margin-top:22px"><a class="btn ghost" target="_top" href="${esc(HOME)}">Listening Games menu</a></p>`;
+  app.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>openSet(b.dataset.set));
+}
+function openSet(id){
+  const ready=(SET&&SET.id===id)?SET:(SETS[id]||LSG("pzSet:v1:"+id));
+  if(!ready) app.innerHTML="Loading…";
+  (ready?Promise.resolve(ready):run("getPuzzleSet",id).then(x=>{ if(x&&!x.gate){ SETS[id]=x; LSS("pzSet:v1:"+id,x); } return x; })).then(s=>{ if(s.gate){M=s;return menu();} SET=s; setHub(); }).catch(fail);
+}
+function setHub(){
+  setKeys(null); $("#tt").textContent="Interactive Games · "+SET.work;
+  const have={crossword:SET.crossword&&SET.crossword.words.length,connections:!!SET.connections,wordle:SET.wordle&&SET.wordle.length,search:SET.search&&SET.search.words.length};
+  app.innerHTML=`<button class="back" id="bk">‹ All set works</button><h2>${esc(SET.work)}</h2>
+   <div class="games">${Object.keys(NAMES).filter(g=>have[g]).map(g=>`<button class="game" data-g="${g}"><span class="ic" style="background:${ICON[g][0]}">${ICON[g][1]}</span><b>${NAMES[g]}</b><span class="note">${BLURB[g]}</span>${store.get(SET.id+":"+g+":done")?'<span class="done">✓ Solved</span>':""}</button>`).join("")}</div>`;
+  $("#bk").onclick=()=>{ $("#tt").textContent="Interactive Games"; menu(); };
+  app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>({crossword,connections,wordle,search})[b.dataset.g]());
+  window.scrollTo(0,0);
+}
+const head=g=>`<button class="back" id="bk">‹ ${esc(SET.work)}</button><h2>${NAMES[g]}</h2>`;
+const wireBack=()=>{ $("#bk").onclick=()=>{ $("#kin").blur(); setHub(); }; };
+const WON={};   // answer chimes (27 Nov 2026): fanfare once when a puzzle is solved by the pupil, never on reopening a finished one
+const solved=g=>{ const k=SET.id+":"+g; if(!WON[k]&&(!navigator.userActivation||navigator.userActivation.isActive)){ WON[k]=1; window.lgChime&&lgChime("up"); } store.set(k+":done",1); };
+
+/* ---------------- Crossword ---------------- */
+function crossword(){
+  const C=SET.crossword, R=C.rows, K=C.cols, key=SET.id+":cw";
+  const sol=[...Array(R)].map(()=>Array(K).fill(null)), num={}, cellWords={};
+  C.words.forEach((w,i)=>{ for(let j=0;j<w.w.length;j++){ const r=w.r+(w.d==="D"?j:0), c=w.c+(w.d==="A"?j:0); sol[r][c]=w.w[j]; (cellWords[r+","+c]=cellWords[r+","+c]||{})[w.d]=i; } num[w.r+","+w.c]=w.n; });
+  let fill=store.get(key)||[...Array(R)].map(()=>Array(K).fill("")), marks={}, cur={r:C.words[0].r,c:C.words[0].c,d:C.words[0].d};
+  const wordAt=(r,c,d)=>{ const o=cellWords[r+","+c]||{}; return o[d]!=null?o[d]:o[d==="A"?"D":"A"]; };
+  app.innerHTML=`${head("crossword")}<p class="note">Click a square or a clue, then type. Click the same square again to switch between across and down. Numbers in brackets give the letters in each word.</p>
+   <div class="cw"><div><div class="clue-bar" id="cb"></div><div class="grid" id="g" style="grid-template-columns:repeat(${K},auto)"></div>
+   <div class="row" style="margin-top:12px"><button class="btn ghost" id="chk">Check</button><button class="btn ghost" id="rvl">Reveal word</button><button class="btn ghost" id="rva">Reveal all</button><button class="btn ghost" id="clr">Clear</button></div><p class="msg" id="msg"></p></div>
+   <div class="clues"><div><h3>Across</h3><ol id="ca"></ol></div><div><h3>Down</h3><ol id="cd"></ol></div></div></div>`;
+  wireBack();
+  const g=$("#g");
+  for(let r=0;r<R;r++) for(let c=0;c<K;c++){ const d=document.createElement("div"); d.className="cell"+(sol[r][c]?"":" blk"); d.dataset.r=r; d.dataset.c=c;
+    if(sol[r][c]){ d.tabIndex=-1; d.innerHTML=(num[r+","+c]?`<span class="n">${num[r+","+c]}</span>`:"")+`<span class="v"></span>`; d.onclick=()=>{ if(cur.r===r&&cur.c===c) cur.d=cur.d==="A"?"D":"A"; else { cur.r=r; cur.c=c; if(!(cellWords[r+","+c]||{})[cur.d]) cur.d=cur.d==="A"?"D":"A"; } draw(); focusKin(); }; }
+    g.appendChild(d); }
+  const li=(w,i)=>`<li data-i="${i}"><b>${w.n}</b><span>${esc(w.clue)} ${esc(w.en)}</span></li>`;
+  $("#ca").innerHTML=C.words.map((w,i)=>w.d==="A"?li(w,i):"").join(""); $("#cd").innerHTML=C.words.map((w,i)=>w.d==="D"?li(w,i):"").join("");
+  app.querySelectorAll(".clues li").forEach(l=>l.onclick=()=>{ const w=C.words[l.dataset.i]; cur={r:w.r,c:w.c,d:w.d}; const e=firstEmpty(w); if(e){cur.r=e[0];cur.c=e[1];} draw(); focusKin(); });
+  const cells=(w)=>[...Array(w.w.length)].map((_,j)=>[w.r+(w.d==="D"?j:0),w.c+(w.d==="A"?j:0)]);
+  const firstEmpty=w=>cells(w).find(([r,c])=>!fill[r][c]);
+  function draw(){
+    const wi=wordAt(cur.r,cur.c,cur.d), w=C.words[wi]; cur.d=w.d; const on={}; cells(w).forEach(([r,c])=>on[r+","+c]=1);
+    g.querySelectorAll(".cell:not(.blk)").forEach(d=>{ const r=+d.dataset.r,c=+d.dataset.c,k=r+","+c; d.querySelector(".v").textContent=fill[r][c]||"";
+      d.className="cell"+(on[k]?" word":"")+(r===cur.r&&c===cur.c?" cur":"")+(marks[k]?" "+marks[k]:""); });
+    $("#cb").innerHTML=`<b>${w.n} ${w.d==="A"?"Across":"Down"}</b> · ${esc(w.clue)} ${esc(w.en)}`;
+    app.querySelectorAll(".clues li").forEach(l=>{ const x=C.words[l.dataset.i]; l.classList.toggle("on",+l.dataset.i===wi); l.classList.toggle("solved",cells(x).every(([r,c])=>fill[r][c])); });
+    const on1=app.querySelector(".clues li.on"); if(on1&&on1.scrollIntoViewIfNeeded) on1.scrollIntoViewIfNeeded(false);
+    store.set(key,fill);
+    if(C.words.every(x=>cells(x).every(([r,c])=>fill[r][c]===sol[r][c]))){ $("#msg").textContent="Solved – well done!"; solved("crossword"); }
+  }
+  function step(dir){ const w=C.words[wordAt(cur.r,cur.c,cur.d)], cs=cells(w), i=cs.findIndex(([r,c])=>r===cur.r&&c===cur.c), n=cs[i+dir]; if(n){cur.r=n[0];cur.c=n[1];} }
+  function put(ch){ fill[cur.r][cur.c]=ch; delete marks[cur.r+","+cur.c]; step(1); draw(); }
+  const kin=$("#kin");
+  setKeys(e=>{ const k=e.key;
+    if(/^[a-zA-Z]$/.test(k)){ if(e.target===kin) return; e.preventDefault(); put(k.toUpperCase()); }
+    else if(k==="Backspace"){ e.preventDefault(); if(!fill[cur.r][cur.c]) step(-1); fill[cur.r][cur.c]=""; draw(); }
+    else if(k.startsWith("Arrow")){ e.preventDefault(); const dr=k==="ArrowDown"?1:k==="ArrowUp"?-1:0, dc=k==="ArrowRight"?1:k==="ArrowLeft"?-1:0, nd=dr?"D":"A";
+      if(cur.d!==nd&&(cellWords[cur.r+","+cur.c]||{})[nd]!=null){cur.d=nd;} else { let r=cur.r+dr,c=cur.c+dc; while(r>=0&&c>=0&&r<R&&c<K&&!sol[r][c]){r+=dr;c+=dc;} if(r>=0&&c>=0&&r<R&&c<K){cur.r=r;cur.c=c;} } draw(); }
+    else if(k===" "||k==="Tab"){ e.preventDefault(); const wi=wordAt(cur.r,cur.c,cur.d), n=C.words[(wi+(e.shiftKey?C.words.length-1:1))%C.words.length]; cur={r:n.r,c:n.c,d:n.d}; draw(); } });
+  const focusKin=()=>{ if(matchMedia("(pointer:coarse)").matches){ kin.value=""; kin.focus(); } };
+  kin.oninput=()=>{ const v=kin.value.replace(/[^a-z]/gi,""); if(v) put(v.slice(-1).toUpperCase()); kin.value=""; };
+  $("#chk").onclick=()=>{ let bad=0; for(let r=0;r<R;r++)for(let c=0;c<K;c++) if(fill[r][c]){ const ok=fill[r][c]===sol[r][c]; if(!ok){marks[r+","+c]="bad";bad++;} } draw(); window.lgChime&&lgChime(!bad); $("#msg").textContent=bad?`${bad} letter${bad>1?"s are":" is"} wrong (shown in red).`:"Everything so far is correct."; };
+  $("#rvl").onclick=()=>{ cells(C.words[wordAt(cur.r,cur.c,cur.d)]).forEach(([r,c])=>{ if(fill[r][c]!==sol[r][c]){fill[r][c]=sol[r][c];marks[r+","+c]="rev";} }); draw(); };
+  $("#rva").onclick=e=>{ const b=e.currentTarget; if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="Press again to reveal all"; return; } for(let r=0;r<R;r++)for(let c=0;c<K;c++) if(sol[r][c]&&fill[r][c]!==sol[r][c]){fill[r][c]=sol[r][c];marks[r+","+c]="rev";} draw(); };
+  $("#clr").onclick=e=>{ const b=e.currentTarget; if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="Press again to clear"; return; } fill=[...Array(R)].map(()=>Array(K).fill("")); marks={}; $("#msg").textContent=""; b.dataset.armed=""; b.textContent="Clear"; draw(); };
+  draw(); window.scrollTo(0,0);
+}
+
+/* ---------------- Connections ---------------- */
+function connections(){
+  const G=SET.connections, COL=["var(--c1)","var(--c2)","var(--c3)","var(--c4)"];
+  let left=shuffle(G.flatMap(g=>g.items)), sel=[], found=[], lives=4, tried=[];
+  app.innerHTML=`${head("connections")}<p class="note">Find four groups of four. Each group is a musical element as used in this set work. Choose four tiles and press Submit. You can make four mistakes.</p>
+   <div class="board" id="bd"></div><div class="lives" id="lv"></div><p class="msg" id="msg"></p>
+   <div class="row" style="justify-content:center"><button class="btn ghost" id="shf">Shuffle</button><button class="btn ghost" id="dsl">Deselect all</button><button class="btn" id="sub" disabled>Submit</button></div>`;
+  wireBack(); setKeys(null);
+  function draw(){
+    $("#bd").innerHTML=found.map(i=>`<div class="grp" style="background:${COL[i]}"><b>${esc(G[i].name)}</b><span>${G[i].items.map(esc).join(", ")}</span></div>`).join("")+
+      left.map(t=>`<button class="tile${sel.includes(t)?" sel":""}" data-t="${esc(t)}">${esc(t)}</button>`).join("");
+    $("#lv").innerHTML=lives?`<span class="note">Mistakes remaining:</span> `+"<i></i>".repeat(lives):"";
+    $("#sub").disabled=sel.length!==4||!lives||!left.length;
+    $("#bd").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{ const t=b.dataset.t; if(sel.includes(t)) sel=sel.filter(x=>x!==t); else if(sel.length<4) sel.push(t); draw(); });
+  }
+  $("#shf").onclick=()=>{ left=shuffle(left); draw(); };
+  $("#dsl").onclick=()=>{ sel=[]; draw(); };
+  $("#sub").onclick=()=>{
+    const k=sel.slice().sort().join("|"); if(tried.includes(k)){ toast("Already guessed!"); return; } tried.push(k);
+    const gi=G.findIndex((g,i)=>!found.includes(i)&&sel.every(t=>g.items.includes(t)));
+    if(gi>=0){ found.push(gi); left=left.filter(t=>!sel.includes(t)); sel=[]; if(found.length<4) window.lgChime&&lgChime(true); draw();
+      if(found.length===4){ $("#msg").textContent=`Solved – with ${4-lives} mistake${4-lives===1?"":"s"}.`; solved("connections"); } return; }
+    const near=G.some((g,i)=>!found.includes(i)&&sel.filter(t=>g.items.includes(t)).length===3);
+    window.lgChime&&lgChime(false); lives--; $("#bd").querySelectorAll(".tile.sel").forEach(b=>{b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake");});
+    if(near&&lives) toast("One away…");
+    if(!lives){ G.forEach((g,i)=>{ if(!found.includes(i)) found.push(i); }); left=[]; sel=[]; $("#msg").textContent="Out of mistakes – here are the groups."; }
+    setTimeout(draw,lives?380:0);
+  };
+  draw(); window.scrollTo(0,0);
+}
+
+/* ---------------- Wordle ---------------- */
+const WORDS={};
+function pzWords(n){ if(WORDS[n]) return Promise.resolve(WORDS[n]); const K="pzW:v1:"+n;
+  const mk=s=>{ const S=new Set(); for(let i=0;i+n<=s.length;i+=n) S.add(s.slice(i,i+n)); return (WORDS[n]=S); };
+  let s=null; try{ s=localStorage.getItem(K); }catch(e){} if(s) return Promise.resolve(mk(s));
+  return run("getPuzzleWords",n).then(s=>{ try{ localStorage.setItem(K,s); }catch(e){} return mk(s); }); }
+function wordle(){
+  const L=SET.wordle, k=SET.id+":wd:i"; let idx=store.get(k); if(idx==null||idx>=L.length) idx=Math.floor(Math.random()*L.length);
+  const T=L[idx], W=T.w, N=W.length, MAX=6; let rows=[], cur="", over=false, hint=false; const ks={};
+  app.innerHTML=`${head("wordle")}<p class="note">Guess the ${N}-letter term from this set work in six tries. Green: right letter, right place. Gold: in the word, wrong place. Grey: not in the word. Each guess must be a real word.</p>
+   <div class="wbd" id="wb"></div><p class="msg" id="msg"></p><div id="hn"></div>
+   <div class="row" style="justify-content:center"><button class="btn ghost" id="hb">Show the clue</button><button class="btn ghost" id="nx">New word</button></div><div class="kb" id="kb"></div>`;
+  wireBack();
+  // 24 Nov 2026: guesses must be real words – the English word list (British spellings included) or a term from this set's puzzles
+  let DICT=null, waiting=false; const DP=pzWords(N).catch(()=>new Promise(r=>setTimeout(r,1500)).then(()=>pzWords(N))).catch(()=>new Promise(r=>setTimeout(r,3000)).then(()=>pzWords(N))).then(S=>{ DICT=S; return S; }).catch(()=>null);
+  const TERMS=new Set(JSON.stringify(SET).toUpperCase().match(/[A-Z]{3,}/g)||[]);
+  const score=g=>{ const res=Array(N).fill("x"), cnt={}; for(let i=0;i<N;i++){ if(g[i]===W[i]) res[i]="g"; else cnt[W[i]]=(cnt[W[i]]||0)+1; }
+    for(let i=0;i<N;i++) if(res[i]!=="g"&&cnt[g[i]]){ res[i]="y"; cnt[g[i]]--; } return res; };
+  function draw(){
+    $("#wb").innerHTML=[...Array(MAX)].map((_,r)=>{ const g=rows[r], s=g&&score(g), t=g||(r===rows.length?cur:"");
+      return `<div class="wrow" style="grid-template-columns:repeat(${N},auto)">${[...Array(N)].map((_,i)=>`<div class="wt${s?" "+s[i]:t[i]?" f":""}">${esc(t[i]||"")}</div>`).join("")}</div>`; }).join("");
+    $("#kb").innerHTML=["QWERTYUIOP","ASDFGHJKL","↵ZXCVBNM⌫"].map(r=>`<div>${[...r].map(c=>`<button class="key ${ks[c]||""}" data-k="${c}">${c==="↵"?"Enter":c==="⌫"?"Del":c}</button>`).join("")}</div>`).join("");
+    $("#kb").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>press(b.dataset.k));
+    $("#hn").innerHTML=hint||rows.length>=3||over?`<div class="hint"><b>Clue:</b> ${esc(T.clue)}</div>`:"";
+  }
+  function press(c){
+    if(over) return;
+    if(c==="⌫"){ cur=cur.slice(0,-1); }
+    else if(c==="↵"){ if(cur.length<N){ toast("Not enough letters"); $("#wb").children[rows.length].classList.add("shake"); return; }
+      if(cur!==W&&!TERMS.has(cur)&&!DICT){ if(waiting) return; waiting=true; toast("Checking the word…"); DP.then(S=>{ waiting=false; if(!S) DICT={has:()=>true};   /* list could not load: never block the game */ press("↵"); }); return; }   // list still loading: wait for it rather than let any letters through
+      if(cur!==W&&!TERMS.has(cur)&&DICT&&!DICT.has(cur.toLowerCase())){ toast("Not in word list"); const r=$("#wb").children[rows.length]; r.classList.remove("shake"); void r.offsetWidth; r.classList.add("shake"); return; }
+      rows.push(cur); score(cur).forEach((s,i)=>{ const ch=cur[i], rank={g:3,y:2,x:1}; if(!ks[ch]||rank[s]>rank[ks[ch]]) ks[ch]=s; });
+      if(cur===W){ over=true; $("#msg").textContent=["Genius!","Magnificent!","Impressive!","Splendid!","Great!","Phew!"][rows.length-1]+" The answer was "+T.a.toUpperCase()+"."; solved("wordle"); store.set(k,(idx+1)%L.length); }
+      else if(rows.length===MAX){ over=true; window.lgChime&&lgChime(false); $("#msg").textContent="The answer was "+T.a.toUpperCase()+"."; store.set(k,(idx+1)%L.length); }
+      cur=""; }
+    else if(/^[A-Z]$/.test(c)&&cur.length<N) cur+=c;
+    draw();
+  }
+  setKeys(e=>{ if(e.key==="Enter"){e.preventDefault();press("↵");} else if(e.key==="Backspace"){e.preventDefault();press("⌫");} else if(/^[a-zA-Z]$/.test(e.key)){e.preventDefault();press(e.key.toUpperCase());} });
+  $("#hb").onclick=()=>{ hint=true; draw(); };
+  $("#nx").onclick=()=>{ store.set(k,(idx+1)%L.length); wordle(); };
+  draw(); window.scrollTo(0,0);
+}
+
+/* ---------------- Word search ---------------- */
+function search(){
+  const S=SET.search, N=S.size; let got=store.get(SET.id+":ws")||[], a=null, b=null;
+  app.innerHTML=`${head("search")}<p class="note">Each clue's answer is hidden in the grid: across, down or diagonally. Drag from the first letter to the last (or tap the first letter, then the last).</p>
+   <div class="ws"><div class="wsg" id="wg" style="grid-template-columns:repeat(${N},auto)"></div><div><ol class="wsl" id="wl"></ol><p class="msg" id="msg"></p><button class="btn ghost" id="wr">Start again</button></div></div>`;
+  wireBack(); setKeys(null);
+  const line=(p,q)=>{ if(!p||!q) return []; const dr=Math.sign(q[0]-p[0]), dc=Math.sign(q[1]-p[1]), n=Math.max(Math.abs(q[0]-p[0]),Math.abs(q[1]-p[1]));
+    if(!(p[0]===q[0]||p[1]===q[1]||Math.abs(q[0]-p[0])===Math.abs(q[1]-p[1]))) return [p]; return [...Array(n+1)].map((_,i)=>[p[0]+dr*i,p[1]+dc*i]); };
+  const foundCells=()=>{ const m={}; S.words.forEach((w,i)=>{ if(got.includes(i)) for(let j=0;j<w.w.length;j++) m[(w.r+w.dr*j)+","+(w.c+w.dc*j)]=1; }); return m; };
+  function draw(){
+    const f=foundCells(), dr={}; line(a,b||a).forEach(([r,c])=>dr[r+","+c]=1);
+    $("#wg").innerHTML=S.grid.map((row,r)=>[...row].map((ch,c)=>`<div class="wc${f[r+","+c]?" found":""}${a&&dr[r+","+c]?" drag":""}" data-r="${r}" data-c="${c}">${ch}</div>`).join("")).join("");
+    $("#wl").innerHTML=S.words.map((w,i)=>`<li class="${got.includes(i)?"got":""}">${esc(w.clue)} <b>${got.includes(i)?esc(w.a.toUpperCase()):"("+w.w.length+")"}</b></li>`).join("");
+    if(got.length===S.words.length){ $("#msg").textContent="All found – well done!"; solved("search"); }
+    store.set(SET.id+":ws",got);
+  }
+  const cellAt=e=>{ const t=document.elementFromPoint(e.clientX,e.clientY); return t&&t.dataset&&t.dataset.r!=null?[+t.dataset.r,+t.dataset.c]:null; };
+  const finish=()=>{ const cs=line(a,b||a), s=cs.map(([r,c])=>S.grid[r][c]).join(""), rs=[...s].reverse().join("");
+    const i=S.words.findIndex((w,i)=>!got.includes(i)&&(w.w===s||w.w===rs)); if(i>=0){ got.push(i); toast(S.words[i].a.toUpperCase()); if(got.length<S.words.length) window.lgChime&&lgChime(true); } a=b=null; draw(); };
+  const wg=$("#wg"); let dragging=false, moved=false;
+  wg.addEventListener("pointerdown",e=>{ const p=cellAt(e); if(!p) return; e.preventDefault();
+    if(a&&!moved&&!dragging&&(a[0]!==p[0]||a[1]!==p[1])){ b=p; finish(); return; } a=p; b=null; dragging=true; moved=false; draw(); });
+  wg.addEventListener("pointermove",e=>{ if(!dragging) return; const p=cellAt(e); if(p&&(!b||p[0]!==b[0]||p[1]!==b[1])){ b=p; moved=!(p[0]===a[0]&&p[1]===a[1])||moved; draw(); } });
+  document.addEventListener("pointerup",function up(){ if(!dragging) return; dragging=false; if(moved&&b) finish(); else { b=null; moved=false; draw(); } });
+  $("#wr").onclick=()=>{ got=[]; $("#msg").textContent=""; draw(); };
+  draw(); window.scrollTo(0,0);
+}
+const ping=()=>{ if(document.visibilityState==="visible") try{ google.script.run.withFailureHandler(()=>{}).ping("puzzles", SET?"Puzzles · "+SET.work:"Puzzles",""); }catch(e){} };
+setInterval(ping,60000);
+load();
+}
+</script>
+</body>
+</html>
