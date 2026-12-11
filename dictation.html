@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<title>Dictation</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Noto+Music&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0f4;--surface:#fff;--ink:#1b2130;--muted:#5d6577;--line:#d6dae3;--accent:#a3172e;--accent-soft:#f6e3e6;--good:#1f7a4a;--good-soft:#e2f2e9;--hot:#b45309;--hot-soft:#fdf0e1;
+--display:"Montserrat","Arial Black",system-ui,sans-serif;--body:"Montserrat","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.5}
+.wrap{max-width:820px;margin:0 auto;padding:16px 14px 40px;display:grid;gap:14px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(24px,4vw,34px);margin:0;line-height:1.1}
+h1 small{display:block;font-family:var(--body);font-weight:400;font-size:15px;color:var(--muted)}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 12px;min-width:78px;text-align:center}
+.stat b{display:block;font-family:var(--display);font-size:22px;font-variant-numeric:tabular-nums}.stat span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:14px}
+.btn{border:0;border-radius:6px;padding:12px 18px;cursor:pointer;background:var(--accent);color:#fff;font:inherit;font-weight:700;text-decoration:none;display:inline-block}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,.key:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.q{font-family:var(--display);font-weight:600;font-size:clamp(20px,3vw,26px);margin:0;line-height:1.25}
+.note{font-size:15px;color:var(--muted);margin:0}
+.chip{display:inline-block;font-size:14px;font-weight:700;border-radius:4px;padding:3px 12px;background:var(--accent-soft);color:var(--accent)}
+.stave{width:100%;max-width:640px;justify-self:center;background:#fff;touch-action:manipulation}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.key{font:inherit;font-family:var(--display);font-weight:800;font-size:clamp(22px,5vw,32px);padding:12px 0;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.key:hover{border-color:var(--accent)}
+.fb{min-height:52px;border-radius:10px;padding:10px 14px;font-weight:700}
+.fb.ok{background:var(--good-soft);color:var(--good)}.fb.no{background:var(--hot-soft);color:var(--hot)}.fb.up{background:var(--accent-soft);color:var(--accent)}
+.meter{height:8px;border-radius:8px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--good);transition:width .3s}
+.mn{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mn div{background:var(--bg);border-radius:10px;padding:10px 14px}
+@media (max-width:560px){.mn{grid-template-columns:1fr}.key{padding:10px 0}}
+table{border-collapse:collapse;width:100%;font-size:16px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.err{color:#b4232c;font-weight:700}
+.qt{height:6px;border-radius:6px;background:var(--line);overflow:hidden}.qt i{display:block;height:100%;background:var(--hot);transition:width .25s linear}
+.word{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.word input{font:inherit;font-family:var(--display);font-weight:800;font-size:clamp(22px,5vw,32px);width:min(70vw,360px);text-align:center;letter-spacing:.35em;text-transform:uppercase;padding:10px;border:2px solid var(--line);border-radius:10px}
+.word input:focus{outline:3px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+<script>/* Light / Dark / System colour setting (24 Nov 2026). Saved per browser; "System" follows the device. Runs before the page paints, so there is no white flash. */
+(function(){var K='lg-theme',d=document.documentElement,mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
+function pref(){try{var v=localStorage.getItem(K);return v==='light'||v==='dark'||v==='system'?v:'dark'}catch(e){return 'system'}}
+function apply(){var p=pref(),dark=p==='dark'||(p==='system'&&mq&&mq.matches);d.classList.toggle('dark',!!dark);d.setAttribute('data-theme-pref',p);var b=document.querySelectorAll('.lg-theme button');for(var i=0;i<b.length;i++)b[i].setAttribute('aria-pressed',b[i].getAttribute('data-v')===p?'true':'false')}
+window.lgSetTheme=function(v){try{localStorage.setItem(K,v)}catch(e){}apply()};
+apply();if(mq){mq.addEventListener?mq.addEventListener('change',apply):mq.addListener(apply)}
+window.addEventListener('storage',function(e){if(e.key===K)apply()});
+function ui(){if(document.querySelector('.lg-theme'))return;var w=document.createElement('div');w.className='lg-theme';w.setAttribute('role','group');w.setAttribute('aria-label','Colour mode');
+var o=[['light','Light','<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>'],['dark','Dark','<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/>'],['system','System','<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>']];
+w.innerHTML=o.map(function(x){return '<button type="button" data-v="'+x[0]+'" title="'+x[1]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+x[2]+'</svg><span>'+x[1]+'</span></button>'}).join('');
+w.addEventListener('click',function(e){var b=e.target.closest('button');if(b)lgSetTheme(b.getAttribute('data-v'))});document.body.appendChild(w);apply()}
+document.readyState==='loading'?document.addEventListener('DOMContentLoaded',ui):ui()})();</script>
+<script>/* Inside the Google Site the site's own navy bar (with the logo) is the header, so the app's bar is hidden there (20 Nov 2026). */
+(function(){return;try{var a=location.ancestorOrigins;if(a&&[].some.call(a,function(o){return /\/\/sites\.google\.com$/.test(o)}))document.documentElement.classList.add('in-site')}catch(e){}})();</script>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* SMMA Music house style (6 Dec 2026): matches the Music Portal and the SMMA T&L Platform.
+   Near-black navy, SMMA logo, SMMA cyan #06AFD9 accent, blue buttons, rounded cards, Geist with heavy headings and small tracked labels.
+   Dark is the default; Light and System are still on the switch. Included after each page's own styles, so these rules win. */
+:root{
+  --navy:#0b0f19;--brand:#06afd9;--brand-pale:#d6f3fa;
+  --bg:#f4f6fa;--surface:#ffffff;--ink:#0f172a;--muted:#5b6475;--line:#e2e6ee;
+  --accent:#1d4ed8;--accent-soft:#eef2ff;--accent-ink:#1e3a8a;
+  --good:#047857;--good-soft:#e6f6ef;--bad:#dc2626;--bad-soft:#fdecec;--hot:#b45309;--hot-soft:#fdf3e4;
+  --display:"Geist",ui-sans-serif,system-ui,sans-serif;--body:"Geist",ui-sans-serif,system-ui,sans-serif;--gold:#06afd9;
+  --radius:20px;--radius-sm:12px;
+}
+body{background:var(--bg)!important;color:var(--ink);font-family:var(--body)!important;font-size:16px;line-height:1.55}
+h1,h2,h3,.question,.q{font-family:var(--display)!important;color:var(--ink)}
+h1{font-weight:900!important;letter-spacing:-.025em;line-height:1.05}
+h2,h3{font-weight:800!important;letter-spacing:-.01em}
+button,input,select,textarea{font-family:var(--body)!important}
+.question,.q{font-weight:600!important}
+
+/* top bar, like the Music Portal: near-black, SMMA logo on the left */
+.smma-bar{display:block!important;background:var(--navy);color:#fff;position:relative;z-index:20;border-bottom:1px solid #1f2637}
+.smma-bar .in{max-width:1060px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:12px 20px;min-height:72px}
+.smma-logo{height:34px;width:auto;display:block;flex:none}
+.smma-word{display:none;font-family:var(--display);font-weight:900;font-size:18px}
+.smma-logo.fail{display:none}.smma-logo.fail+.smma-word{display:block}
+.smma-sep{width:1px;height:30px;align-self:center;background:#1f2637;flex:none}
+.smma-t{flex:1;min-width:0;line-height:1.2}
+.smma-t b{display:block;font-family:var(--display);font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.smma-t span{display:block;font-size:11px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#8b93a7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.smma-bar a{color:#cbd5e1;text-decoration:none;font-weight:900;font-size:12px;letter-spacing:.12em;text-transform:uppercase;border:1px solid #1f2637;border-radius:12px;padding:0 14px;min-height:40px;display:inline-flex;align-items:center;white-space:nowrap}
+.smma-bar a:hover{background:#151a27;color:#fff;border-color:#33405d}
+.smma-bar a:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.smma-bar a.lg-portal{color:var(--brand);border-color:#0e4a5c}
+[hidden]{display:none!important}
+@media (max-width:560px){.smma-bar .in{gap:10px;padding:10px 12px}.smma-logo{height:26px}.smma-t span{display:none}.smma-t b{font-size:14px}.smma-sep{display:none}}
+.top{background:var(--navy)!important;color:#fff;border-bottom:1px solid #1f2637!important}
+.top .t,.top b,.top h1,.top h2{font-family:var(--display)!important;font-weight:900!important;color:#fff}
+.top .smma-logo{height:26px;margin-right:4px}
+.top a{border:1px solid #1f2637;border-radius:12px;padding:6px 12px;text-decoration:none}
+
+/* surfaces and controls: flat, square, thin rules */
+.panel{border-radius:var(--radius)!important;border:1px solid var(--line)!important;box-shadow:none!important;background:var(--surface)}
+.note{color:var(--muted)}
+.btn{background:#1d4ed8;color:#fff;border-radius:var(--radius-sm);font-family:var(--body);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:13px;box-shadow:0 0 24px rgba(37,99,235,.22)}
+.btn:hover:not([disabled]):not(:disabled){background:#2563eb}
+.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);box-shadow:none}
+.btn.ghost:hover:not([disabled]):not(:disabled){background:var(--accent-soft);color:var(--ink)}
+.btn.ghost.on,.lbtabs button.on{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#fff!important}
+.opt{border-radius:14px}
+.round,.game{border-radius:16px}
+.round.active{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.tab{border-radius:var(--radius-sm)}
+.tab.on{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#fff!important}
+input[type=text],textarea,select{border-radius:var(--radius-sm);font-family:var(--body)}
+input[type=text]:focus,textarea:focus{outline:2px solid var(--brand)!important;border-color:var(--brand)!important}
+.chip,.pill{border-radius:999px}
+.medal{background:#1d4ed8}
+.stat,.todo,.miss .hear,.ks button{border-radius:var(--radius-sm)}
+.wrow .nm,.lvlhead h2,.toolbar h2{font-family:var(--display)!important;font-weight:800}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+/* the logo bar now shows inside the Google Site too (6 Dec 2026) */
+/* Focus bar (23 Nov 2026): once a game is chosen it fills the page; live grade and score stay pinned at the top */
+.fbar{position:sticky;top:0;z-index:30;background:var(--navy);color:#fff;border-bottom:1px solid #1f2637}
+.fbar .fin{max-width:1060px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px 20px;min-height:68px}
+.fbar .fback{all:unset;cursor:pointer;font-weight:900;font-size:12px;letter-spacing:.12em;text-transform:uppercase;border:1px solid #1f2637;padding:0 14px;min-height:40px;display:inline-flex;align-items:center;border-radius:12px;white-space:nowrap}
+.fbar .fback:hover,.fbar .fback:focus-visible{background:#151a27;border-color:#33405d}
+.fbar .fwhere{flex:1;min-width:0;line-height:1.25}
+.fbar .fwhere b{display:block;font-family:var(--display);font-weight:900;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbar .fwhere span{display:block;font-size:13px;color:#c8d0dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbar .fscore{display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
+.fbar .fnum{text-align:right;line-height:1.15}.fbar .fnum b{display:block;font-family:var(--display);font-weight:600;font-size:24px}.fbar .fnum span{font-size:12px;color:#c8d0dc;text-transform:uppercase;letter-spacing:.06em}
+.fbar .fgrade{min-width:74px;text-align:center;background:var(--brand);color:#0b0f19;padding:6px 10px;border-radius:12px;line-height:1.1}
+.fbar .fgrade b{display:block;font-family:var(--display);font-weight:600;font-size:28px}.fbar .fgrade span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.fbar .fgrade.rG{background:#34d399}.fbar .fgrade.rA{background:#fbbf24}.fbar .fgrade.rR{background:#f87171}
+.fbar .fprog{height:4px;background:rgba(255,255,255,.15)}.fbar .fprog i{display:block;height:100%;background:var(--brand);transition:width .3s}
+.fbar .fbump{animation:fbump .45s}@keyframes fbump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+body.focus .hero,body.focus #who,body.focus #roundsPanel,body.focus .smma-bar{display:none!important}
+body.focus .wrap{max-width:1060px;padding-top:20px}
+body.focus #card{min-height:70vh;padding:28px}
+body.focus #card .question{font-size:clamp(20px,2.6vw,26px)}
+body.staff-view .fbar .fscore{display:none!important}
+@media (max-width:620px){.fbar .fin{gap:8px;padding:8px 10px;min-height:58px}.fbar .fwhere b{font-size:15px}.fbar .fnum b{font-size:19px}.fbar .fgrade{min-width:58px}.fbar .fgrade b{font-size:22px}.fbar .fback{padding:6px 8px;font-size:13px}}
+/* Instant feel (24 Nov 2026, Ngoni: "every click should be instant"):
+   no tap delay on touch screens, every button presses down the moment it is touched, and loading text shimmers. */
+html{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,a,[role=button],.btn,.wrow,.opt,.tile,.k,.wk,.gc,.cell,.sc,label{touch-action:manipulation}
+button,.btn,.wrow,.opt,.tile,.k,.wk,.gc,.tab,.chip,[data-set],[data-g]{transition:transform .06s ease,background-color .12s ease,box-shadow .12s ease}
+button:not(:disabled):active,.btn:not([disabled]):active,.wrow:active,.opt:not(:disabled):active,.tile:active,.k:active,.wk:active,.gc:active,.tab:active,[data-set]:active,[data-g]:active{transform:scale(.97)}
+.wrow:hover,.wk:hover,[data-set]:hover{box-shadow:inset 4px 0 0 var(--gold)}
+.spin,.loading{color:var(--muted)!important;position:relative;min-height:22px;padding:8px 12px;border-radius:12px;background:linear-gradient(90deg,#eef1f6 0%,#f8f9fb 40%,#eef1f6 80%);background-size:200% 100%;animation:shimmer 1s linear infinite}
+@keyframes shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.spin,.loading{animation:none}}
+/* While a page opened from this browser's last copy checks in with the server (about a second), buttons and inputs wait. */
+body.syncing button,body.syncing input,body.syncing textarea,body.syncing select,body.syncing .btn,body.syncing .opt{pointer-events:none!important;opacity:.6}
+body.syncing::before{content:"";position:fixed;top:0;left:0;height:3px;width:100%;z-index:99;background:linear-gradient(90deg,transparent,var(--gold),transparent);background-size:50% 100%;background-repeat:no-repeat;animation:syncbar .9s linear infinite}
+@keyframes syncbar{0%{background-position:-50% 0}100%{background-position:150% 0}}
+</style>
+<style>
+/* Colour-mode switch: Light / Dark / System (24 Nov 2026) */
+.lg-theme{position:fixed;left:12px;bottom:12px;z-index:2147482000;display:flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.12);padding:2px;gap:2px}
+.lg-theme button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:10px;color:var(--muted);font:600 12px/1 var(--body);text-transform:uppercase;letter-spacing:.05em}
+.lg-theme svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lg-theme button:hover{color:var(--ink);background:var(--accent-soft)}
+.lg-theme button[aria-pressed=true]{background:#1d4ed8;color:#fff}
+.lg-theme button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.lg-theme span{display:none}
+.lg-theme button[aria-pressed=true] span{display:inline}
+body:has(#mirrorBar) .lg-theme{bottom:58px}
+body.focus .lg-theme{opacity:.55}body.focus .lg-theme:hover,body.focus .lg-theme:focus-within{opacity:1}
+@media print{.lg-theme{display:none}}
+
+/* ---------- Dark mode ---------- */
+html.dark{color-scheme:dark;
+  --bg:#0b0f19;--surface:#10141f;--ink:#e2e8f0;--muted:#8b93a7;--line:#1f2637;
+  --accent:#06afd9;--accent-soft:#151a27;--accent-ink:#1d4ed8;--brand-pale:#0e3644;
+  --good:#34d399;--good-soft:#0f2a20;--bad:#f87171;--bad-soft:#3a1719;--hot:#fbbf24;--hot-soft:#33270c;
+  --fb:#06afd9;--fb-soft:#0e2530;--hl:#164e63;--hl2:#7d6a00;--near:#a8923a;--miss:#4b5160}
+html.dark body{background:var(--bg)!important;color:var(--ink)}
+html.dark h1,html.dark h2,html.dark h3,html.dark .question,html.dark .q,
+html.dark .btn.ghost,html.dark .ks button.on,html.dark .wrow .nm,html.dark .game b,html.dark .big3 b,html.dark .back,html.dark .chip{color:#f1f4f9}
+
+/* buttons and bars: a lifted navy so they stand out from the dark page */
+html.dark .btn{background:#1d4ed8}
+html.dark .btn:hover:not([disabled]):not(:disabled){background:#2563eb}
+html.dark .btn.ghost{background:transparent;border-color:#1f2637;color:#8b93a7}
+html.dark .btn.ghost:hover:not([disabled]):not(:disabled),html.dark .btn.ghost.on,html.dark .lbtabs button.on,html.dark .tab.on{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#fff!important}
+html.dark .smma-bar,html.dark .top,html.dark .fbar{background:#0b0f19!important}html.dark .medal{background:#1d4ed8!important}
+html.dark .round.active{border-color:#06afd9}
+/* light-coloured boxes become dark surfaces */
+html.dark .step{background:var(--surface)!important}
+:where(html.dark) :is(.panel,.tab,.opt,.game,.set,.cell,.wt,.tcard,.yours){background:var(--surface);color:var(--ink)}
+:where(html.dark) :is(.key,.tile){background:#151a27;color:var(--ink)}
+html.dark .seg button,html.dark .miss .hear{background:var(--surface);color:var(--ink)}html.dark input,html.dark textarea,html.dark select{background:#000;color:var(--ink);border-color:#1f2637}
+:where(html.dark) :is(.aud,.ms,.hint,.slots,.chip,.qtimer){background:#151a27}
+html.dark .wrow:hover,html.dark .game .meter,html.dark .player .bar{background:#151a27}
+html.dark .lq-notes,html.dark .todo{background:#2c2410;border-color:#6b5520}
+html.dark .chip.y8{background:#33290f}
+:where(html.dark) :is(.exp,.pill){background:var(--good-soft)}
+html.dark .qtimer.up{background:var(--bad-soft);color:var(--bad)}
+html.dark .tile{border-color:var(--line)}
+html.dark .spin,html.dark .loading{background:linear-gradient(90deg,#10141f 0%,#1b2232 40%,#10141f 80%);background-size:200% 100%}
+html.dark .done,html.dark .cell.ok,html.dark .wsl li.got b{color:var(--good)!important}
+html.dark .err,html.dark .cell.bad{color:var(--bad)!important}
+html.dark .cell.rev{color:var(--accent)!important}
+/* scores, staves and notation stay on white paper, with dark ink, so they read exactly as printed */
+html.dark .score,html.dark .stave,html.dark .zoom,html.dark .zoom img,html.dark figure.zoom,html.dark figure.big,
+html.dark svg:has([stroke="#1b2130"]),html.dark svg:has([fill="#1b2130"]){background:#fff!important;color:#1b2130;--ink:#1b2130;--muted:#5d6577;--line:#d6dae3;--surface:#fff;--bg:#f7f7f7;--accent:#213453;--accent-soft:#eef1f6;color-scheme:light}
+html.dark .score .shead button{background:#fff!important;color:#1b2130}
+html.dark .score :is(h1,h2,h3,.q,.question,b){color:#1b2130}
+/* inline styles written by the game scripts */
+html.dark [style*="background:#fff"],html.dark [style*="background: #fff"],html.dark [style*="background:white"],html.dark [style*="background:#f7"],html.dark [style*="background:#f1"],html.dark [style*="background:#ee"],html.dark [style*="background:#fa"]{background:var(--surface)!important}
+html.dark [style*="color:#1b2130"],html.dark [style*="color:#333"],html.dark [style*="color:var(--navy)"]{color:var(--ink)!important}
+html.dark .score [style*="color:#1b2130"],html.dark .score [style*="background:#fff"]{color:#1b2130!important;background:#fff!important}
+html.dark a:not(.btn):not(.smma-bar a):not(.top a){color:var(--accent)}
+html.dark .lg-theme{box-shadow:0 10px 30px rgba(0,0,0,.5);background:#10141f}
+html.dark .panel{border-color:#1f2637!important}
+</style>
+<script>/* Answer chimes (27 Nov 2026, Ngoni: correct and wrong chimes like Duolingo). Made in the browser with Web Audio, so there are no sound files to load and they play instantly.
+   lgChime(true) = correct, lgChime(false) = wrong, lgChime("up") = stage up / puzzle solved. The speaker button beside Light / Dark / System turns sound on or off (saved per browser). */
+(function(){var K='lg-sound',ctx=null,bus=null;
+function on(){try{return localStorage.getItem(K)!=='off'}catch(e){return true}}
+function ac(){if(!ctx){var A=window.AudioContext||window.webkitAudioContext;if(!A)return null;try{ctx=new A();bus=ctx.createDynamicsCompressor();bus.connect(ctx.destination)}catch(e){ctx=null;return null}}if(ctx.state==='suspended'&&ctx.resume)ctx.resume();return ctx}
+function tone(c,o){var t=o.t,d=o.d,v=c.createOscillator(),g=c.createGain(),out=g;v.type=o.type||'sine';v.frequency.setValueAtTime(o.f,t);if(o.f2)v.frequency.exponentialRampToValueAtTime(o.f2,t+d);
+ if(o.lp){var f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;g.connect(f);out=f}
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(o.v,t+(o.a||0.008));g.gain.exponentialRampToValueAtTime(0.0001,t+d);v.connect(g);out.connect(bus);v.start(t);v.stop(t+d+0.03)}
+function bell(c,f,t,d,v){tone(c,{f:f,t:t,d:d,v:v});tone(c,{f:f*2,t:t,d:d*0.5,v:v*0.22});tone(c,{f:f,t:t,d:d*0.35,v:v*0.3,type:'triangle'})}
+window.lgChime=function(k){if(!on())return;var c=ac();if(!c)return;var t=c.currentTime+0.005;
+ if(k==='up'){[784,987.8,1174.7,1568].forEach(function(f,i){bell(c,f,t+i*0.085,i===3?0.7:0.35,0.2)});return}
+ if(k===true||k==='ok'){bell(c,1046.5,t,0.28,0.24);bell(c,1568,t+0.09,0.55,0.24);return}
+ /* wrong (27 Nov 2026, softer): a quick, rounded 'bu-bum' falling a minor third, B flat to G, like a muted mallet */
+ tone(c,{f:233,f2:220,t:t,d:0.14,v:0.2,type:'triangle',a:0.004});tone(c,{f:233,f2:220,t:t,d:0.12,v:0.07,type:'square',lp:650,a:0.004});tone(c,{f:116.5,t:t,d:0.12,v:0.12,a:0.004});
+ tone(c,{f:196,f2:180,t:t+0.12,d:0.34,v:0.22,type:'triangle',a:0.004});tone(c,{f:196,f2:180,t:t+0.12,d:0.26,v:0.07,type:'square',lp:550,a:0.004});tone(c,{f:98,f2:92,t:t+0.12,d:0.3,v:0.14,a:0.004})};
+document.addEventListener('pointerdown',function(){if(on())ac()},{capture:true,once:true});
+var IC_ON='<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',IC_OFF='<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>';
+function paint(b){var s=on();b.setAttribute('aria-pressed',s?'true':'false');b.title=s?'Sound on – click to mute':'Sound off – click to turn on';b.setAttribute('aria-label',s?'Sound on':'Sound off');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(s?IC_ON:IC_OFF)+'</svg>'}
+function ui(){var w=document.querySelector('.lg-theme');if(!w||w.querySelector('.lg-snd'))return;var b=document.createElement('button');b.type='button';b.className='lg-snd';paint(b);
+ b.addEventListener('click',function(e){e.stopPropagation();try{localStorage.setItem(K,on()?'off':'on')}catch(x){}paint(b);if(on())lgChime(true)});w.appendChild(b)}
+window.addEventListener('storage',function(e){if(e.key===K){var b=document.querySelector('.lg-snd');if(b)paint(b)}});
+document.readyState==='loading'?document.addEventListener('DOMContentLoaded',ui):ui()})();</script>
+<style>.lg-theme .lg-snd{border-left:1px solid var(--line);border-radius:0 2px 2px 0;margin-left:2px}.lg-theme .lg-snd[aria-pressed]{background:none;color:var(--muted)}.lg-theme .lg-snd[aria-pressed]:hover{color:var(--ink);background:var(--accent-soft)}.lg-theme .lg-snd[aria-pressed=false]{color:var(--bad)}</style>
+<style>
+/* SMMA Music app look (8 Dec 2026): bold and modern, Montserrat, uppercase headings, gold #d4af37 on navy #0e1b33. Dark mode kept.
+   Loaded after the house style so these rules win; staves stay on white paper with dark ink. */
+:root{--navy:#0e1b33;--brand:#d4af37;--gold:#d4af37;--display:"Montserrat",system-ui,sans-serif;--body:"Montserrat",system-ui,sans-serif}
+html.dark{--bg:#0e1b33;--surface:#16284a;--line:#243a63;--accent:#d4af37;--accent-soft:#1d3157;--muted:#b7bfcf}
+h1,.smma-t b,.fbar .fwhere b,#lbx .q{text-transform:uppercase;letter-spacing:.04em!important}
+.smma-bar,.fbar,html.dark .smma-bar,html.dark .fbar{background:#0e1b33!important;border-color:#243a63}
+.btn,html.dark .btn{background:#d4af37;color:#0e1b33;box-shadow:none}
+.btn:hover:not([disabled]):not(:disabled),html.dark .btn:hover:not([disabled]):not(:disabled){background:#e0c15a}
+.btn.ghost,html.dark .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+html.dark .btn.ghost{color:#f4f1e8}
+.lg-theme button[aria-pressed=true]{background:#d4af37;color:#0e1b33}
+.fbar .fgrade{background:#d4af37;color:#0e1b33}
+.chip,html.dark .chip{background:rgba(212,175,55,.16);color:#8a6d12}
+html.dark .chip{color:#d4af37}
+html.dark .key{background:#1d3157;border-color:#2c4677;color:#f4f1e8}
+html.dark .key:hover{border-color:#d4af37}
+html.dark .mn div{background:#0e1b33}
+html.dark .fb.up{color:#d4af37}
+</style>
+<script>
+/* SMMA app port (8 Dec 2026): this page runs from smmamusic.github.io inside the app. It talks to the same Apps Script
+   functions through the app's data bridge, so every answer is saved exactly as on the original page. */
+(function(){
+  var inApp=false; try{ inApp=window.parent!==window&&!!window.parent.SMMA_OPEN&&window.parent.location.origin===location.origin; }catch(e){}
+  window.SMMA_IN_APP=inApp;
+  // Every link to another page goes through the app, in the same window
+  window.smmaGo=function(u){ if(inApp) window.parent.SMMA_OPEN(u); else location.href=/^https:\/\/script\.google\.com\//.test(u)?'index.html':u; };
+  document.addEventListener('click',function(e){ var a=e.target.closest&&e.target.closest('a[href]'); if(!a||e.defaultPrevented) return;
+    var h=a.getAttribute('href')||''; if(!/^https:\/\/script\.google\.com\//.test(h)&&h!=='index.html') return;
+    e.preventDefault(); e.stopImmediatePropagation(); window.smmaGo(h==='index.html'?window.SMMA_CONFIG.execUrl:h); },true);
+  window.SMMA_API_P=new Promise(function(res){
+    if(inApp) return res(window.parent.SMMA_API);
+    var add=function(src,cb){ var x=document.createElement('script'); x.src=src; x.onload=cb; document.head.appendChild(x); };
+    add('config.js',function(){ add('api.js',function(){ res(window.SMMA_API); }); });
+  });
+})();
+</script>
+<style>
+/* Dictation (11 Dec 2026) */
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{font:inherit;font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:10px 14px;cursor:pointer}
+.seg button.on{background:#d4af37;border-color:#d4af37;color:#0e1b33}
+.seg button small{font-weight:600;opacity:.7;margin-left:4px}
+.kinds button{text-transform:none;letter-spacing:0;font-size:15px}
+.intro p{margin:0}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
+.qtile{font:inherit;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:8px 4px;cursor:pointer;display:grid;gap:2px;text-align:center}
+.qtile b{font-family:var(--display);font-size:20px}.qtile span{font-size:12px;color:var(--muted)}
+.qtile.g{border-color:#34d399;box-shadow:inset 0 -4px 0 #34d399}.qtile.a{border-color:#fbbf24;box-shadow:inset 0 -4px 0 #fbbf24}.qtile.r{border-color:#f87171;box-shadow:inset 0 -4px 0 #f87171}
+.qtile:hover{border-color:#d4af37}
+.qw{font-size:17px;line-height:1.6;margin:0}.qw .mk{float:right;font-weight:800}
+.player{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.pnote{color:var(--muted);font-size:14px}.pnote.warn{color:var(--hot);font-weight:700}
+.kodsw{margin-left:auto;font-size:14px;display:flex;gap:6px;align-items:center;cursor:pointer}
+.paper{background:#fff;border-radius:12px;padding:8px 6px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.dscore{display:block;max-width:none;margin:0 auto;font-family:"Noto Music","Montserrat",serif;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.dscore .sl{stroke:#1b2130;stroke-width:1}.dscore .bl{stroke:#1b2130;stroke-width:1.3}.dscore .bl.end{stroke-width:4}
+.dscore .led{stroke:#1b2130;stroke-width:1.2}
+.dscore .clef{font-size:44px;fill:#1b2130}.dscore .clef.bass{font-size:40px}
+.dscore .ts{font-family:"Times New Roman",Georgia,serif;font-weight:900;font-size:24px;fill:#1b2130;dominant-baseline:central}
+.dscore .acc line{stroke:#1b2130;stroke-width:1.3}.dscore .acc polygon,.dscore .acc .fill{fill:#1b2130}
+.dscore .ink,.dscore .fill,.dscore .gl{fill:#1b2130}.dscore .ln{stroke:#1b2130;stroke-width:1.6;fill:none}
+.dscore .hd{fill:#1b2130}.dscore .hd.ho{fill:#fff;stroke:#1b2130;stroke-width:1.8}
+.dscore .stem{stroke:#1b2130;stroke-width:1.4}.dscore .flag,.dscore .beam,.dscore .dot{fill:#1b2130}
+.dscore .rest{font-size:50px;fill:#1b2130}
+.dscore .bn{font-size:11px;fill:#6b7280;font-family:Montserrat,sans-serif}
+.dscore .gapbg{fill:#fdf3d0;rx:8}
+.dscore .glab{font-family:Montserrat,sans-serif;font-weight:800;font-size:13px;fill:#8a6d12}
+.dscore .qm{font-family:Montserrat,sans-serif;font-weight:800;font-size:13px;fill:#b45309;text-anchor:middle}
+.dscore .kod{font-family:Montserrat,sans-serif;font-weight:700;font-size:12px;fill:#1d4ed8}
+.dscore .room{fill:rgba(29,78,216,.06);stroke:#1d4ed8;stroke-dasharray:4 4;rx:6}
+.dscore .pu .hd{fill:#1d4ed8}.dscore .pu .acc line{stroke:#1d4ed8}.dscore .pu .acc polygon,.dscore .pu .acc .fill,.dscore .pu .fill{fill:#1d4ed8}.dscore .pu .hd.ho{fill:#fff;stroke:#1d4ed8}.dscore .pu .stem,.dscore .pu .led{stroke:#1d4ed8}.dscore .pu .flag,.dscore .pu .dot,.dscore .pu .acc,.dscore .pu .rest{fill:#1d4ed8}
+.dscore .gh .hd{fill:#94a3b8}.dscore .gh .stem{stroke:#94a3b8}.dscore .gh .flag{fill:#94a3b8}
+.dscore .sel .hd{fill:#ea580c}.dscore .sel .acc line{stroke:#ea580c}.dscore .sel .acc polygon,.dscore .sel .acc .fill{fill:#ea580c}.dscore .sel .hd.ho{fill:#fff;stroke:#ea580c}.dscore .sel .stem{stroke:#ea580c}.dscore .sel .flag,.dscore .sel .dot,.dscore .sel .acc{fill:#ea580c}
+.dscore .sel.gh .hd{fill:#fdba74}
+.dscore .ok .hd{fill:#047857}.dscore .ok .acc line{stroke:#047857}.dscore .ok .acc polygon,.dscore .ok .acc .fill{fill:#047857}.dscore .ok .hd.ho{fill:#fff;stroke:#047857}.dscore .ok .stem{stroke:#047857}.dscore .ok .flag,.dscore .ok .dot,.dscore .ok .acc{fill:#047857}
+.dscore .no .hd{fill:#dc2626}.dscore .no .acc line{stroke:#dc2626}.dscore .no .acc polygon,.dscore .no .acc .fill{fill:#dc2626}.dscore .no .hd.ho{fill:#fff;stroke:#dc2626}.dscore .no .stem{stroke:#dc2626}.dscore .no .flag,.dscore .no .dot,.dscore .no .acc{fill:#dc2626}
+.dscore .ans .hd{fill:#047857}.dscore .ans .acc line{stroke:#047857}.dscore .ans .acc polygon,.dscore .ans .acc .fill,.dscore .ans .fill{fill:#047857}.dscore .ans .hd.ho{fill:#fff;stroke:#047857}.dscore .ans .stem{stroke:#047857}.dscore .ans .flag,.dscore .ans .dot,.dscore .ans .acc,.dscore .ans .rest{fill:#047857}
+.pad{display:grid;gap:10px}.pad.locked{opacity:.45}
+.pad .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pad button{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 10px;cursor:pointer;min-width:42px}
+.pad button:hover{border-color:#d4af37}
+.pad .len{display:grid;justify-items:center;gap:0;padding:6px 8px;min-width:72px}
+.pad .len .ic{width:24px;height:32px}.pad .len .nm{font-size:11px;font-weight:600;color:var(--muted)}.pad .len .kd{font-size:13px;font-weight:800;color:#1d4ed8}
+.pad .len.on{border-color:#d4af37;box-shadow:0 0 0 2px #d4af37}
+.ic .hd{fill:currentColor}.ic .hd.ho{fill:none;stroke:currentColor;stroke-width:1.8}.ic .stem{stroke:currentColor;stroke-width:1.6}.ic .flag,.ic .dot{fill:currentColor}.ic .rest{font-family:"Noto Music";font-size:26px;fill:currentColor}
+.pad .pitch button{font-size:17px}
+.pad .fill{margin-left:auto;font-size:14px;color:var(--muted);font-weight:700}
+.tip{font-size:14px}
+.go{display:flex;flex-wrap:wrap;gap:8px}
+.res{background:var(--accent-soft);border-radius:14px;padding:12px 16px}.res p{margin:0}.res .big{font-family:var(--display);font-weight:900;font-size:28px}
+.kodbox{border:2px solid #1d4ed8;border-radius:16px;padding:12px 16px;display:grid;gap:8px}.kodbox h3,.kodbox p{margin:0}
+.kline{display:flex;flex-wrap:wrap;gap:6px;padding:4px 6px;color:#1b2130}
+.kn{display:grid;justify-items:center;min-width:56px;padding:4px 6px;border-radius:10px;transition:background .1s}
+.kn .ic{width:26px;height:36px}.kn b{font-size:17px;color:#1d4ed8}
+.kn.now{background:#d4af37}.kn.now b{color:#0e1b33}
+h3{margin:4px 0 0}
+html.dark .seg button,html.dark .qtile,html.dark .pad button{background:#16284a;color:#f4f1e8;border-color:#243a63}
+html.dark .seg button.on{background:#d4af37;color:#0e1b33}
+html.dark .pad .len .kd{color:#93c5fd}
+html.dark .res{background:#1d3157}
+@media (max-width:560px){.qw{font-size:15px}.pad .len{min-width:60px}.kodsw{margin-left:0}}
+</style>
+</head>
+<body>
+<header class="smma-bar"><div class="in"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.classList.add('fail')"><span class="smma-word">SMMA</span><span class="smma-sep" aria-hidden="true"></span><div class="smma-t"><b>Music department</b><span>Dictation</span></div></div></header>
+<div class="fbar" id="fbar" hidden><div class="fin">
+  <a class="fback" id="fBack" href="#">← Dictation</a>
+  <div class="fwhere"><b>Dictation</b><span id="fSub"></span></div>
+  <div class="fscore" aria-live="polite"><div class="fnum"><b id="fNum">–</b><span>marks</span></div><div class="fgrade" id="fGrade"><span>Score</span><b id="fG">–</b></div></div>
+</div><div class="fprog"><i id="fProg" style="width:0"></i></div></div>
+<div class="wrap">
+  <header class="hero"><h1>Dictation<small>Melodic and rhythmic dictation</small></h1></header>
+  <section class="panel" id="card" aria-live="polite"><p class="note">Loading…</p></section>
+</div>
+<script>
+/* ===== Kodály rhythm names (SMMA: ta, te-te, too-oo, ta-a-a-a, teca-teca). Change a name here and it changes everywhere. =====
+   Names are given beat by beat, as pupils say them: a crotchet beat in 2/4, 3/4 and 4/4, a dotted-crotchet beat in 6/8, 9/8 and 12/8.
+   Anything that does not fit a beat pattern falls back to the name of the single note. */
+var KOD = {
+  // SMMA names (as in the KS3 Note Values & Kodály game and the MiSST guide): ta, te-te, too-oo, ta-a-a-a, teca-teca.
+  // simple time, one beat (lengths in crotchets)
+  beat: {
+    '1': ['ta'], '0.5,0.5': ['te', 'te'], '0.25,0.25,0.25,0.25': ['te', 'ca', 'te', 'ca'],
+    '0.5,0.25,0.25': ['te', 'te', 'ca'], '0.25,0.25,0.5': ['te', 'ca', 'te'], '0.75,0.25': ['tim', 'ca'], '0.25,0.5,0.25': ['te', 'te', 'ca']
+  },
+  // compound time, one dotted-crotchet beat
+  cbeat: {
+    '1.5': ['ta-i'], '1,0.5': ['ta', 'te'], '0.5,1': ['te', 'ta'], '0.5,0.5,0.5': ['te', 'te', 'te'],
+    '0.75,0.25,0.5': ['tim', 'ca', 'te'], '0.5,0.25,0.25,0.5': ['te', 'te', 'ca', 'te'], '0.25,0.25,0.25,0.25,0.5': ['te', 'ca', 'te', 'ca', 'te']
+  },
+  // longer notes and single notes
+  note: { w: 'ta-a-a-a', 'h.': 'too-oo-oo', h: 'too-oo', 'q.': 'ta-i', q: 'ta', 'e.': 'tim', e: 'te', s: 'ca' },
+  rest: 'sh',
+  // the names on the note-length buttons
+  button: { w: 'ta-a-a-a', 'h.': 'too-oo-oo', h: 'too-oo', 'q.': 'ta-i', q: 'ta', 'e.': 'tim', e: 'te', s: 'teca' }
+};
+var KOD_DUR = { w: 4, 'h.': 3, h: 2, 'q.': 1.5, q: 1, 'e.': 0.75, e: 0.5, s: 0.25 };
+
+/* notes: [[pitch or 'r', length code], …] for one bar; compound: true in 6/8, 9/8, 12/8. Returns one name per note
+   (a note with no length yet gets ''). The dotted crotchet + quaver in simple time is said "ta-i te". */
+function kodNames(notes, compound) {
+  var out = notes.map(function () { return ''; }), B = compound ? 1.5 : 1, tab = compound ? KOD.cbeat : KOD.beat;
+  var on = 0, i = 0;
+  while (i < notes.length) {
+    var n = notes[i], d = KOD_DUR[n[1]];
+    if (!d) { out[i] = ''; i++; continue; }
+    if (n[0] === 'r') { out[i] = KOD.rest; on += d; i++; continue; }
+    // whole beats from a beat boundary: try the beat patterns
+    var done = false;
+    if (Math.abs(on / B - Math.round(on / B)) < 1e-6) {
+      var acc = 0, lens = [], j = i;
+      while (j < notes.length && notes[j][0] !== 'r' && KOD_DUR[notes[j][1]] && acc < B - 1e-6) { acc += KOD_DUR[notes[j][1]]; lens.push(KOD_DUR[notes[j][1]]); j++; }
+      if (Math.abs(acc - B) < 1e-6 && tab[lens.join(',')]) {
+        tab[lens.join(',')].forEach(function (s, k) { out[i + k] = s; });
+        on += acc; i = j; done = true;
+      }
+    }
+    if (!done) { out[i] = KOD.note[n[1]] || ''; on += d; i++; }
+  }
+  return out;
+}
+
+/* ===== SMMA Dictation – marking (the same code runs in the app and in Apps Script) =====
+   Pitches are written as they sound: "F#4", "Bb3", "C5" (no accidental = natural); a rest is "r".
+   Lengths in crotchet beats: w 4, h. 3, h 2, q. 1.5, q 1, e. 0.75, e 0.5, s 0.25.
+   Rhythm and melody gaps (Pearson GCSE Q7, mark scheme wording "Up to five marks for each correct answer"): one mark
+   for each correct note length (pitches given) and one mark for each correct note pitch (rhythm given). The mark scheme
+   lists the note pitches by name (e.g. "D, C sharp, D, F sharp, G"), so a pitch is marked on its name: letter and sharp/flat.
+   A level (Pearson A level Q4): pitches and note lengths, out of 8, marked the Pearson way: from the beginning, ignoring
+   bar lines, until both pitch and note length are wrong; then from the end the same way; anything left is credited only
+   where a pitch or note length is placed on the right beat. Every A level gap has exactly 12 pitches and 12 note lengths,
+   so the 24 items go straight into Pearson's table. */
+var DICT_DUR = { w: 4, 'h.': 3, h: 2, 'q.': 1.5, q: 1, 'e.': 0.75, e: 0.5, s: 0.25 };
+
+function dictSame_(a, b) { return String(a || '') === String(b || ''); }
+// "C#5" -> "C#": the note name the GCSE mark scheme lists (letter, sharp or flat; no sign = natural)
+function dictName_(p) { var m = /^([A-G](#|b)?)\d$/.exec(String(p || '')); return m ? m[1] : ''; }
+
+/* item: a bank entry; ans: { r: [lengths…], p: [pitches…] } or { f: [[pitch, length], …] } */
+function dictMark_(item, ans) {
+  ans = ans || {};
+  var n = item.notes, out = { mark: 0, outOf: 0, parts: [] };
+  if (item.f) return dictMarkFull_(item, ans.f || []);
+  ['r', 'p'].forEach(function (k) {
+    if (!item[k]) return;
+    var ix = item[k].filter(function (i) { return n[i][0] !== 'r'; }), got = ans[k] || [], marks = [];
+    ix.forEach(function (i, j) {
+      var ok = k === 'r' ? dictSame_(got[j], n[i][1]) : dictSame_(dictName_(got[j]), dictName_(n[i][0]));
+      marks.push(ok ? 1 : 0); if (ok) out.mark++;
+    });
+    out.outOf += ix.length;
+    out.parts.push({ k: k, marks: marks });
+  });
+  return out;
+}
+
+function dictMarkFull_(item, got) {
+  var A = item.f.map(function (i) { return item.notes[i]; }), P = (got || []).filter(function (x) { return x && DICT_DUR[x[1]]; });
+  var nA = A.length, nP = P.length, pm = [], dm = [], done = [], i, k;
+  for (i = 0; i < nA; i++) { pm[i] = 0; dm[i] = 0; done[i] = false; }
+  function cmp(ai, pi) {
+    var a = A[ai], p = P[pi], pc = a[0] === 'r' ? p[0] === 'r' : p[0] === a[0], dc = p[1] === a[1];
+    return { p: pc, d: dc };
+  }
+  function take(ai, c) { done[ai] = true; if (c.p && A[ai][0] !== 'r') pm[ai] = 1; if (c.d) dm[ai] = 1; }
+  // from the beginning, until both pitch and note length are wrong
+  var f = 0;
+  while (f < nA && f < nP) { var c = cmp(f, f); if (!c.p && !c.d) break; take(f, c); f++; }
+  // then from the end, the same way (never re-marking a note already marked)
+  var t = 0;
+  while (nA - 1 - t >= f && nP - 1 - t >= f) { var c2 = cmp(nA - 1 - t, nP - 1 - t); if (!c2.p && !c2.d) break; take(nA - 1 - t, c2); t++; }
+  // anything left: credit a pitch or note length placed on the right beat
+  var onA = [], onP = [], s = 0;
+  for (i = 0; i < nA; i++) { onA[i] = s; s += DICT_DUR[A[i][1]]; }
+  s = 0; for (i = 0; i < nP; i++) { onP[i] = s; s += DICT_DUR[P[i][1]]; }
+  for (i = f; i < nA - t; i++) {
+    if (done[i]) continue;
+    for (k = f; k < nP - t; k++) if (Math.abs(onP[k] - onA[i]) < 1e-6) { take(i, cmp(i, k)); break; }
+  }
+  var items = 0, total = 0;
+  for (i = 0; i < nA; i++) { items += pm[i] + dm[i]; total += (A[i][0] === 'r' ? 0 : 1) + 1; }
+  // Pearson's table: 0 no work capable of assessment; 1–3 = 1; 4–6 = 2; 7–9 = 3; 10–12 = 4; 13–15 = 5; 16–18 = 6; 19–21 = 7; 22–24 = 8
+  var mark = items === 0 ? 0 : items <= 3 ? 1 : items <= 6 ? 2 : items <= 9 ? 3 : items <= 12 ? 4 : items <= 15 ? 5 : items <= 18 ? 6 : items <= 21 ? 7 : 8;
+  return { mark: mark, outOf: 8, items: items, total: total, parts: [{ k: 'f', pitch: pm, len: dm }] };
+}
+
+/* ===== SMMA Dictation (11 Dec 2026) =====
+   Melodic and rhythmic dictation for Years 7 and 8, GCSE and A level, built exactly on Pearson's dictation questions:
+   - GCSE Question 7 shape (also used for Years 7 and 8): "Listen to the following melody which will be played four times.
+     Before the melody, you will hear the tonic chord followed by the pulse. Complete the score below by writing in the
+     missing: (a) rhythm (5) (b) melody (5)". Marked as the mark scheme: one mark for each correct note length and each
+     correct note pitch (pitches are listed by name in the mark scheme).
+   - A level Question 4 shape: "Listen to the track. Complete the melody in bar … beat … to bar … beat …" (8 marks):
+     12 pitches and 12 note lengths, marked with Pearson's rules and table (core.js).
+   - Standalone melodic and standalone rhythmic dictations: one Question 7 part on its own (5 marks).
+   Server (Apps Script, Dictation.gs): getDictation() and submitDictation(id, answer, meta). The bank lives on the server,
+   not in this public repository. Answers not yet confirmed by the server are kept on this device (SMMA_API.save).
+   Kodály names (kodaly.js): shown throughout at KS3; after a wrong rhythm, every level gets a Kodály reinforcement panel. */
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var run = function (fn) { var a = [].slice.call(arguments, 1); return window.SMMA_API_P.then(function (A) { return A.call.apply(null, [fn].concat(a)); }); };
+  var save = function (fn) { var a = [].slice.call(arguments, 1); return window.SMMA_API_P.then(function (A) { return A.save.apply(null, [fn].concat(a)); }); };
+  var LS = { get: function (k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+
+  var DUR = DICT_DUR, CODES = ['w', 'h.', 'h', 'q.', 'q', 'e.', 'e', 's'];
+  var NAMES = { w: 'semibreve', 'h.': 'dotted minim', h: 'minim', 'q.': 'dotted crotchet', q: 'crotchet', 'e.': 'dotted quaver', e: 'quaver', s: 'semiquaver' };
+  var LEVEL = { ks3: 'Years 7 and 8', gcse: 'GCSE', alevel: 'A level' };
+  var KINDS = [['q', 'Full dictation questions'], ['m', 'Melodic dictation'], ['r', 'Rhythmic dictation'], ['b', 'Melody and rhythm']];
+  var LET = 'CDEFGAB', SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, SH = 'FCGDAEB';
+
+  var S = { me: null, items: [], byId: {}, done: {}, level: '', kind: 'q', cur: null };
+
+  /* ---------- pitch helpers (pitches are written as they sound: "F#4", "Bb3", "C5") ---------- */
+  function pp(p) { var m = /^([A-G])(#|b)?(\d)$/.exec(p || ''); return m ? { l: m[1], a: m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0, o: +m[3] } : null; }
+  function ps(l, a, o) { return l + (a === 1 ? '#' : a === -1 ? 'b' : '') + o; }
+  function dn(p) { var x = pp(p); return x ? x.o * 7 + LET.indexOf(x.l) : 0; }
+  function midi(p) { var x = pp(p); return 12 * (x.o + 1) + SEMI[x.l] + x.a; }
+  function ksig(f) { var a = {}; for (var i = 0; i < Math.abs(f); i++) a[(f > 0 ? SH : SH.split('').reverse().join(''))[i]] = f > 0 ? 1 : -1; return a; }
+  function fromDn(d, ks) { var l = LET[((d % 7) + 7) % 7], o = Math.floor(d / 7); return ps(l, ks[l] || 0, o); }
+  function compound(t) { return /\/8$/.test(t) && +t.split('/')[0] % 3 === 0; }
+  function barLen(t) { var x = t.split('/'); return +x[0] * 4 / +x[1]; }
+  function beatLen(t) { return compound(t) ? 1.5 : 4 / +t.split('/')[1]; }
+
+  /* ================= server ================= */
+  function load() {
+    var c = LS.get('smma-dict-v1');
+    if (c && c.items) { take(c, true); home(); }
+    run('getDictation').then(function (d) {
+      if (!d || !d.items) throw new Error('No dictation questions came back.');
+      LS.set('smma-dict-v1', d); take(d, false);
+      if (!S.cur) home();
+    }).catch(function (e) {
+      if (c && c.items) return;
+      $('#card').innerHTML = '<p class="err">Dictation could not open just now.</p><p class="note">' + esc(e && e.message || e) +
+        '</p><p><button class="btn" type="button" id="again">Try again</button></p>';
+      $('#again').onclick = function () { location.reload(); };
+      ready();
+    });
+  }
+  function take(d, cached) {
+    S.me = d.me || {}; S.items = d.items || []; S.byId = {}; S.items.forEach(function (it) { S.byId[it.id] = it; });
+    S.done = Object.assign({}, d.done || {}, LS.get('smma-dict-done:' + (S.me.email || '')) || {});
+    var lv = S.items.map(function (x) { return x.level; });
+    if (!S.level || lv.indexOf(S.level) < 0) S.level = LS.get('smma-dict-level') || (S.me.ks || lv[0] || 'gcse');
+    if (lv.indexOf(S.level) < 0) S.level = lv[0];
+    document.body.classList.toggle('staff-view', !!S.me.staff);
+  }
+  function noteDone(id, m) {
+    var d = S.done[id] || { best: 0, outOf: m.outOf, tries: 0 };
+    d.tries++; d.best = Math.max(d.best, m.mark); d.outOf = m.outOf; d.last = m.mark; S.done[id] = d;
+    var k = 'smma-dict-done:' + (S.me.email || ''), mine = LS.get(k) || {}; mine[id] = d; LS.set(k, mine);
+  }
+
+  // the app shows a page only once it says it has drawn its first screen (as Note Names does)
+  var told = false;
+  function ready() { if (told) return; told = true; try { if (window.SMMA_IN_APP) window.parent.postMessage({ type: 'smma-portal-ready', title: document.title }, location.origin); } catch (e) {} }
+
+  /* ================= home ================= */
+  function levelItems(lv, kind) { return S.items.filter(function (x) { return x.level === lv && x.kind === kind; }); }
+  function home() {
+    S.cur = null; stopAudio(); focus(false);
+    if (!S.items.length) { ready(); $('#card').innerHTML = '<p>Dictation is not open for your year group yet.</p><p class="note">Signed in as ' + esc(S.me.name || S.me.email || '') + '.</p>'; return; }
+    var lvs = ['ks3', 'gcse', 'alevel'].filter(function (l) { return S.items.some(function (x) { return x.level === l; }); });
+    var tabs = lvs.length > 1 ? '<div class="seg" role="tablist">' + lvs.map(function (l) { return '<button type="button" data-lv="' + l + '" class="' + (l === S.level ? 'on' : '') + '">' + LEVEL[l] + '</button>'; }).join('') + '</div>' : '';
+    var kinds = '<div class="seg kinds">' + KINDS.map(function (k) { var n = levelItems(S.level, k[0]).length; return n ? '<button type="button" data-kind="' + k[0] + '" class="' + (k[0] === S.kind ? 'on' : '') + '">' + k[1] + ' <small>' + n + '</small></button>' : ''; }).join('') + '</div>';
+    var list = levelItems(S.level, S.kind);
+    var got = 0, out = 0; list.forEach(function (x) { var d = S.done[x.id]; if (d) { got += d.best; out += d.outOf; } });
+    var nextQ = list.filter(function (x) { return !S.done[x.id]; })[0];
+    var tiles = list.map(function (x, i) {
+      var d = S.done[x.id], cls = d ? (d.best / d.outOf >= 0.8 ? 'g' : d.best / d.outOf >= 0.5 ? 'a' : 'r') : '';
+      return '<button type="button" class="qtile ' + cls + '" data-q="' + x.id + '"><b>' + (i + 1) + '</b><span>' + (d ? d.best + '/' + d.outOf : esc(x.time)) + '</span></button>';
+    }).join('');
+    ready();
+    $('#card').innerHTML = tabs + kinds +
+      '<div class="intro">' + intro(S.level, S.kind) + '</div>' +
+      (S.me.staff ? '' : '<p class="note">' + (out ? 'Your best marks so far: <b>' + got + ' out of ' + out + '</b> (' + Math.round(100 * got / out) + '%).' : 'Choose a question to start.') + '</p>') +
+      (nextQ ? '<p><button class="btn" type="button" data-q="' + nextQ.id + '">Start the next question</button></p>' : '') +
+      '<div class="qgrid">' + tiles + '</div>';
+  }
+  function intro(lv, kind) {
+    if (kind === 'q' && lv === 'alevel') return '<p>Each question is set out like Question 4 in the A level Appraising paper: complete the melody, pitches and rhythm, between the bars and beats given. <b>8 marks</b>, marked the way Pearson marks it.</p>';
+    if (kind === 'q') return '<p>Each question is set out like Question 7 in the GCSE Appraising paper. The melody is played four times, with the tonic chord and the pulse before it. Write in the missing <b>(a) rhythm</b> and <b>(b) melody</b>. <b>10 marks</b>: one for each correct note.</p>';
+    if (kind === 'b') return '<p>Write in both the melody and the rhythm. The melody is played four times, with the tonic chord and the pulse before it. <b>8 marks</b>, marked the way Pearson marks its full dictation (the A level question): 12 pitches and 12 note lengths.</p>';
+    if (kind === 'm') return '<p>The rhythm is given: write in the missing pitches. The melody is played four times, with the tonic chord and the pulse before it. <b>5 marks</b>: one for each correct pitch.</p>';
+    return '<p>Write in the missing rhythm above the stave. The melody is played four times, with the tonic chord and the pulse before it. <b>5 marks</b>: one for each correct note length.' + (lv === 'ks3' ? ' The Kodály names (ta, te-te, too-oo …) are on the buttons.' : '') + '</p>';
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-lv],[data-kind],[data-q]'); if (!t || !$('#card').contains(t) || S.cur) return;
+    if (t.dataset.lv) { S.level = t.dataset.lv; LS.set('smma-dict-level', S.level); home(); }
+    else if (t.dataset.kind) { S.kind = t.dataset.kind; home(); }
+    else if (t.dataset.q) open(t.dataset.q);
+  });
+
+  /* ================= a question ================= */
+  function open(id) {
+    var it = S.byId[id]; if (!it) return;
+    var list = levelItems(it.level, it.kind);
+    S.cur = {
+      it: it, n: list.indexOf(it) + 1, of: list.length, ks: ksig(it.fifths),
+      ans: { r: it.r ? [] : null, p: it.p ? it.p.map(function () { return null; }) : null, f: it.f ? [] : null },
+      sel: null, len: 'q', plays: 0, heard: false, checked: null, t0: Date.now(), retry: !!S.done[id],
+      kod: it.level === 'ks3', maxPlays: it.kind === 'q' && it.level === 'alevel' ? 0 : 4
+    };
+    if (it.r) S.cur.sel = { k: 'r', j: -1 }; else if (it.p) S.cur.sel = { k: 'p', j: 0 }; else S.cur.sel = { k: 'f', j: -1 };
+    focus(true); draw(); window.scrollTo(0, 0);
+  }
+  function lockAnswers() { var c = S.cur; return !c.heard && !(S.me.year == 12) && !S.me.staff; }
+  function wording(it) {
+    var four = 'Listen to the following melody which will be played <b>four</b> times.<br>Before the melody, you will hear the tonic chord followed by the pulse.<br>';
+    if (it.f) {
+      var a = it.fb[0], b = it.fb[1], beats = Math.round(barLen(it.time) / beatLen(it.time));
+      return (it.level === 'alevel' && it.kind === 'q' ? 'Listen to the track.<br>' : four) + 'Complete the melody in bar ' + a + ' beat 1 to bar ' + b + ' beat ' + beats + '.<span class="mk">(8)</span>';
+    }
+    if (it.kind === 'q') return four + 'Complete the score below by writing in the missing:<br>(a) rhythm<span class="mk">(5)</span><br>(b) melody<span class="mk">(5)</span>';
+    if (it.kind === 'm') return four + 'Complete the score below by writing in the missing melody.<span class="mk">(5)</span>';
+    return four + 'Complete the score below by writing in the missing rhythm.<span class="mk">(5)</span>';
+  }
+  function draw() {
+    var c = S.cur, it = c.it, done = !!c.checked;
+    $('#fSub').textContent = LEVEL[it.level] + ' · ' + (KINDS.filter(function (k) { return k[0] === it.kind; })[0][1]) + ' · ' + c.n + ' of ' + c.of;
+    var playLbl = c.maxPlays ? (c.plays >= c.maxPlays ? 'Played four times' : 'Play (' + (c.plays + 1) + ' of 4)') : (c.plays ? 'Play again' : 'Play');
+    var pad = done ? '' : padHtml(it);
+    $('#card').innerHTML =
+      '<div class="qhead"><p class="qw">' + wording(it) + '</p>' + (it.style ? '<p class="note">' + esc(it.style) + '</p>' : '') + '</div>' +
+      '<div class="player"><button class="btn" type="button" id="play"' + (c.maxPlays && c.plays >= c.maxPlays ? ' disabled' : '') + '>' + playLbl + '</button>' +
+      '<span class="pnote" id="pnote">' + (lockAnswers() ? 'Listen once, then write your answer.' : '') + '</span>' +
+      '<label class="kodsw"><input type="checkbox" id="kod"' + (c.kod ? ' checked' : '') + '> Kodály names</label></div>' +
+      '<div class="paper"><div id="score"></div></div>' + pad +
+      (done ? result() : '<div class="go"><button class="btn" type="button" id="check">Check my answer</button>' +
+        (S.me.staff ? ' <button class="btn ghost" type="button" id="reveal">Show the answer</button>' : '') + ' <button class="btn ghost" type="button" id="back2">Back to the list</button></div>');
+    renderScore();
+    wire();
+  }
+  function padHtml(it) {
+    var lens = it.level === 'ks3' ? ['w', 'h.', 'h', 'q.', 'q', 'e'] : CODES, c = S.cur;
+    var showLen = !!(it.r || it.f), showPitch = !!(it.p || it.f);
+    var h = '<div class="pad' + (lockAnswers() ? ' locked' : '') + '" id="pad">';
+    if (showLen) h += '<div class="row lens" aria-label="Note lengths">' + lens.map(function (k) {
+      return '<button type="button" class="len' + (curLen() === k ? ' on' : '') + '" data-len="' + k + '" title="' + NAMES[k] + '">' + noteIcon(k) +
+        '<span class="nm">' + NAMES[k] + '</span>' + (c.kod ? '<span class="kd">' + esc(KOD.button[k]) + '</span>' : '') + '</button>';
+    }).join('') + (it.f ? '<button type="button" class="len" data-len="rest" title="Rest">' + restIcon() + '<span class="nm">rest</span>' + (c.kod ? '<span class="kd">' + KOD.rest + '</span>' : '') + '</button>' : '') + '</div>';
+    if (showPitch) h += '<div class="row pitch" aria-label="Pitch">' +
+      '<button type="button" data-step="1" title="Up a step (↑)">▲</button><button type="button" data-step="-1" title="Down a step (↓)">▼</button>' +
+      LET.split('').map(function (l) { return '<button type="button" data-let="' + l + '">' + l + '</button>'; }).join('') +
+      '<button type="button" data-acc="1" title="Sharp (#)">♯</button><button type="button" data-acc="-1" title="Flat">♭</button><button type="button" data-acc="0" title="Natural">♮</button>' +
+      '<button type="button" data-oct="1" title="Up an octave">8va</button><button type="button" data-oct="-1" title="Down an octave">8vb</button></div>';
+    h += '<div class="row nav"><button type="button" data-mv="-1">← Previous note</button><button type="button" data-mv="1">Next note →</button>' +
+      (it.f ? '<button type="button" data-add="1">+ Add a note</button>' : '') + (it.f || it.r ? '<button type="button" data-del="1">Delete note</button>' : '') + (it.p ? '<button type="button" data-clear="1">Clear pitch</button>' : '') +
+      '</div>';
+    h += '<p class="note tip">' + (it.f ? 'Click on the stave in the shaded bars to add a note at that pitch, or use the buttons. Click a note to change it.' :
+      it.p && it.r ? '(a) Click a note length to write the rhythm above the stave; click one of your notes to change it. (b) Click on the stave to set each pitch.' :
+        it.p ? 'Click on the stave above each note to set its pitch, or use the buttons.' : 'Click a note length to write the rhythm above the stave. Click one of your notes to change it.') + '</p>';
+    return h + '</div>';
+  }
+  function curLen() { var c = S.cur, s = c.sel; if (s && s.k === 'r' && s.j >= 0 && c.ans.r[s.j]) return c.ans.r[s.j]; if (s && s.k === 'f' && s.j >= 0 && c.ans.f[s.j]) return c.ans.f[s.j][1]; return c.len; }
+
+  /* ---------- score layout and drawing (SVG, white paper) ----------
+     Glyphs: the treble clef and the crotchet and quaver rests come from the MetDemo font (as in Note Names: ':' clef,
+     'A' crotchet rest, 'S' quaver rest), measured on a canvas and scaled to size. Everything else is drawn: noteheads,
+     stems, flags, beams, dots, sharps, flats, naturals, minim and semibreve rests, the bass clef.
+     Beaming follows the usual rules: notes are beamed within each beat (a crotchet in 2/4, 3/4 and 4/4; a dotted crotchet
+     in 6/8, 9/8 and 12/8); four quavers on beats 1–2 or 3–4 of a 4/4 bar are beamed together, never across the middle of
+     the bar; a bar made only of quavers in 2/4 or 3/4 is beamed as one group. Rests and crotchets or longer break a beam.
+     A semiquaver next to another semiquaver shares a second beam; one on its own gets a part-beam pointing into its beat
+     (towards the dotted quaver in tim-ca). Beamed stems all go the same way, set by the note furthest from the middle line. */
+  var SP = 10, HIT = [], HASFONT = false, INK = {};
+  function lw(d) { return 26 + 25 * Math.log(4 * (DUR[d] || 1)) / Math.LN2; }
+  function ink(ch, fam) {
+    var key = fam + ch; if (INK[key] !== undefined) return INK[key];
+    var c = document.createElement('canvas'); c.width = 500; c.height = 700; var g = c.getContext('2d');
+    g.font = '200px ' + (fam === 'MetDemo' ? fam : '"' + fam + '"'); g.fillText(ch, 150, 450);
+    var d = g.getImageData(0, 0, 500, 700).data, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+    for (var y = 0; y < 700; y++) for (var x = 0; x < 500; x++) if (d[(y * 500 + x) * 4 + 3] > 100) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    return INK[key] = x1 < 0 ? null : { x: x0 - 150, y: y0 - 450, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  }
+  // a MetDemo glyph, its ink scaled to height h and centred on (cx, cy); '' if the font is not there
+  function glyph(ch, cx, cy, h, fam) {
+    fam = fam || 'MetDemo'; var b = (fam !== 'MetDemo' || HASFONT) && ink(ch, fam); if (!b) return '';
+    var k = h / b.h;
+    return '<text x="0" y="0" font-size="200" font-family="' + fam + '" class="gl" transform="translate(' + (cx - (b.x + b.w / 2) * k).toFixed(2) + ',' + (cy - (b.y + b.h / 2) * k).toFixed(2) + ') scale(' + k.toFixed(4) + ')">' + ch + '</text>';
+  }
+  function fontReady() {
+    var K = 'smma-metdemo-v1', b = null; try { b = localStorage.getItem(K); } catch (e) {}
+    var use = function (b64) { try { var f = new FontFace('MetDemo', 'url(data:font/ttf;base64,' + b64 + ')', { display: 'block' }); document.fonts.add(f); return f.load().then(function () { HASFONT = true; INK = {}; }, function () {}); } catch (e) { return Promise.resolve(); } };
+    if (b) return use(b);
+    // the font the Note Names page carries (metdemo_ in Notes.gs), read from the server once and kept on this device
+    var fromPage = function () { return run('smmaAppPage', { g: 'notes' }).then(function (r) { var m = /MetDemo";src:url\(data:font\/ttf;base64,([A-Za-z0-9+\/=]+)\)/.exec(String(r && r.html || '')); return m ? m[1] : ''; }); };
+    var get = run('getMetdemo').then(function (x) { return x || fromPage(); }, fromPage).then(function (x) { if (x) { try { localStorage.setItem(K, x); } catch (e) {} return use(x); } }).catch(function () {});
+    return Promise.race([get, new Promise(function (r) { setTimeout(r, 8000); })]);
+  }
+  function trebleClef(x, top) {
+    var g = glyph(':', x + 14, top + 2 * SP + 1.2, 7 * SP);
+    return g || glyph('𝄞', x + 14, top + 2 * SP + 1.2, 7 * SP, 'Noto Music');
+  }
+  function bassClef(x, top) {
+    var f = top + SP;   // the F line
+    return '<path d="M' + (x + 5) + ' ' + (f + 1) + ' c -1 -9 9 -12 15 -8 c 7 5 4 17 -4 24 c -5 4 -10 7 -15 8 c 6 -4 13 -9 15 -16 c 2 -6 0 -12 -6 -12 c -3 0 -5 2 -5 4 z" class="ink"/>' +
+      '<circle cx="' + (x + 7.4) + '" cy="' + (f + 1) + '" r="3.6" class="ink"/>' +
+      '<circle cx="' + (x + 25) + '" cy="' + (f - 4.6) + '" r="1.9" class="ink"/><circle cx="' + (x + 25) + '" cy="' + (f + 4.6) + '" r="1.9" class="ink"/>';
+  }
+  function acc(a, x, y) {
+    if (a === 1) return '<g class="acc"><line x1="' + (x - 2.4) + '" x2="' + (x - 2.4) + '" y1="' + (y - 11) + '" y2="' + (y + 13) + '"/><line x1="' + (x + 2.4) + '" x2="' + (x + 2.4) + '" y1="' + (y - 13) + '" y2="' + (y + 11) + '"/>' +
+      '<polygon points="' + (x - 6) + ',' + (y - 2) + ' ' + (x + 6) + ',' + (y - 6) + ' ' + (x + 6) + ',' + (y - 3) + ' ' + (x - 6) + ',' + (y + 1) + '"/>' +
+      '<polygon points="' + (x - 6) + ',' + (y + 5) + ' ' + (x + 6) + ',' + (y + 1) + ' ' + (x + 6) + ',' + (y + 4) + ' ' + (x - 6) + ',' + (y + 8) + '"/></g>';
+    if (a === -1) return '<g class="acc"><line x1="' + (x - 3.5) + '" x2="' + (x - 3.5) + '" y1="' + (y - 16) + '" y2="' + (y + 5) + '"/>' +
+      '<path d="M' + (x - 3.5) + ' ' + (y + 5) + ' c 4 -3 9 -6 8.5 -9.5 c -0.4 -3 -4.5 -3.2 -8.5 0.5 l 0 1.8 c 3 -2.6 6 -2.6 6.2 -0.6 c 0.3 2.4 -3 5.4 -6.2 7.8 z" class="fill"/></g>';
+    return '<g class="acc"><line x1="' + (x - 3) + '" x2="' + (x - 3) + '" y1="' + (y - 12) + '" y2="' + (y + 5) + '"/><line x1="' + (x + 3) + '" x2="' + (x + 3) + '" y1="' + (y - 5) + '" y2="' + (y + 12) + '"/>' +
+      '<polygon points="' + (x - 3) + ',' + (y - 2) + ' ' + (x + 3) + ',' + (y - 4.5) + ' ' + (x + 3) + ',' + (y - 1.5) + ' ' + (x - 3) + ',' + (y + 1) + '"/>' +
+      '<polygon points="' + (x - 3) + ',' + (y + 4) + ' ' + (x + 3) + ',' + (y + 1.5) + ' ' + (x + 3) + ',' + (y + 4.5) + ' ' + (x - 3) + ',' + (y + 7) + '"/></g>';
+  }
+  function restSym(x, code, top) {
+    var mid = top + 2 * SP, dot = code.indexOf('.') > 0, s = '';
+    if (code === 'w') s = '<rect x="' + (x - 6) + '" y="' + (top + SP) + '" width="12" height="5" class="fill"/>';
+    else if (code[0] === 'h') s = '<rect x="' + (x - 6) + '" y="' + (mid - 5) + '" width="12" height="5" class="fill"/>';
+    else if (code[0] === 'q') s = glyph('A', x, mid, 3 * SP) || '<path d="M' + (x - 2) + ' ' + (mid - 15) + ' l 6 7 c -3 3 -4 6 -1 10 l 2 3 c -4 -2 -8 0 -5 5 c -6 -4 -5 -9 1 -8 l -5 -6 c 3 -3 4 -6 2 -11 z" class="fill"/>';
+    else {
+      var one = function (yy) { return glyph('S', x, yy, 1.7 * SP) || ('<circle cx="' + (x - 3) + '" cy="' + (yy - 4) + '" r="2.6" class="fill"/><path d="M' + (x - 3) + ' ' + (yy - 2) + ' c 3 1 6 0 8 -3 l -6 16" class="ln"/>'); };
+      s = code[0] === 's' ? one(mid - 3) + one(mid + 7) : one(mid);
+    }
+    if (dot) s += '<circle cx="' + (x + 10) + '" cy="' + (mid - SP / 2) + '" r="1.9" class="fill"/>';
+    return s;
+  }
+  // beam groups within one bar: list of { d (length code), on (onset in crotchets), rest }
+  function beamGroups(list, time) {
+    var comp = compound(time), B = comp ? 1.5 : 1, L = barLen(time), groups = [], cur = null;
+    var ok = function (x) { var d = DUR[x.d]; return !x.rest && d && d < 1; };
+    list.forEach(function (x, i) {
+      var beat = Math.floor(x.on / B + 1e-9), fits = x.on + DUR[x.d] <= (beat + 1) * B + 1e-9;
+      if (ok(x) && fits && cur && cur.beat === beat) cur.ix.push(i);
+      else { cur = ok(x) && fits ? { beat: beat, ix: [i] } : null; if (cur) groups.push(cur); }
+    });
+    if (!comp) {
+      var allQ = function (a, b) { var xs = list.filter(function (x) { return x.on >= a - 1e-9 && x.on < b - 1e-9; }); return xs.length === (b - a) * 2 && xs.every(function (x) { return !x.rest && x.d === 'e'; }); };
+      var merge = function (a, b) {
+        var keep = [], m = null;
+        groups.forEach(function (g) { var on = list[g.ix[0]].on; if (on >= a - 1e-9 && on < b - 1e-9) { if (!m) { m = { beat: g.beat, ix: [] }; keep.push(m); } m.ix = m.ix.concat(g.ix); } else keep.push(g); });
+        groups = keep;
+      };
+      if (time === '4/4') { if (allQ(0, 2)) merge(0, 2); if (allQ(2, 4)) merge(2, 4); }
+      else if ((time === '2/4' || time === '3/4') && allQ(0, L)) merge(0, L);
+    }
+    return groups.filter(function (g) { return g.ix.length > 1; }).map(function (g) { return g.ix; });
+  }
+  // stems, flags, beams for notes already placed: items { x, yy (notehead y), d, rest, up? }
+  function stemsAndBeams(items, groups, midY, fixedUp) {
+    var s = '', inGroup = {};
+    groups.forEach(function (ix) {
+      var notes = ix.map(function (i) { return items[i]; });
+      var up = fixedUp != null ? fixedUp : (function () { var above = 0, below = 0; notes.forEach(function (n) { above = Math.max(above, midY - n.yy); below = Math.max(below, n.yy - midY); }); return below > above; })();
+      notes.forEach(function (n) { n.up = up; n.sx = up ? n.x + 5.6 : n.x - 5.6; });
+      var x1 = notes[0].sx, x2 = notes[notes.length - 1].sx, e1 = up ? notes[0].yy - 35 : notes[0].yy + 35, e2 = up ? notes[notes.length - 1].yy - 35 : notes[notes.length - 1].yy + 35;
+      var slope = Math.max(-0.18, Math.min(0.18, (e2 - e1) / Math.max(1, x2 - x1)));
+      if (fixedUp != null) slope = 0;
+      var line = function (x) { return e1 + slope * (x - x1); }, shift = 0;
+      notes.forEach(function (n) { var len = up ? n.yy - line(n.sx) : line(n.sx) - n.yy; if (len < 30) shift = up ? Math.min(shift, -(30 - len)) : Math.max(shift, 30 - len); });
+      if (fixedUp == null) notes.forEach(function (n) { var to = midY; var y = line(n.sx) + shift; if (up && y > to && Math.abs(n.yy - midY) > 3.5 * SP) shift -= y - to; if (!up && y < to && Math.abs(n.yy - midY) > 3.5 * SP) shift += to - y; });
+      var L = function (x) { return line(x) + shift; }, th = up ? 5 : -5;
+      notes.forEach(function (n) { s += '<line x1="' + n.sx + '" x2="' + n.sx + '" y1="' + n.yy + '" y2="' + L(n.sx) + '" class="stem"/>'; });
+      var bar = function (xa, xb, off) { var ya = L(xa) + off, yb = L(xb) + off; return '<polygon points="' + xa + ',' + ya + ' ' + xb + ',' + yb + ' ' + xb + ',' + (yb + th) + ' ' + xa + ',' + (ya + th) + '" class="fill"/>'; };
+      s += bar(x1, x2, 0);
+      var off = up ? 8 : -8, isS = function (k) { return notes[k] && notes[k].d === 's'; };
+      for (var k = 0; k < notes.length; k++) {
+        if (!isS(k)) continue;
+        if (isS(k + 1)) s += bar(notes[k].sx, notes[k + 1].sx, off);
+        else if (!isS(k - 1)) {
+          // a part-beam: towards the longer note before it (tim-ca) or, at the start of the group, into the group
+          if (k > 0) s += bar(notes[k].sx - 9, notes[k].sx, off); else s += bar(notes[k].sx, notes[k].sx + 9, off);
+        }
+      }
+      ix.forEach(function (i) { inGroup[i] = true; });
+    });
+    items.forEach(function (n, i) {
+      if (inGroup[i] || n.rest || !n.d || DUR[n.d] >= 4) return;
+      var up = fixedUp != null ? fixedUp : n.yy > midY, sx = up ? n.x + 5.6 : n.x - 5.6, len = 35;
+      var end = up ? n.yy - len : n.yy + len;
+      if (fixedUp == null) { if (up && end > midY) end = midY; if (!up && end < midY) end = midY; }
+      s += '<line x1="' + sx + '" x2="' + sx + '" y1="' + n.yy + '" y2="' + end + '" class="stem"/>';
+      var fl = n.d === 's' ? 2 : DUR[n.d] < 1 ? 1 : 0;
+      for (var k = 0; k < fl; k++) {
+        var fy = end + (up ? k * 8 : -k * 8);
+        s += up ? '<path d="M' + sx + ' ' + fy + ' c 1 6 9 8 8.5 16 c -0.5 -5 -4 -8 -8.5 -9 z" class="fill"/>' : '<path d="M' + sx + ' ' + fy + ' c 1 -6 9 -8 8.5 -16 c -0.5 5 -4 8 -8.5 9 z" class="fill"/>';
+      }
+    });
+    return s;
+  }
+  function head(x, yy, d) { var ho = DUR[d] >= 2; return '<ellipse cx="' + x + '" cy="' + yy + '" rx="6.2" ry="4.5" transform="rotate(-20 ' + x + ' ' + yy + ')" class="hd' + (ho ? ' ho' : '') + '"/>'; }
+  function ledger(x, d, y, bottom) {
+    var s = '', k;
+    for (k = bottom - 2; k >= d; k -= 2) s += '<line x1="' + (x - 10) + '" x2="' + (x + 10) + '" y1="' + y(k) + '" y2="' + y(k) + '" class="led"/>';
+    for (k = bottom + 10; k <= d; k += 2) s += '<line x1="' + (x - 10) + '" x2="' + (x + 10) + '" y1="' + y(k) + '" y2="' + y(k) + '" class="led"/>';
+    return s;
+  }
+
+  // each bar becomes a list of drawn events; the pupil's own notes are poured into the gap bars by length
+  function pour(bars, it, list, from, to, key) {
+    var L = barLen(it.time), on = 0;
+    list.forEach(function (x, j) {
+      var len = DUR[key === 'rh' ? x : x[1]] || 0, bi = Math.min(to, from + Math.floor(on / L + 1e-9));
+      bars[bi][key].push(key === 'rh' ? { d: x, j: j, on: on - (bi - from) * L } : { p: x[0], d: x[1], k: 'f', j: j });
+      on += len;
+    });
+    for (var b = from; b <= to; b++) { var used = 0; (key === 'rh' ? bars[b].rh : bars[b].ev).forEach(function (e) { used += DUR[e.d] || 0; }); bars[b].room = Math.max(0, L - used); }
+    bars[to].roomEnd = true;
+  }
+  function events(c, answer) {
+    var it = c.it, n = it.notes, bars = [], nb = it.bars[it.bars.length - 1] + 1, b, i;
+    var inF = function (b) { return it.f && b >= it.fb[0] - 1 && b <= it.fb[1] - 1; };
+    var inR = function (b) { return it.r && b >= it.rb[0] - 1 && b <= it.rb[1] - 1; };
+    for (b = 0; b < nb; b++) bars.push({ b: b, ev: [], rh: [], gap: inF(b) ? 'f' : inR(b) ? 'r' : '' });
+    for (i = 0; i < n.length; i++) {
+      var B = bars[it.bars[i]], e = { p: n[i][0], d: n[i][1], i: i };
+      if (B.gap === 'r') { if (!answer) continue; e.k = 'ra'; }
+      else if (B.gap === 'f') { if (!answer) continue; e.k = 'fa'; }
+      else if (it.p && it.p.indexOf(i) >= 0) { B.gap = 'p'; e.k = 'p'; e.j = it.p.indexOf(i); if (!answer) e.p = c.ans.p[e.j]; }
+      B.ev.push(e);
+    }
+    if (!answer && it.f) pour(bars, it, c.ans.f, it.fb[0] - 1, it.fb[1] - 1, 'ev');
+    if (!answer && it.r) pour(bars, it, c.ans.r, it.rb[0] - 1, it.rb[1] - 1, 'rh');
+    return bars;
+  }
+  function renderScore(target, opts) {
+    opts = opts || {};
+    var c = S.cur, it = c.it, el = target || $('#score'); if (!el) return;
+    var W = Math.max(300, Math.min(1000, (el.clientWidth || 800) - 12)), bars = events(c, !!opts.answer);
+    var clef = it.clef, ks = c.ks, f = it.fifths, bottom = clef === 'bass' ? 18 : 30, mid = bottom + 4;
+    var head0 = 46 + Math.abs(f) * 11, headT = head0 + 30, sys = [], cur = { bars: [], w: headT };
+    var showKod = c.kod || opts.kodAll, hasR = !!it.r && !opts.answer;
+    bars.forEach(function (B) {
+      var w = 20;
+      B.ev.forEach(function (e) { w += lw(e.d); });
+      B.rh.forEach(function (e) { w += lw(e.d); });
+      if ((B.gap === 'r' || B.gap === 'f') && !opts.answer && !c.checked) w += Math.max(B.room ? 60 : 0, (B.room || 0) * 34);
+      if ((B.gap === 'r' || B.gap === 'f') && w < 90) w = 90;
+      B.w = w;
+      if (cur.bars.length && cur.w + w > W - 4) { sys.push(cur); cur = { bars: [], w: head0 }; }
+      cur.bars.push(B); cur.w += w;
+    });
+    sys.push(cur);
+    var svg = [], above = hasR ? 74 : 44, below = showKod ? 46 : 26, Hs = above + 4 * SP + below;
+    if (!target) HIT = [];
+    sys.forEach(function (s, si) {
+      var top = si * Hs + above, y = function (d) { return top + 4 * SP - (d - bottom) * SP / 2; }, midY = y(mid);
+      var stretch = (W - 4 - s.w) / Math.max(1, s.bars.length);
+      if (si === sys.length - 1 && stretch > 60) stretch = 60;
+      var right = 0; s.bars.forEach(function (B) { right += B.w + stretch; }); right += si === 0 ? headT : head0;
+      for (var l = 0; l < 5; l++) svg.push('<line x1="0" x2="' + right + '" y1="' + (top + l * SP) + '" y2="' + (top + l * SP) + '" class="sl"/>');
+      svg.push('<line x1="0.6" x2="0.6" y1="' + top + '" y2="' + (top + 4 * SP) + '" class="bl"/>');
+      svg.push(clef === 'bass' ? bassClef(4, top) : trebleClef(4, top));
+      var kx = 44, seq = f > 0 ? (clef === 'bass' ? [24, 21, 25, 22, 19, 23, 20] : [38, 35, 39, 36, 33, 37, 34]) : (clef === 'bass' ? [20, 23, 19, 22, 18, 21, 17] : [34, 37, 33, 36, 32, 35, 31]);
+      for (var k = 0; k < Math.abs(f); k++) { svg.push(acc(f > 0 ? 1 : -1, kx, y(seq[k]))); kx += 11; }
+      var x = head0;
+      if (si === 0) { var t = it.time.split('/'); svg.push('<text x="' + (x + 13) + '" y="' + (top + SP) + '" class="ts">' + t[0] + '</text><text x="' + (x + 13) + '" y="' + (top + 3 * SP) + '" class="ts">' + t[1] + '</text>'); x = headT; }
+      s.bars.forEach(function (B) {
+        var bw = B.w + stretch, x0 = x, isGap = B.gap && !opts.plain;
+        if (isGap) svg.push('<rect x="' + (x0 + 2) + '" y="' + (top - (B.gap === 'r' && hasR ? 64 : 26)) + '" width="' + (bw - 4) + '" height="' + (4 * SP + (B.gap === 'r' && hasR ? 90 : 52)) + '" rx="8" class="gapbg"/>');
+        if (isGap) {
+          var lab = it.kind === 'q' && it.level !== 'alevel' ? (B.gap === 'r' ? '(a) rhythm' : B.gap === 'p' ? '(b) melody' : '') : '';
+          var first = !bars[B.b - 1] || bars[B.b - 1].gap !== B.gap;
+          if (lab && first) svg.push('<text x="' + (x0 + 6) + '" y="' + (top - (B.gap === 'r' && hasR ? 68 : 30)) + '" class="glab">' + lab + '</text>');
+        }
+        svg.push('<text x="' + (x0 + 2) + '" y="' + (top - 6) + '" class="bn">' + (B.b + 1) + '</text>');
+        // notes on the stave
+        var scale = (bw - 20) / Math.max(1, B.w - 20), xx = x0 + 16, on = 0, items = [], accState = {};
+        var kods = showKod ? kodNames(B.ev.map(function (e) { return [e.p || 'C4', e.d]; }), compound(it.time)) : [];
+        B.ev.forEach(function (e, ei) {
+          var w = lw(e.d) * scale, nx = xx + 4, cls = 'n', ghost = false, pitch = e.p;
+          if (e.k === 'p' || e.k === 'f') cls += ' pu';
+          if (!opts.answer && !c.checked && c.sel && c.sel.k === e.k && c.sel.j === e.j) cls += ' sel';
+          if (opts.marks && opts.marks[e.k + e.j] != null) cls += opts.marks[e.k + e.j] ? ' ok' : ' no';
+          if (opts.answer && (e.k === 'p' || e.k === 'ra' || e.k === 'fa')) cls += ' ans';
+          if (!pitch && e.k === 'p') { pitch = fromDn(mid, {}); ghost = true; }
+          var g = '';
+          if (pitch === 'r') { g = restSym(nx, e.d, top); items.push({ x: nx, rest: true, d: e.d }); }
+          else {
+            var dd = dn(pitch), yy = y(dd), pr = pp(pitch);
+            if (!ghost) { var key = pr.l + pr.o, st = key in accState ? accState[key] : (ks[pr.l] || 0); if (st !== pr.a) { g += acc(pr.a, nx - 17, yy); accState[key] = pr.a; } }
+            g += ledger(nx, dd, y, bottom) + head(nx, yy, e.d) + (e.d.indexOf('.') > 0 ? '<circle cx="' + (nx + 11) + '" cy="' + ((dd - bottom) % 2 === 0 ? yy - SP / 2 : yy) + '" r="1.9" class="fill"/>' : '');
+            items.push({ x: nx, yy: yy, d: e.d, cls: cls });
+          }
+          items[items.length - 1].on = on; items[items.length - 1].cls = cls;
+          svg.push('<g class="' + cls + (ghost ? ' gh' : '') + '">' + g + (ghost ? '<text x="' + nx + '" y="' + (top - 10) + '" class="qm">?</text>' : '') + '</g>');
+          if (showKod && kods[ei]) svg.push('<text x="' + (nx - 3) + '" y="' + (top + 4 * SP + 36) + '" class="kod">' + esc(kods[ei]) + '</text>');
+          if (!opts.answer && !c.checked && (e.k === 'p' || e.k === 'f')) HIT.push({ k: e.k, j: e.j, x0: nx - 14, x1: nx + Math.max(16, w - 12), top: top, bottom: bottom });
+          on += DUR[e.d]; xx += w;
+        });
+        // stems, flags and beams, in each note's own colour group
+        var groups = beamGroups(items.map(function (q) { return { d: q.d, on: q.on, rest: !!q.rest }; }), it.time);
+        var sb = stemsAndBeams(items, groups, midY, null);
+        svg.push('<g class="sb">' + sb + '</g>');
+        // the pupil's rhythm, on its own line above the stave (rhythm part: the bar itself stays blank)
+        if (B.rh.length || (B.gap === 'r' && hasR)) {
+          var ry = top - 24, rx = x0 + 16, ritems = [];
+          B.rh.forEach(function (e) {
+            var w = lw(e.d) * scale, nx = rx + 4, cls = 'n pu';
+            if (!c.checked && c.sel && c.sel.k === 'r' && c.sel.j === e.j) cls += ' sel';
+            if (opts.marks && opts.marks['r' + e.j] != null) cls += opts.marks['r' + e.j] ? ' ok' : ' no';
+            ritems.push({ x: nx, yy: ry, d: e.d, on: e.on, cls: cls, j: e.j });
+            if (!c.checked) HIT.push({ k: 'r', j: e.j, x0: nx - 14, x1: nx + Math.max(16, w - 12), top: top, bottom: bottom, rline: true });
+            rx += w;
+          });
+          var rg = beamGroups(ritems.map(function (q) { return { d: q.d, on: q.on }; }), it.time);
+          ritems.forEach(function (q) { svg.push('<g class="' + q.cls + '">' + head(q.x, q.yy, q.d) + (q.d.indexOf('.') > 0 ? '<circle cx="' + (q.x + 11) + '" cy="' + (q.yy - 1) + '" r="1.9" class="fill"/>' : '') + '</g>'); });
+          svg.push('<g class="sb pu">' + stemsAndBeams(ritems, rg, ry + 40, true) + '</g>');
+          B.rx = rx;
+        }
+        if ((B.gap === 'r' || B.gap === 'f') && !opts.answer && !c.checked && B.room) {
+          var isR = B.gap === 'r', ax = isR ? (B.rx || x0 + 16) : xx + 2, aw = x0 + bw - ax - 6;
+          svg.push('<rect x="' + ax + '" y="' + (isR ? top - 62 : top - 2) + '" width="' + Math.max(20, aw) + '" height="' + (isR ? 50 : 4 * SP + 4) + '" rx="6" class="room"/>');
+          HIT.push({ k: isR ? 'addr' : 'add', x0: ax, x1: ax + Math.max(20, aw), top: top, bottom: bottom, rline: isR });
+        }
+        x = x0 + bw;
+        var last = B.b === bars.length - 1;
+        svg.push('<line x1="' + (x - (last ? 2 : 0.6)) + '" x2="' + (x - (last ? 2 : 0.6)) + '" y1="' + top + '" y2="' + (top + 4 * SP) + '" class="bl' + (last ? ' end' : '') + '"/>');
+        if (last) svg.push('<line x1="' + (x - 8) + '" x2="' + (x - 8) + '" y1="' + top + '" y2="' + (top + 4 * SP) + '" class="bl"/>');
+      });
+    });
+    var hgt = sys.length * Hs + 4;
+    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + hgt + '" width="' + W + '" height="' + hgt + '" class="dscore" role="img" aria-label="Score">' + svg.join('') + '</svg>';
+  }
+  function noteIcon(k) {
+    var d = DUR[k], hollow = d >= 2, stem = d < 4, fl = d === 0.25 ? 2 : d < 1 ? 1 : 0, dot = k.indexOf('.') > 0;
+    return '<svg viewBox="0 0 30 40" class="ic" aria-hidden="true"><ellipse cx="11" cy="31" rx="6.5" ry="4.6" transform="rotate(-20 11 31)" class="hd' + (hollow ? ' ho' : '') + '"/>' +
+      (stem ? '<line x1="16.8" x2="16.8" y1="30" y2="5" class="stem"/>' : '') +
+      (fl >= 1 ? '<path d="M16.8 5 c 1 6 9 8 8.5 16 c -0.5 -5 -4 -8 -8.5 -9 z" class="flag"/>' : '') + (fl >= 2 ? '<path d="M16.8 12 c 1 6 9 8 8.5 16 c -0.5 -5 -4 -8 -8.5 -9 z" class="flag"/>' : '') +
+      (dot ? '<circle cx="24" cy="30" r="2.2" class="dot"/>' : '') + '</svg>';
+  }
+  function restIcon() { return '<svg viewBox="0 0 30 40" class="ic" aria-hidden="true">' + (glyph('A', 15, 20, 26) || '<path d="M13 7 l 6 7 c -3 3 -4 6 -1 10 l 2 3 c -4 -2 -8 0 -5 5 c -6 -4 -5 -9 1 -8 l -5 -6 c 3 -3 4 -6 2 -11 z" class="flag"/>') + '</svg>'; }
+
+  /* ---------- answering ---------- */
+  function wire() {
+    var c = S.cur;
+    $('#play').onclick = play;
+    $('#kod').onchange = function () { c.kod = this.checked; draw(); if (c.checked) afterCheckDraw(); else wire(); };
+    var b2 = $('#back2'); if (b2) b2.onclick = home;
+    var ck = $('#check'); if (ck) ck.onclick = check;
+    var rv = $('#reveal'); if (rv) rv.onclick = function () { showAnswer(); };
+    var pad = $('#pad'); if (pad) pad.onclick = padClick;
+    var sc = $('#score svg'); if (sc) sc.onclick = staveClick;
+    var nx = $('#next'); if (nx) nx.onclick = nextQ;
+    var ag = $('#again2'); if (ag) ag.onclick = function () { open(c.it.id); };
+    var bk = $('#back3'); if (bk) bk.onclick = home;
+    var kp = $('#kplay'); if (kp) kp.onclick = function () { clapRhythm(); };
+  }
+  function blocked() { if (lockAnswers()) { var p = $('#pnote'); if (p) { p.textContent = 'Press Play and listen first.'; p.classList.add('warn'); } return true; } return false; }
+  // which gap the note-length buttons write into
+  function lenTarget() { var c = S.cur, it = c.it, s = c.sel; if (it.f) return 'f'; if (it.r && (!it.p || (s && s.k === 'r'))) return 'r'; return it.r ? 'r' : ''; }
+  function padClick(e) {
+    var t = e.target.closest('button'); if (!t || S.cur.checked) return;
+    if (blocked()) return;
+    var c = S.cur, s = c.sel, it = c.it;
+    if (t.dataset.len) {
+      var L = t.dataset.len, g = lenTarget();
+      if (g === 'r') {
+        if (L === 'rest') return;
+        if (s && s.k === 'r' && s.j >= 0 && c.ans.r[s.j]) c.ans.r[s.j] = L;
+        else { c.ans.r.push(L); c.sel = { k: 'r', j: -1 }; }
+        c.len = L;
+      } else if (g === 'f') {
+        if (s && s.k === 'f' && s.j >= 0 && c.ans.f[s.j]) { if (L === 'rest') c.ans.f[s.j][0] = c.ans.f[s.j][0] === 'r' ? lastPitch(s.j) : 'r'; else c.ans.f[s.j][1] = L; }
+        else if (L !== 'rest') c.len = L; else addNote('r');
+      }
+    } else if (t.dataset.step) changePitch(function (p) { var d = (p ? dn(p) : defDn()) + (+t.dataset.step); return fromDn(d, c.ks); });
+    else if (t.dataset.let) changePitch(function (p) { return nearest(t.dataset.let, p || fromDn(defDn(), c.ks)); });
+    else if (t.dataset.acc) changePitch(function (p) { if (!p) return p; var x = pp(p); return ps(x.l, +t.dataset.acc, x.o); });
+    else if (t.dataset.oct) changePitch(function (p) { if (!p) return p; var x = pp(p); return ps(x.l, x.a, x.o + (+t.dataset.oct)); });
+    else if (t.dataset.mv) advance(+t.dataset.mv);
+    else if (t.dataset.add) addNote(null);
+    else if (t.dataset.del) {
+      var k = s && (s.k === 'r' || s.k === 'f') ? s.k : (it.f ? 'f' : 'r'), list = c.ans[k];
+      if (!list || !list.length) return;
+      if (s && s.k === k && s.j >= 0) { list.splice(s.j, 1); c.sel = { k: k, j: Math.min(s.j, list.length - 1) }; if (!list.length) c.sel = { k: k, j: -1 }; }
+      else list.pop();
+    }
+    else if (t.dataset.clear) { if (s && s.k === 'p') c.ans.p[s.j] = null; }
+    redraw();
+  }
+  function redraw() { var y = window.scrollY; renderScore(); var sc = $('#score svg'); if (sc) sc.onclick = staveClick;
+    document.querySelectorAll('#pad .len').forEach(function (b) { b.classList.toggle('on', b.dataset.len === curLen()); }); window.scrollTo(0, y); }
+  function defDn() { return S.cur.it.clef === 'bass' ? 22 : 34; }
+  function lastPitch(j) { var c = S.cur, f = c.ans.f; for (var k = (j == null ? f.length : j) - 1; k >= 0; k--) if (f[k][0] !== 'r') return f[k][0];
+    var it = c.it, i0 = it.f[0] - 1; while (i0 >= 0 && it.notes[i0][0] === 'r') i0--; return i0 >= 0 ? it.notes[i0][0] : fromDn(defDn(), c.ks); }
+  function nearest(l, p) { var c = S.cur, x = pp(p), best = null; [-1, 0, 1].forEach(function (k) { var q = ps(l, c.ks[l] || 0, x.o + k); if (!best || Math.abs(dn(q) - dn(p)) < Math.abs(dn(best) - dn(p))) best = q; }); return best; }
+  function changePitch(fn) {
+    var c = S.cur, s = c.sel; if (!s) return;
+    if (s.k === 'p') { var prev = c.ans.p[s.j] || prevGiven(c.it.p[s.j]); c.ans.p[s.j] = fn(c.ans.p[s.j] ? c.ans.p[s.j] : null) || fn(prev); }
+    else if (s.k === 'f') { if (s.j < 0 || !c.ans.f[s.j]) { addNote(fn(lastPitch()) || lastPitch()); return; } var cur = c.ans.f[s.j][0]; c.ans.f[s.j][0] = fn(cur === 'r' ? lastPitch(s.j) : cur); }
+  }
+  function prevGiven(i) { var it = S.cur.it, ans = S.cur.ans; for (var k = i - 1; k >= 0; k--) { var pj = it.p.indexOf(k); var p = pj >= 0 ? ans.p[pj] : it.notes[k][0]; if (p && p !== 'r') return p; } return fromDn(defDn(), S.cur.ks); }
+  function addNote(p) { var c = S.cur; c.ans.f.push([p || lastPitch(), c.len]); c.sel = { k: 'f', j: c.ans.f.length - 1 }; }
+  function advance(d) {
+    var c = S.cur, s = c.sel; if (!s) return;
+    if (s.k === 'r' || s.k === 'f') { var n = c.ans[s.k].length, j = s.j < 0 ? n : s.j; j += d; c.sel = { k: s.k, j: j >= n || j < 0 ? (j < 0 ? 0 : -1) : j }; if (!n) c.sel.j = -1; return; }
+    c.sel = { k: 'p', j: Math.max(0, Math.min(c.ans.p.length - 1, s.j + d)) };
+  }
+  function staveClick(e) {
+    var c = S.cur; if (c.checked) return; if (blocked()) return;
+    var svg = e.currentTarget, pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    var p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    var h = HIT.filter(function (h) { return p.x >= h.x0 && p.x <= h.x1 && (h.rline ? p.y >= h.top - 70 && p.y <= h.top - 4 : p.y >= h.top - 40 && p.y <= h.top + 4 * SP + 40); })[0];
+    if (!h) return;
+    var d = Math.round(h.bottom + (h.top + 4 * SP - p.y) / (SP / 2)), pitch = fromDn(d, c.ks);
+    if (h.k === 'add') addNote(pitch);
+    else if (h.k === 'addr') c.sel = { k: 'r', j: -1 };
+    else if (h.k === 'r') c.sel = { k: 'r', j: h.j };
+    else {
+      var wasSel = c.sel && c.sel.k === h.k && c.sel.j === h.j;
+      c.sel = { k: h.k, j: h.j };
+      if (h.k === 'p') c.ans.p[h.j] = pitch;
+      if (h.k === 'f' && wasSel && c.ans.f[h.j][0] !== 'r') c.ans.f[h.j][0] = pitch;
+    }
+    redraw();
+  }
+  document.addEventListener('keydown', function (e) {
+    var c = S.cur; if (!c || c.checked || /input|textarea/i.test(e.target.tagName)) return;
+    var k = e.key, s = c.sel; if (!s) return;
+    var fire = function (sel) { var b = $('#pad ' + sel); if (b) { e.preventDefault(); b.click(); } };
+    if (/^[a-g]$/i.test(k) && !e.ctrlKey && !e.metaKey) fire('[data-let="' + k.toUpperCase() + '"]');
+    else if (k === 'ArrowUp') fire('[data-step="1"]'); else if (k === 'ArrowDown') fire('[data-step="-1"]');
+    else if (k === 'ArrowRight') fire('[data-mv="1"]'); else if (k === 'ArrowLeft') fire('[data-mv="-1"]');
+    else if (k === '#') fire('[data-acc="1"]');
+    else if (k === 'Backspace' || k === 'Delete') fire(s.k === 'p' ? '[data-clear]' : '[data-del]');
+    else if (k === 'Enter' && c.it.f) fire('[data-add]');
+    else if (/^[1-8]$/.test(k)) { var L = (c.it.level === 'ks3' ? ['w', 'h.', 'h', 'q.', 'q', 'e'] : CODES)[+k - 1]; if (L) fire('[data-len="' + L + '"]'); }
+  });
+
+  /* ---------- checking ---------- */
+  function answerNow() { var c = S.cur, a = {}; if (c.ans.r) a.r = c.ans.r.slice(); if (c.ans.p) a.p = c.ans.p.slice(); if (c.ans.f) a.f = c.ans.f.map(function (x) { return x.slice(); }); return a; }
+  function check() {
+    var c = S.cur; if (blocked()) return;
+    var a = answerNow(), m = dictMark_(c.it, a);
+    c.checked = { m: m, a: a };
+    var first = !S.done[c.it.id];
+    noteDone(c.it.id, m);
+    if (!S.me.staff) save('submitDictation', c.it.id, a, { plays: c.plays, secs: Math.round((Date.now() - c.t0) / 1000), first: first, rid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) });
+    try { if (window.lgChime) lgChime(m.mark === m.outOf); } catch (x) {}
+    score(m);
+    draw();
+    afterCheckDraw();
+  }
+  function afterCheckDraw() {
+    var c = S.cur, m = c.checked.m, marks = {};
+    (m.parts || []).forEach(function (p) {
+      if (p.k === 'r' || p.k === 'p') p.marks.forEach(function (v, j) { marks[p.k + j] = v; });
+    });
+    renderScore($('#score'), { marks: marks });
+    var ans = $('#answer'); if (ans) renderScore(ans, { answer: true });
+    var kr = $('#kodr'), kw = $('#kodw'); if (kr) renderKod(kr, true); if (kw) renderKod(kw, false);
+    wire();
+  }
+  function score(m) { $('#fNum').textContent = m.mark + '/' + m.outOf; var g = $('#fGrade'); var pc = m.mark / m.outOf; $('#fG').textContent = Math.round(100 * pc) + '%';
+    g.className = 'fgrade ' + (pc >= 0.8 ? 'rG' : pc >= 0.5 ? 'rA' : 'rR'); }
+  function result() {
+    var c = S.cur, m = c.checked.m, it = c.it, lines = [];
+    (m.parts || []).forEach(function (p) {
+      if (p.k === 'r') lines.push('Rhythm: <b>' + p.marks.reduce(function (a, b) { return a + b; }, 0) + ' out of ' + p.marks.length + '</b>');
+      if (p.k === 'p') lines.push('Melody: <b>' + p.marks.reduce(function (a, b) { return a + b; }, 0) + ' out of ' + p.marks.length + '</b>');
+      if (p.k === 'f') lines.push('Pitches and note lengths correct: <b>' + m.items + ' of 24</b>');
+    });
+    var wrongRhythm = (m.parts || []).some(function (p) { return (p.k === 'r' && p.marks.indexOf(0) >= 0) || (p.k === 'f' && p.len.indexOf(0) >= 0); });
+    var h = '<div class="res"><p class="big">' + m.mark + ' out of ' + m.outOf + '</p><p>' + lines.join(' · ') + '</p>' +
+      (c.retry ? '<p class="note">This was another try at a question you had already answered. Your first try is the one that counts.</p>' : '') + '</div>' +
+      '<h3>The answer</h3><div class="paper"><div id="answer"></div></div>';
+    if (wrongRhythm) h += '<section class="kodbox"><h3>Reinforce with Kodály</h3><p>Say the rhythm in Kodály names while it plays, then clap it. The correct rhythm is first, yours is underneath.</p>' +
+      '<div class="paper"><div id="kodr"></div></div><p class="note">Yours</p><div class="paper"><div id="kodw"></div></div>' +
+      '<p><button class="btn" type="button" id="kplay">Play the correct rhythm with the names</button></p></section>';
+    h += '<div class="go"><button class="btn" type="button" id="next">Next question</button> <button class="btn ghost" type="button" id="again2">Try this one again</button> <button class="btn ghost" type="button" id="back3">Back to the list</button></div>';
+    return h;
+  }
+  function gapIdx(it) { return it.f ? it.f : (it.r || []); }
+  // the Kodály panel: just the rhythm of the gap bars, on one line, names under every note
+  function renderKod(el, right) {
+    var c = S.cur, it = c.it, ix = gapIdx(it), names, notes;
+    var barsIn = []; ix.forEach(function (i) { if (barsIn.indexOf(it.bars[i]) < 0) barsIn.push(it.bars[i]); });
+    if (right) notes = ix.map(function (i) { return it.notes[i]; });
+    else notes = it.f ? c.checked.a.f : (c.checked.a.r || []).map(function (d) { return ['C4', d]; });
+    // names per bar
+    var out = [], parts = [], L = barLen(it.time), on = 0, bar = [];
+    notes.forEach(function (n) { bar.push(n); on += DUR[n[1]] || 0; if (on >= L - 1e-9) { parts.push(bar); bar = []; on -= L; } });
+    if (bar.length) parts.push(bar);
+    parts.forEach(function (b) { out = out.concat(kodNames(b, compound(it.time))); });
+    names = out;
+    el.innerHTML = '<div class="kline">' + notes.map(function (n, k) {
+      return '<span class="kn' + (right ? '' : '') + '" data-k="' + k + '">' + noteIcon(n[1] && DUR[n[1]] ? n[1] : 'q') + '<b>' + esc(names[k] || '?') + '</b></span>';
+    }).join('') + '</div>';
+  }
+
+  /* ---------- sound (Web Audio, made in the browser) ---------- */
+  var AC = null, playing = [], timers = [];
+  function ac() { if (!AC) { var C = window.AudioContext || window.webkitAudioContext; AC = new C(); } if (AC.state === 'suspended') AC.resume(); return AC; }
+  function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function tone(m, t, dur, vol) {
+    var a = ac(), g = a.createGain(), o1 = a.createOscillator(), o2 = a.createOscillator(), g2 = a.createGain(), f = a.createBiquadFilter();
+    o1.type = 'triangle'; o2.type = 'sine'; o1.frequency.value = hz(m); o2.frequency.value = hz(m) * 2; g2.gain.value = 0.18;
+    f.type = 'lowpass'; f.frequency.value = 3200;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.32, t + 0.012);
+    g.gain.exponentialRampToValueAtTime((vol || 0.32) * 0.45, t + 0.18); g.gain.setValueAtTime((vol || 0.32) * 0.45, t + Math.max(0.2, dur - 0.06));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.08);
+    o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(f); f.connect(a.destination);
+    o1.start(t); o2.start(t); o1.stop(t + dur + 0.1); o2.stop(t + dur + 0.1); playing.push(o1, o2);
+  }
+  function click(t, accent) {
+    var a = ac(), o = a.createOscillator(), g = a.createGain();
+    o.type = 'square'; o.frequency.value = accent ? 1600 : 1100;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(accent ? 0.22 : 0.14, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.06); playing.push(o);
+  }
+  function stopAudio() { playing.forEach(function (o) { try { o.stop(); } catch (e) {} }); playing = []; timers.forEach(clearTimeout); timers = []; }
+  function crotchetSecs(it) { return compound(it.time) ? 60 / it.bpm / 1.5 : 60 / it.bpm; }
+  function tonicTriad(it) {
+    // the tonic chord in the melody's register: tonic, 3rd, 5th (minor 3rd in a minor key)
+    var key = it.key, minor = /minor/.test(key), last = it.notes[it.notes.length - 1][0] === 'r' ? it.notes[it.notes.length - 2][0] : it.notes[it.notes.length - 1][0];
+    var r = midi(last); while (r > 67) r -= 12; while (r < 55) r += 12;
+    if (/Dorian/.test(key)) minor = true;
+    return [r - 12, r, r + (minor ? 3 : 4), r + 7];
+  }
+  function play() {
+    var c = S.cur, it = c.it; if (c.maxPlays && c.plays >= c.maxPlays) return;
+    stopAudio(); var a = ac(), t = a.currentTime + 0.12, cs = crotchetSecs(it), btn = $('#play');
+    var withIntro = !(it.kind === 'q' && it.level === 'alevel') && c.plays === 0;   // Pearson: the tonic chord and the pulse come before the melody
+    if (withIntro) {
+      tonicTriad(it).forEach(function (m) { tone(m, t, 1.6, 0.16); }); t += 2.0;
+      var BL = beatLen(it.time), nb = Math.round(barLen(it.time) / BL);
+      for (var k = 0; k < nb; k++) click(t + k * BL * cs, k === 0);
+      t += nb * BL * cs;
+    }
+    var start = t;
+    it.notes.forEach(function (n) { var d = DUR[n[1]] * cs; if (n[0] !== 'r') tone(midi(n[0]), t, d * 0.92); t += d; });
+    c.plays++; btn.disabled = true; btn.textContent = 'Playing…';
+    timers.push(setTimeout(function () {
+      if (S.cur !== c) return; c.heard = true; btn.disabled = !!(c.maxPlays && c.plays >= c.maxPlays);
+      btn.textContent = c.maxPlays ? (c.plays >= c.maxPlays ? 'Played four times' : 'Play (' + (c.plays + 1) + ' of 4)') : 'Play again';
+      var pn = $('#pnote'); if (pn) { pn.textContent = c.maxPlays ? 'Heard ' + c.plays + ' of 4 times.' : ''; pn.classList.remove('warn'); }
+      var pad = $('#pad'); if (pad) pad.classList.remove('locked');
+    }, (t - a.currentTime) * 1000 + 200));
+  }
+  function clapRhythm() {
+    var c = S.cur, it = c.it, ix = gapIdx(it), cs = crotchetSecs(it) * (it.level === 'ks3' ? 1.15 : 1);
+    stopAudio(); var a = ac(), t = a.currentTime + 0.15, BL = beatLen(it.time), nb = Math.round(barLen(it.time) / BL);
+    for (var k = 0; k < nb; k++) click(t + k * BL * cs, k === 0);
+    t += nb * BL * cs;
+    var spans = document.querySelectorAll('#kodr .kn');
+    ix.forEach(function (i, k) {
+      var n = it.notes[i], d = DUR[n[1]] * cs;
+      if (n[0] !== 'r') click(t, true);
+      (function (k, at) { timers.push(setTimeout(function () { spans.forEach(function (s) { s.classList.toggle('now', +s.dataset.k === k); }); }, (at - a.currentTime) * 1000)); })(k, t);
+      t += d;
+    });
+    timers.push(setTimeout(function () { spans.forEach(function (s) { s.classList.remove('now'); }); }, (t - a.currentTime) * 1000 + 300));
+  }
+
+  function showAnswer() { var c = S.cur, box = document.createElement('div'); box.className = 'paper'; box.innerHTML = '<div></div>'; $('.go').before(box); renderScore(box.firstChild, { answer: true }); }
+  function nextQ() {
+    var c = S.cur, list = levelItems(c.it.level, c.it.kind), i = list.indexOf(c.it);
+    var nx = list.slice(i + 1).filter(function (x) { return !S.done[x.id]; })[0] || list[i + 1];
+    if (nx) open(nx.id); else home();
+  }
+
+  /* ---------- focus bar ---------- */
+  function focus(on) {
+    document.body.classList.toggle('focus', on); $('#fbar').hidden = !on; $('.hero').hidden = on;
+    if (on) { $('#fNum').textContent = '–'; $('#fG').textContent = '–'; $('#fGrade').className = 'fgrade'; }
+  }
+  $('#fBack').onclick = function (e) { e.preventDefault(); if (S.cur) home(); };
+  window.smmaBusy = function () { try { return window.SMMA_API && SMMA_API.pending && SMMA_API.pending() > 0; } catch (e) { return false; } };
+  window.addEventListener('resize', function () { if (S.cur && !S.cur.checked) redraw(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) stopAudio(); });
+
+  fontReady().then(function () { if (S.cur) { if (S.cur.checked) { draw(); afterCheckDraw(); } else redraw(); } });
+  load();
+})();
+
+</script>
+</body>
+</html>
