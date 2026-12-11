@@ -35,8 +35,8 @@
         [tile(g('dictation'), 'Dictation', 'Melodic and rhythmic dictation, with Kodály names.', '')]))] });   // 11 Dec 2026: dictation.html
     var gc = games.filter(function (x) { return x.level === 'gcse'; });
     if (gc.length || m.compose || m.vocab) out.push({ k: 'gcse', tab: 'GCSE', h: 'GCSE', d: 'Pearson Edexcel 1MU0', parts: [
-      list('Listening games', gc.map(function (x) { return tile(g(x.id), short(x.title), x.work, prog(m, x, live)); })),
       list('Dictation', [tile(g('dictation'), 'Dictation', 'Melodic and rhythmic dictation, set out like Question 7.', '')]),
+      list('Listening games', gc.map(function (x) { return tile(g(x.id), short(x.title), x.work, prog(m, x, live)); })),
       list('Interactive games', [].concat(
         P && P.krillionGcse ? [tile(P.krillionGcse, 'Music Krillion', 'Set-work listening and every term in the GCSE glossary. Type any correct answer: the rarer it is, the deeper you dive.', '')] : [],
         puzz('gcse'),
@@ -46,8 +46,8 @@
         m.compose ? [tile(g('compose'), 'Composition Planner', 'Plan your free composition stage by stage. Your teacher reads it and leaves feedback.', '')] : []))] });
     var al = games.filter(function (x) { return x.level === 'alevel'; });
     if (al.length) out.push({ k: 'alevel', tab: 'A level', h: 'A level', d: 'Pearson Edexcel 9MU0', parts: [
-      list('Listening games', al.map(function (x) { return tile(g(x.id), short(x.title), x.work, prog(m, x, live)); })),
       list('Dictation', [tile(g('dictation'), 'Dictation', 'Melodic and rhythmic dictation, set out like Question 4.', '')]),
+      list('Listening games', al.map(function (x) { return tile(g(x.id), short(x.title), x.work, prog(m, x, live)); })),
       list('Interactive games', [].concat(
         P && P.krillion ? [tile(P.krillion, 'Music Krillion', 'Seven set-work questions a day. Type any correct answer: the rarer it is, the deeper you dive.', '')] : [],
         puzz('alevel'),
