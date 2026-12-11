@@ -15,6 +15,7 @@ window.SMMA_CONFIG = {
     release: 'game.html?g=release', breathing: 'game.html?g=breathing', samba: 'game.html?g=samba', estampes: 'game.html?g=estampes',
     riteofspring: 'game.html?g=riteofspring', petals: 'game.html?g=petals', oola: 'game.html?g=oola',
     oola13t: 'oola13t.html', oola12: 'oola12.html', theory: 'theory.html', puzzles: 'puzzles.html',   // 8 Dec 2026 (hardening): the ports that keep unsent answers on the device
-    live: 'app.html?g=live', vocab: 'app.html?g=vocab', compose: 'compose.html' },
+    live: 'app.html?g=live', vocab: 'app.html?g=vocab', compose: 'compose.html',
+    dictation: 'dictation.html' },   // 11 Dec 2026: Dictation (server: apps-script/Dictation.gs.txt)
   start: 'portal'   // 'portal' = pupils land on the portal first (8 Dec 2026); 'menu' = land on the games menu drawn in the app
 };
