@@ -340,6 +340,24 @@ html.dark .seg button.on{background:#d4af37;color:#0e1b33}
 html.dark .pad .len .kd{color:#93c5fd}
 html.dark .res{background:#1d3157}
 @media (max-width:560px){.qw{font-size:15px}.pad .len{min-width:60px}.kodsw{margin-left:0}}
+.gline{display:flex;gap:14px;align-items:center}.gline .note{margin:0}
+.gbox{min-width:78px;text-align:center;background:#d4af37;color:#0e1b33;border-radius:12px;padding:6px 10px;line-height:1.1}
+.gbox span{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}.gbox b{display:block;font-family:var(--display);font-weight:900;font-size:30px}
+.gbox.rG{background:#34d399}.gbox.rA{background:#fbbf24}.gbox.rR{background:#f87171}
+.lbx{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}.lbx h3{margin:0}
+.lbseg .lbgap{flex:1}
+.lbt td:first-child,.lbt th:first-child{width:44px}.lbt td:last-child,.lbt th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.lbt tr.me td{font-weight:800;background:#fff6d6;color:#111}
+.howto{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.howto details{flex-basis:100%}.howto summary{cursor:pointer;font-weight:700}
+.guide{margin:8px 0 0;padding-left:22px;display:grid;gap:6px}
+.helpq{margin-left:8px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:transparent;color:inherit;font-weight:800;cursor:pointer}
+.tutov{position:fixed;inset:0;background:rgba(5,10,25,.6);display:grid;place-items:center;z-index:9999;padding:16px}
+.tutbox{background:#fff;color:#1b2130;max-width:520px;width:100%;border-radius:16px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.tutbox h3{margin:2px 0 8px;color:#1b2130 !important}.tutbox p{color:#1b2130}.tutbox .btn.ghost{color:#1b2130 !important;border-color:#1b2130 !important;background:#fff !important}.tutbox .tutn{margin:0;font-size:13px;font-weight:800;color:#a3172e;text-transform:uppercase;letter-spacing:.06em}
+.tutdots{display:flex;gap:6px;margin:14px 0}.tutdots span{width:8px;height:8px;border-radius:50%;background:#d6dae3}.tutdots span.on{background:#a3172e}
+.tutgo{display:flex;justify-content:space-between;gap:10px}
+kbd{display:inline-block;min-width:1.4em;padding:0 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;font:700 12px/1.6 Montserrat,sans-serif;text-align:center}
+.tutbox kbd{border-color:#c9ced8}
 </style>
 </head>
 <body>
@@ -347,7 +365,7 @@ html.dark .res{background:#1d3157}
 <div class="fbar" id="fbar" hidden><div class="fin">
   <a class="fback" id="fBack" href="#">← Dictation</a>
   <div class="fwhere"><b>Dictation</b><span id="fSub"></span></div>
-  <div class="fscore" aria-live="polite"><div class="fnum"><b id="fNum">–</b><span>marks</span></div><div class="fgrade" id="fGrade"><span>Score</span><b id="fG">–</b></div></div>
+  <div class="fscore" aria-live="polite"><div class="fnum"><b id="fNum">–</b><span>best marks</span></div><div class="fgrade" id="fGrade"><span>Grade</span><b id="fG">–</b></div></div>
 </div><div class="fprog"><i id="fProg" style="width:0"></i></div></div>
 <div class="wrap">
   <header class="hero"><h1>Dictation<small>Melodic and rhythmic dictation</small></h1></header>
@@ -525,8 +543,58 @@ function dictMarkFull_(item, got) {
     var lv = S.items.map(function (x) { return x.level; });
     if (!S.level || lv.indexOf(S.level) < 0) S.level = LS.get('smma-dict-level') || (S.me.ks || lv[0] || 'gcse');
     if (lv.indexOf(S.level) < 0) S.level = lv[0];
+    S.scales = d.scales || S.scales || null;
     document.body.classList.toggle('staff-view', !!S.me.staff);
   }
+  /* ---------- grade: the department's Pearson boundaries (scale_ on the server), on the pupil's best marks at this level ---------- */
+  function levelTotals(lv) {
+    var got = 0, out = 0;
+    S.items.forEach(function (x) { if (x.level !== lv) return; var d = S.done[x.id]; if (d && d.outOf) { got += d.best; out += d.outOf; } });
+    return { got: got, out: out };
+  }
+  function gradeFor(lv, got, out) {
+    var sc = S.scales && S.scales[lv]; if (!sc || !out) return null;
+    var w = sc.round ? Math.round(100 * got / out) : 100 * got / out + 1e-9;
+    var c = (sc.cut || []).filter(function (x) { return w >= x.pct; })[0];
+    return { grade: c ? c.grade : 'U', rag: w >= sc.greenPct ? 'rG' : w >= sc.amberPct ? 'rA' : 'rR' };
+  }
+  function topGrade(bump) {
+    var lv = S.cur ? S.cur.it.level : S.level, t = levelTotals(lv), g = gradeFor(lv, t.got, t.out), gb = $('#fGrade');
+    $('#fNum').textContent = t.out ? t.got + '/' + t.out : '–';
+    $('#fG').textContent = g ? g.grade : '–';
+    gb.className = 'fgrade' + (g ? ' ' + g.rag : '');
+    if (bump) { gb.classList.remove('fbump'); void gb.offsetWidth; gb.classList.add('fbump'); }
+  }
+
+  /* ---------- leaderboards (server: getDictationBoard) ---------- */
+  var LB = { b: '', p: 'week' };
+  function loadBoard(lv) {
+    var box = $('#lbx'); if (!box) return;
+    var key = 'smma-dict-lb:' + lv + ':' + (S.me.email || ''), cached = LS.get(key);
+    if (cached) drawBoard(cached); else box.innerHTML = '<h3>Leaderboard</h3><p class="note loading">Loading the leaderboard…</p>';
+    run('getDictationBoard', lv).then(function (b) {
+      if (!b) return; LS.set(key, b);
+      if (S.level === lv && !S.cur) drawBoard(b);
+    }).catch(function () { if (!cached && $('#lbx')) $('#lbx').innerHTML = '<h3>Leaderboard</h3><p class="note">The leaderboard could not load just now.</p>'; });
+  }
+  function drawBoard(lb) {
+    var box = $('#lbx'); if (!box || !lb || !lb.boards) return;
+    if (!LB.b || !lb.boards[LB.b]) LB.b = lb.mine && lb.boards[lb.mine] ? lb.mine : lb.tabs[lb.tabs.length - 1][0];
+    var B = lb.boards[LB.b][LB.p];
+    box.innerHTML = '<h3>Leaderboard</h3><div class="seg lbseg">' +
+      lb.tabs.map(function (t) { return '<button type="button" data-lbb="' + t[0] + '" class="' + (t[0] === LB.b ? 'on' : '') + '">' + esc(t[1]) + '</button>'; }).join('') +
+      '<span class="lbgap"></span>' + [['week', 'This week'], ['all', 'All time']].map(function (t) { return '<button type="button" data-lbp="' + t[0] + '" class="' + (t[0] === LB.p ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      (B.list.length ? '<table class="lbt"><tr><th>#</th><th>Pupil</th><th>Marks</th></tr>' + B.list.map(function (x) {
+        return '<tr' + (x.me ? ' class="me"' : '') + '><td>' + x.rank + '</td><td>' + esc(x.who) + (x.me ? ' (you)' : '') + '</td><td>' + x.pts + '</td></tr>'; }).join('') + '</table>' +
+        '<p class="note">' + B.total + (B.total === 1 ? ' pupil' : ' pupils') + ' on this board.</p>'
+        : '<p class="note">' + (LB.p === 'week' ? 'Nobody has scored this week yet – be the first!' : 'No marks yet.') + '</p>') +
+      '<p class="note">Your best mark on each question counts (this week: your best mark on each question since Monday). The top 10 are shown, plus your own place.</p>';
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-lbb],[data-lbp]'); if (!t) return;
+    if (t.dataset.lbb) LB.b = t.dataset.lbb; else LB.p = t.dataset.lbp;
+    var lb = LS.get('smma-dict-lb:' + S.level + ':' + (S.me.email || '')); if (lb) drawBoard(lb);
+  });
   function noteDone(id, m) {
     var d = S.done[id] || { best: 0, outOf: m.outOf, tries: 0 };
     d.tries++; d.best = Math.max(d.best, m.mark); d.outOf = m.outOf; d.last = m.mark; S.done[id] = d;
@@ -553,12 +621,57 @@ function dictMarkFull_(item, got) {
       return '<button type="button" class="qtile ' + cls + '" data-q="' + x.id + '"><b>' + (i + 1) + '</b><span>' + (d ? d.best + '/' + d.outOf : esc(x.time)) + '</span></button>';
     }).join('');
     ready();
-    $('#card').innerHTML = tabs + kinds +
+    $('#card').innerHTML = '<div class="howto"><button type="button" class="btn ghost" data-tut="1">How to use Dictation – quick tutorial</button>' +
+        '<details><summary>Instructions</summary>' + guideHtml() + '</details></div>' + tabs + kinds +
       '<div class="intro">' + intro(S.level, S.kind) + '</div>' +
-      (S.me.staff ? '' : '<p class="note">' + (out ? 'Your best marks so far: <b>' + got + ' out of ' + out + '</b> (' + Math.round(100 * got / out) + '%).' : 'Choose a question to start.') + '</p>') +
+      (S.me.staff ? '' : (function () { var T = levelTotals(S.level), G = gradeFor(S.level, T.got, T.out);
+        return '<div class="gline"><div class="gbox ' + (G ? G.rag : '') + '"><span>Grade</span><b>' + (G ? esc(G.grade) : '–') + '</b></div><p class="note">' +
+          (T.out ? 'Your ' + LEVEL[S.level] + ' grade, from your best mark on every question you have done: <b>' + T.got + ' out of ' + T.out + '</b>' + (S.scales && S.scales[S.level] ? ' (' + esc(S.scales[S.level].paper) + ').' : '.') : 'Do a question to get your grade.') +
+          (out ? '<br>' + KINDS.filter(function (k) { return k[0] === S.kind; })[0][1] + ': best marks <b>' + got + ' out of ' + out + '</b>.' : '') + '</p></div>'; })()) +
       (nextQ ? '<p><button class="btn" type="button" data-q="' + nextQ.id + '">Start the next question</button></p>' : '') +
-      '<div class="qgrid">' + tiles + '</div>';
+      '<div class="qgrid">' + tiles + '</div>' +
+      '<div id="lbx" class="lbx"></div>';
+    loadBoard(S.level);
+    if (!S.me.staff && !LS.get('smma-dict-tut:' + (S.me.email || ''))) { LS.set('smma-dict-tut:' + (S.me.email || ''), 1); tutorial(); }
   }
+  /* ---------- how to use: written instructions and a quick step-by-step tutorial (11 Dec 2026) ---------- */
+  function tutSteps() {
+    var lv = S.cur ? S.cur.it.level : S.level, al = lv === 'alevel', k3 = lv === 'ks3';
+    return [
+      ['Welcome to Dictation', 'You listen to a melody and write in what is missing, just like the dictation question in your Pearson listening exam' + (al ? ' (A level Question 4)' : k3 ? '' : ' (GCSE Question 7)') + '. Your questions start easy and slow, then get harder.'],
+      ['1. Choose a question', 'Pick a question type (full questions, melodic, rhythmic, or melody and rhythm), then press <b>Start the next question</b>, or click any numbered square. Each square shows your best mark.'],
+      ['2. Listen', 'Press <b>Play</b>. First you hear the <b>tonic chord</b>, then two bars of the <b>drum pulse</b> (the crosses on the score), then the melody. The button shows how many plays you have left. You must listen before you can write.'],
+      ['3. Write the rhythm', 'The bracket marked <i>(a) rhythm?</i> shows the empty bars. Click the <b>note-length buttons</b> in order (crotchet, quaver …) and your notes appear in the bar. Made a mistake? Click your note and choose another length, or press <b>Delete note</b>.' + (k3 ? ' The buttons show the Kodály names too: ta, te-te, too-oo, teca.' : '')],
+      ['4. Write the melody', 'Under <i>(b) melody?</i> the rhythm is printed above the stave. For each note, <b>click on the stave</b> where the note goes, or use the letter buttons <b>A–G</b>, <b>▲ ▼</b>, <b>♯ ♭ ♮</b> and the octave buttons. Use <b>Previous note</b> and <b>Next note</b> to move along.'],
+      ['Typing on the keyboard', 'You can type instead of clicking: <b>A–G</b> for the note name, <b>↑ ↓</b> to move a step, <b>Shift + ↑ ↓</b> to move an octave, <b>#</b> sharp, <b>-</b> flat, <b>=</b> natural, <b>1–' + (k3 ? 6 : 8) + '</b> for note lengths, <b>← →</b> to move between notes and <b>Backspace</b> to delete.<br><br><b>Be careful with the octave.</b> A letter key puts in the <i>nearest</i> note with that name, so after a big leap it can land an octave too high or too low. Always look at the stave and fix it with <b>Shift + ↑ ↓</b>. ' +
+        (al ? 'At A level the exact pitch is marked, so a note in the wrong octave loses the mark.' : 'Pearson marks the melody here by note name, but write it in the right octave anyway: you will need to at A level.')],
+      al ? ['5. Melody and rhythm together', 'In the A level questions (and “Melody and rhythm”) you write both. Choose a <b>note length</b>, then click on the stave in the empty bars to add a note at that pitch. Use <b>+ Add a note</b>, <b>rest</b> and <b>Delete note</b> as you need them.']
+         : ['5. Kodály names', 'Tick <b>Kodály names</b> to see ta, te-te, too-oo and teca under the notes. Say them in your head while you listen: it helps you hear the rhythm.'],
+      ['6. Check your answer', 'When <b>every gap is filled</b>, press <b>Check my answer</b>. You cannot check a half-finished answer. Right notes turn green, wrong ones red, and then you see the answer. If your rhythm was wrong, practise it with the Kodály names. Your <b>first try</b> is the one that counts.'],
+      ['7. Your grade and the leaderboard', 'The box at the top shows your <b>grade</b>, worked out with Pearson’s grade boundaries from your best mark on every question you have done. Below the questions is the <b>leaderboard</b> for your year and key stage, this week and all time.']
+    ];
+  }
+  function guideHtml() {
+    return '<ol class="guide">' + tutSteps().slice(1).map(function (st) { return '<li><b>' + st[0].replace(/^\d+\. /, '') + '.</b> ' + st[1] + '</li>'; }).join('') + '</ol>';
+  }
+  function tutorial() {
+    var steps = tutSteps(), i = 0, ov = document.createElement('div');
+    ov.className = 'tutov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    document.body.appendChild(ov);
+    function shut() { ov.remove(); document.removeEventListener('keydown', key); }
+    function key(e) { if (e.key === 'Escape') shut(); else if (e.key === 'ArrowRight' && i < steps.length - 1) { i++; draw(); } else if (e.key === 'ArrowLeft' && i > 0) { i--; draw(); } }
+    function draw() {
+      ov.innerHTML = '<div class="tutbox"><p class="tutn">Step ' + (i + 1) + ' of ' + steps.length + '</p><h3>' + steps[i][0] + '</h3><p>' + steps[i][1] + '</p>' +
+        '<div class="tutdots">' + steps.map(function (x, j) { return '<span class="' + (j === i ? 'on' : '') + '"></span>'; }).join('') + '</div>' +
+        '<div class="tutgo">' + (i ? '<button type="button" class="btn ghost" data-t="-1">Back</button>' : '<button type="button" class="btn ghost" data-t="x">Skip</button>') +
+        (i < steps.length - 1 ? '<button type="button" class="btn" data-t="1">Next</button>' : '<button type="button" class="btn" data-t="x">Start</button>') + '</div></div>';
+      ov.querySelector('.tutgo .btn:last-child').focus();
+    }
+    ov.addEventListener('click', function (e) { var b = e.target.closest('[data-t]'); if (!b) { if (e.target === ov) shut(); return; } if (b.dataset.t === 'x') shut(); else { i += +b.dataset.t; draw(); } });
+    document.addEventListener('keydown', key);
+    draw();
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-tut]')) tutorial(); });
   function intro(lv, kind) {
     if (kind === 'q' && lv === 'alevel') return '<p>Each question is set out like Question 4 in the A level Appraising paper: complete the melody, pitches and rhythm, between the bars and beats given. <b>8 marks</b>, marked the way Pearson marks it.</p>';
     if (kind === 'q') return '<p>Each question is set out like Question 7 in the GCSE Appraising paper. The melody is played four times, with the tonic chord and the pulse before it. Write in the missing <b>(a) rhythm</b> and <b>(b) melody</b>. <b>10 marks</b>: one for each correct note.</p>';
@@ -603,13 +716,13 @@ function dictMarkFull_(item, got) {
     var playLbl = c.maxPlays ? (c.plays >= c.maxPlays ? 'Played four times' : 'Play (' + (c.plays + 1) + ' of 4)') : (c.plays ? 'Play again' : 'Play');
     var pad = done ? '' : padHtml(it);
     $('#card').innerHTML =
-      '<div class="qhead"><p class="qw">' + wording(it) + '</p>' + (it.style ? '<p class="note">' + esc(it.style) + '</p>' : '') + '</div>' +
+      '<div class="qhead"><p class="qw">' + wording(it) + '</p>' + '<p class="note">' + (it.style ? esc(it.style) + ' · ' : '') + 'Played on the ' + INAME[instrOf(it)] + '.</p></div>' +
       '<div class="player"><button class="btn" type="button" id="play"' + (c.maxPlays && c.plays >= c.maxPlays ? ' disabled' : '') + '>' + playLbl + '</button>' +
       '<span class="pnote" id="pnote">' + (lockAnswers() ? 'Listen once, then write your answer.' : '') + '</span>' +
-      '<label class="kodsw"><input type="checkbox" id="kod"' + (c.kod ? ' checked' : '') + '> Kodály names</label></div>' +
+      '<label class="kodsw"><input type="checkbox" id="kod"' + (c.kod ? ' checked' : '') + '> Kodály names</label><button type="button" class="helpq" data-tut="1" title="How to use Dictation">?</button></div>' +
       '<div class="paper"><div id="score"></div></div>' + pad +
       (done ? result() : '<div class="go"><button class="btn" type="button" id="check">Check my answer</button>' +
-        (S.me.staff ? ' <button class="btn ghost" type="button" id="reveal">Show the answer</button>' : '') + ' <button class="btn ghost" type="button" id="back2">Back to the list</button></div>');
+        (S.me.staff ? ' <button class="btn ghost" type="button" id="reveal">Show the answer (staff and test accounts only)</button>' : '') + ' <button class="btn ghost" type="button" id="back2">Back to the list</button></div>');
     renderScore();
     wire();
   }
@@ -624,14 +737,18 @@ function dictMarkFull_(item, got) {
     if (showPitch) h += '<div class="row pitch" aria-label="Pitch">' +
       '<button type="button" data-step="1" title="Up a step (↑)">▲</button><button type="button" data-step="-1" title="Down a step (↓)">▼</button>' +
       LET.split('').map(function (l) { return '<button type="button" data-let="' + l + '">' + l + '</button>'; }).join('') +
-      '<button type="button" data-acc="1" title="Sharp (#)">♯</button><button type="button" data-acc="-1" title="Flat">♭</button><button type="button" data-acc="0" title="Natural">♮</button>' +
-      '<button type="button" data-oct="1" title="Up an octave">8va</button><button type="button" data-oct="-1" title="Down an octave">8vb</button></div>';
+      '<button type="button" data-acc="1" title="Sharp (# key)">♯</button><button type="button" data-acc="-1" title="Flat (- key)">♭</button><button type="button" data-acc="0" title="Natural (= key)">♮</button>' +
+      '<button type="button" data-oct="1" title="Up an octave (Shift + ↑)">8va</button><button type="button" data-oct="-1" title="Down an octave (Shift + ↓)">8vb</button></div>';
     h += '<div class="row nav"><button type="button" data-mv="-1">← Previous note</button><button type="button" data-mv="1">Next note →</button>' +
       (it.f ? '<button type="button" data-add="1">+ Add a note</button>' : '') + (it.f || it.r ? '<button type="button" data-del="1">Delete note</button>' : '') + (it.p ? '<button type="button" data-clear="1">Clear pitch</button>' : '') +
       '</div>';
-    h += '<p class="note tip">' + (it.f ? 'Click on the stave in the shaded bars to add a note at that pitch, or use the buttons. Click a note to change it.' :
+    h += '<p class="note tip">' + (it.f ? 'Choose a note length, then click on the stave in the empty bars to add a note at that pitch, or use the buttons. Click a note to change it.' :
       it.p && it.r ? '(a) Click a note length to write the rhythm in the empty bars; click one of your notes to change it. (b) Click on the stave to set each pitch.' :
-        it.p ? 'Click on the stave above each note to set its pitch, or use the buttons.' : 'Click a note length to write the rhythm in the empty bars. Click one of your notes to change it.') + '</p>';
+        it.p ? 'Click on the stave above each note to set its pitch, or use the buttons.' : 'Click a note length to write the rhythm in the empty bars. Click one of your notes to change it.') + '</p>' +
+      '<p class="note tip kbtip"><b>Keyboard:</b> ' + (showPitch ? '<kbd>A</kbd>–<kbd>G</kbd> note name · <kbd>↑</kbd><kbd>↓</kbd> up or down a step · <kbd>Shift</kbd>+<kbd>↑</kbd><kbd>↓</kbd> up or down an octave · <kbd>#</kbd> sharp · <kbd>-</kbd> flat · <kbd>=</kbd> natural · ' : '') +
+      (showLen ? '<kbd>1</kbd>–<kbd>' + (it.level === 'ks3' ? 6 : 8) + '</kbd> note lengths (in the order of the buttons) · ' : '') + '<kbd>←</kbd><kbd>→</kbd> previous or next note · <kbd>Backspace</kbd> delete' +
+      (showPitch ? '.<br><b>Watch the octave:</b> a letter key gives the <i>nearest</i> note with that name, which may be in the wrong octave after a leap. Look at the stave and use <kbd>Shift</kbd>+<kbd>↑</kbd><kbd>↓</kbd> (or 8va/8vb) to move it.' +
+        (it.f ? ' Here the exact pitch is marked, so a note in the wrong octave is wrong.' : '') : '.') + '</p>';
     return h + '</div>';
   }
   function curLen() { var c = S.cur, s = c.sel; if (s && s.k === 'r' && s.j >= 0 && c.ans.r[s.j]) return c.ans.r[s.j]; if (s && s.k === 'f' && s.j >= 0 && c.ans.f[s.j]) return c.ans.f[s.j][1]; return c.len; }
@@ -952,7 +1069,7 @@ function dictMarkFull_(item, got) {
     $('#kod').onchange = function () { c.kod = this.checked; draw(); if (c.checked) afterCheckDraw(); else wire(); };
     var b2 = $('#back2'); if (b2) b2.onclick = home;
     var ck = $('#check'); if (ck) ck.onclick = check;
-    var rv = $('#reveal'); if (rv) rv.onclick = function () { showAnswer(); };
+    var rv = $('#reveal'); if (rv) rv.onclick = function () { if (S.me.staff && !$('#revealbox')) showAnswer(); };
     var pad = $('#pad'); if (pad) pad.onclick = padClick;
     var sc = $('#score svg'); if (sc) sc.onclick = staveClick;
     var nx = $('#next'); if (nx) nx.onclick = nextQ;
@@ -960,7 +1077,18 @@ function dictMarkFull_(item, got) {
     var bk = $('#back3'); if (bk) bk.onclick = home;
     var kp = $('#kplay'); if (kp) kp.onclick = function () { clapRhythm(); };
   }
-  function blocked() { if (lockAnswers()) { var p = $('#pnote'); if (p) { p.textContent = 'Press Play and listen first.'; p.classList.add('warn'); } return true; } return false; }
+  // the answer is never shown until the question is finished: every gap filled (all stages)
+  function complete() {
+    var c = S.cur, it = c.it, sum = function (a) { return a.reduce(function (t, d) { return t + DUR[d]; }, 0); };
+    var need = function (ix) { return ix.reduce(function (t, i) { return t + DUR[it.notes[i][1]]; }, 0); };
+    if (it.r && Math.abs(sum(c.ans.r) - need(it.r)) > 1e-9) return 'Finish the rhythm first: your note lengths must fill the empty bars exactly.';
+    if (it.p && c.ans.p.some(function (x) { return !x; })) return 'Finish the melody first: every note needs a pitch.';
+    if (it.f && Math.abs(c.ans.f.reduce(function (t, x) { return t + DUR[x[1]]; }, 0) - need(it.f)) > 1e-9) return 'Finish the bars first: your notes must fill the empty bars exactly.';
+    return '';
+  }
+  function unfinished() { var why = complete(); if (why) { var q = $('#pnote'); if (q) { q.textContent = why; q.classList.add('warn'); } return true; } return false; }
+  function blocked() {
+    if (lockAnswers()) { var p = $('#pnote'); if (p) { p.textContent = 'Press Play and listen first.'; p.classList.add('warn'); } return true; } return false; }
   // which gap the note-length buttons write into
   function lenTarget() { var c = S.cur, it = c.it, s = c.sel; if (it.f) return 'f'; if (it.r && (!it.p || (s && s.k === 'r'))) return 'r'; return it.r ? 'r' : ''; }
   function padClick(e) {
@@ -1035,7 +1163,9 @@ function dictMarkFull_(item, got) {
     var k = e.key, s = c.sel; if (!s) return;
     var fire = function (sel) { var b = $('#pad ' + sel); if (b) { e.preventDefault(); b.click(); } };
     if (/^[a-g]$/i.test(k) && !e.ctrlKey && !e.metaKey) fire('[data-let="' + k.toUpperCase() + '"]');
+    else if (k === 'ArrowUp' && e.shiftKey) fire('[data-oct="1"]'); else if (k === 'ArrowDown' && e.shiftKey) fire('[data-oct="-1"]');
     else if (k === 'ArrowUp') fire('[data-step="1"]'); else if (k === 'ArrowDown') fire('[data-step="-1"]');
+    else if (k === '-') fire('[data-acc="-1"]'); else if (k === '=') fire('[data-acc="0"]');
     else if (k === 'ArrowRight') fire('[data-mv="1"]'); else if (k === 'ArrowLeft') fire('[data-mv="-1"]');
     else if (k === '#') fire('[data-acc="1"]');
     else if (k === 'Backspace' || k === 'Delete') fire(s.k === 'p' ? '[data-clear]' : '[data-del]');
@@ -1046,7 +1176,7 @@ function dictMarkFull_(item, got) {
   /* ---------- checking ---------- */
   function answerNow() { var c = S.cur, a = {}; if (c.ans.r) a.r = c.ans.r.slice(); if (c.ans.p) a.p = c.ans.p.slice(); if (c.ans.f) a.f = c.ans.f.map(function (x) { return x.slice(); }); return a; }
   function check() {
-    var c = S.cur; if (blocked()) return;
+    var c = S.cur; if (blocked() || unfinished()) return;
     var a = answerNow(), m = dictMark_(c.it, a);
     c.checked = { m: m, a: a };
     var first = !S.done[c.it.id];
@@ -1067,8 +1197,7 @@ function dictMarkFull_(item, got) {
     var kr = $('#kodr'), kw = $('#kodw'); if (kr) renderKod(kr, true); if (kw) renderKod(kw, false);
     wire();
   }
-  function score(m) { $('#fNum').textContent = m.mark + '/' + m.outOf; var g = $('#fGrade'); var pc = m.mark / m.outOf; $('#fG').textContent = Math.round(100 * pc) + '%';
-    g.className = 'fgrade ' + (pc >= 0.8 ? 'rG' : pc >= 0.5 ? 'rA' : 'rR'); }
+  function score(m) { topGrade(true); }
   function result() {
     var c = S.cur, m = c.checked.m, it = c.it, lines = [];
     (m.parts || []).forEach(function (p) {
@@ -1108,6 +1237,43 @@ function dictMarkFull_(item, got) {
   var AC = null, playing = [], timers = [];
   function ac() { if (!AC) { var C = window.AudioContext || window.webkitAudioContext; AC = new C(); } if (AC.state === 'suspended') AC.resume(); return AC; }
   function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  /* ---------- instruments (11 Dec 2026): each dictation is played on its own instrument, as Pearson's recordings vary.
+     The tonic chord stays on the piano and the pulse on the drum. The instrument is fixed for each question (chosen from its id). */
+  var INSTR = { treble: ['piano', 'flute', 'clarinet', 'violin', 'oboe', 'trumpet', 'marimba', 'guitar'], bass: ['piano', 'cello', 'bassoon', 'guitar'] };
+  var INAME = { piano: 'piano', flute: 'flute', clarinet: 'clarinet', violin: 'violin', oboe: 'oboe', trumpet: 'trumpet', marimba: 'marimba', guitar: 'guitar', cello: 'cello', bassoon: 'bassoon' };
+  function instrOf(it) { var L = INSTR[it.clef === 'bass' ? 'bass' : 'treble'], h = 0; for (var i = 0; i < it.id.length; i++) h = (h * 31 + it.id.charCodeAt(i)) >>> 0; return L[h % L.length]; }
+  function voice(inst, m, t, dur, vol) {
+    if (!inst || inst === 'piano') return tone(m, t, dur, vol);
+    var a = ac(), f0 = hz(m), out = a.createGain(), flt = a.createBiquadFilter(), oscs = [], v = vol || 0.3;
+    var P = {
+      flute:   { w: [['sine', 1, 1], ['sine', 2, 0.12], ['sine', 3, 0.04]], att: 0.07, rel: 0.12, f: 3000, vib: 0.006, sus: 0.9 },
+      clarinet:{ w: [['square', 1, 0.55], ['sine', 1, 0.5]], att: 0.04, rel: 0.1, f: 1900, vib: 0, sus: 0.85 },
+      violin:  { w: [['sawtooth', 1, 0.7], ['sawtooth', 1.003, 0.3]], att: 0.09, rel: 0.14, f: 3400, vib: 0.008, sus: 0.9 },
+      cello:   { w: [['sawtooth', 1, 0.7], ['sawtooth', 1.003, 0.3]], att: 0.1, rel: 0.16, f: 1800, vib: 0.007, sus: 0.9 },
+      oboe:    { w: [['sawtooth', 1, 0.6], ['square', 1, 0.2]], att: 0.04, rel: 0.1, f: 2200, bp: 1, vib: 0.004, sus: 0.85 },
+      bassoon: { w: [['sawtooth', 1, 0.6], ['square', 1, 0.25]], att: 0.05, rel: 0.12, f: 900, bp: 1, vib: 0.003, sus: 0.85 },
+      trumpet: { w: [['sawtooth', 1, 0.8], ['square', 1, 0.15]], att: 0.03, rel: 0.1, f: 1400, sweep: 3600, vib: 0.004, sus: 0.8 },
+      marimba: { w: [['sine', 1, 1], ['sine', 3.93, 0.22]], att: 0.004, rel: 0.05, f: 5000, dec: 0.45, vib: 0 },
+      guitar:  { w: [['triangle', 1, 0.7], ['sawtooth', 1, 0.25]], att: 0.004, rel: 0.08, f: 2600, dec: 0.9, fdec: 1, vib: 0 }
+    }[inst] || null;
+    if (!P) return tone(m, t, dur, vol);
+    flt.type = P.bp ? 'bandpass' : 'lowpass'; flt.frequency.setValueAtTime(P.f, t); if (P.bp) flt.Q.value = 1.2;
+    if (P.sweep) { flt.frequency.setValueAtTime(P.f, t); flt.frequency.linearRampToValueAtTime(P.sweep, t + 0.06); flt.frequency.linearRampToValueAtTime(P.sweep * 0.7, t + 0.3); }
+    if (P.fdec) { flt.frequency.setValueAtTime(P.f, t); flt.frequency.exponentialRampToValueAtTime(700, t + Math.max(0.3, dur)); }
+    var end = t + dur + P.rel;
+    out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(v, t + P.att);
+    if (P.dec) out.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(dur + P.rel, P.dec + 0.05));
+    else { out.gain.setValueAtTime(v * P.sus, t + Math.max(P.att + 0.01, dur - 0.04)); out.gain.exponentialRampToValueAtTime(0.0001, end); }
+    var lfo = null;
+    if (P.vib) { lfo = a.createOscillator(); var lg = a.createGain(); lfo.frequency.value = 5.2; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f0 * P.vib, t + Math.min(0.35, dur)); lfo.connect(lg); oscs.push([lfo, lg]); }
+    P.w.forEach(function (w) {
+      var o = a.createOscillator(), g = a.createGain(); o.type = w[0]; o.frequency.value = f0 * w[1]; g.gain.value = w[2];
+      if (lfo) oscs[0][1].connect(o.frequency);
+      o.connect(g); g.connect(flt); o.start(t); o.stop(end + 0.05); playing.push(o);
+    });
+    if (lfo) { lfo.start(t); lfo.stop(end + 0.05); playing.push(lfo); }
+    flt.connect(out); out.connect(a.destination);
+  }
   function tone(m, t, dur, vol) {
     var a = ac(), g = a.createGain(), o1 = a.createOscillator(), o2 = a.createOscillator(), g2 = a.createGain(), f = a.createBiquadFilter();
     o1.type = 'triangle'; o2.type = 'sine'; o1.frequency.value = hz(m); o2.frequency.value = hz(m) * 2; g2.gain.value = 0.18;
@@ -1159,7 +1325,8 @@ function dictMarkFull_(item, got) {
     for (var k = 0; k < 2 * IN.beats; k++) drum(t + k * IN.beatLen * cs, k % IN.beats === 0);
     t += 2 * IN.beats * IN.beatLen * cs;
     var start = t;
-    it.notes.forEach(function (n) { var d = DUR[n[1]] * cs; if (n[0] !== 'r') tone(midi(n[0]), t, d * 0.92); t += d; });
+    var inst = instrOf(it);
+    it.notes.forEach(function (n) { var d = DUR[n[1]] * cs; if (n[0] !== 'r') voice(inst, midi(n[0]), t, d * 0.92); t += d; });
     c.plays++; btn.disabled = true; btn.textContent = 'Playing…';
     timers.push(setTimeout(function () {
       if (S.cur !== c) return; c.heard = true; btn.disabled = !!(c.maxPlays && c.plays >= c.maxPlays);
@@ -1183,7 +1350,8 @@ function dictMarkFull_(item, got) {
     timers.push(setTimeout(function () { spans.forEach(function (s) { s.classList.remove('now'); }); }, (t - a.currentTime) * 1000 + 300));
   }
 
-  function showAnswer() { var c = S.cur, box = document.createElement('div'); box.className = 'paper'; box.innerHTML = '<div></div>'; $('.go').before(box); renderScore(box.firstChild, { answer: true }); }
+  // staff and test accounts only (S.me.staff comes from the server: teachers and the test accounts); pupils never get this button
+  function showAnswer() { if (!S.me.staff) return; var box = document.createElement('div'); box.className = 'paper'; box.id = 'revealbox'; box.innerHTML = '<div></div>'; $('.go').before(box); renderScore(box.firstChild, { answer: true }); }
   function nextQ() {
     var c = S.cur, list = levelItems(c.it.level, c.it.kind), i = list.indexOf(c.it);
     var nx = list.slice(i + 1).filter(function (x) { return !S.done[x.id]; })[0] || list[i + 1];
@@ -1193,7 +1361,7 @@ function dictMarkFull_(item, got) {
   /* ---------- focus bar ---------- */
   function focus(on) {
     document.body.classList.toggle('focus', on); $('#fbar').hidden = !on; $('.hero').hidden = on;
-    if (on) { $('#fNum').textContent = '–'; $('#fG').textContent = '–'; $('#fGrade').className = 'fgrade'; }
+    if (on) topGrade(false);
   }
   $('#fBack').onclick = function (e) { e.preventDefault(); if (S.cur) home(); };
   window.smmaBusy = function () { try { return window.SMMA_API && SMMA_API.pending && SMMA_API.pending() > 0; } catch (e) { return false; } };
