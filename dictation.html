@@ -303,10 +303,12 @@ html.dark .fb.up{color:#d4af37}
 .dscore .rest{font-size:50px;fill:#1b2130}
 .dscore .bn{font-size:11px;fill:#6b7280;font-family:Montserrat,sans-serif}
 .dscore .gapbg{fill:#fdf3d0;rx:8}
-.dscore .glab{font-family:Montserrat,sans-serif;font-weight:800;font-size:13px;fill:#8a6d12}
+.dscore .glab{font-family:"Times New Roman",Georgia,serif;font-style:italic;font-size:15px;fill:#1b2130;text-anchor:middle}
+.dscore .brk{fill:none;stroke:#1b2130;stroke-width:1.2}
+.dscore .tempo{font-family:"Times New Roman",Georgia,serif;font-weight:700;font-size:16px;fill:#1b2130}
 .dscore .qm{font-family:Montserrat,sans-serif;font-weight:800;font-size:13px;fill:#b45309;text-anchor:middle}
 .dscore .kod{font-family:Montserrat,sans-serif;font-weight:700;font-size:12px;fill:#1d4ed8}
-.dscore .room{fill:rgba(29,78,216,.06);stroke:#1d4ed8;stroke-dasharray:4 4;rx:6}
+.dscore .room{fill:none;stroke:#1d4ed8;stroke-dasharray:4 4;rx:6}
 .dscore .pu .hd{fill:#1d4ed8}.dscore .pu .acc line{stroke:#1d4ed8}.dscore .pu .acc polygon,.dscore .pu .acc .fill,.dscore .pu .fill{fill:#1d4ed8}.dscore .pu .hd.ho{fill:#fff;stroke:#1d4ed8}.dscore .pu .stem,.dscore .pu .led{stroke:#1d4ed8}.dscore .pu .flag,.dscore .pu .dot,.dscore .pu .acc,.dscore .pu .rest{fill:#1d4ed8}
 .dscore .gh .hd{fill:#94a3b8}.dscore .gh .stem{stroke:#94a3b8}.dscore .gh .flag{fill:#94a3b8}
 .dscore .sel .hd{fill:#ea580c}.dscore .sel .acc line{stroke:#ea580c}.dscore .sel .acc polygon,.dscore .sel .acc .fill{fill:#ea580c}.dscore .sel .hd.ho{fill:#fff;stroke:#ea580c}.dscore .sel .stem{stroke:#ea580c}.dscore .sel .flag,.dscore .sel .dot,.dscore .sel .acc{fill:#ea580c}
@@ -562,7 +564,7 @@ function dictMarkFull_(item, got) {
     if (kind === 'q') return '<p>Each question is set out like Question 7 in the GCSE Appraising paper. The melody is played four times, with the tonic chord and the pulse before it. Write in the missing <b>(a) rhythm</b> and <b>(b) melody</b>. <b>10 marks</b>: one for each correct note.</p>';
     if (kind === 'b') return '<p>Write in both the melody and the rhythm. The melody is played four times, with the tonic chord and the pulse before it. <b>8 marks</b>, marked the way Pearson marks its full dictation (the A level question): 12 pitches and 12 note lengths.</p>';
     if (kind === 'm') return '<p>The rhythm is given: write in the missing pitches. The melody is played four times, with the tonic chord and the pulse before it. <b>5 marks</b>: one for each correct pitch.</p>';
-    return '<p>Write in the missing rhythm above the stave. The melody is played four times, with the tonic chord and the pulse before it. <b>5 marks</b>: one for each correct note length.' + (lv === 'ks3' ? ' The Kodály names (ta, te-te, too-oo …) are on the buttons.' : '') + '</p>';
+    return '<p>Write in the missing rhythm in the empty bars. The melody is played four times, with the tonic chord and the pulse before it. <b>5 marks</b>: one for each correct note length.' + (lv === 'ks3' ? ' The Kodály names (ta, te-te, too-oo …) are on the buttons.' : '') + '</p>';
   }
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-lv],[data-kind],[data-q]'); if (!t || !$('#card').contains(t) || S.cur) return;
@@ -628,8 +630,8 @@ function dictMarkFull_(item, got) {
       (it.f ? '<button type="button" data-add="1">+ Add a note</button>' : '') + (it.f || it.r ? '<button type="button" data-del="1">Delete note</button>' : '') + (it.p ? '<button type="button" data-clear="1">Clear pitch</button>' : '') +
       '</div>';
     h += '<p class="note tip">' + (it.f ? 'Click on the stave in the shaded bars to add a note at that pitch, or use the buttons. Click a note to change it.' :
-      it.p && it.r ? '(a) Click a note length to write the rhythm above the stave; click one of your notes to change it. (b) Click on the stave to set each pitch.' :
-        it.p ? 'Click on the stave above each note to set its pitch, or use the buttons.' : 'Click a note length to write the rhythm above the stave. Click one of your notes to change it.') + '</p>';
+      it.p && it.r ? '(a) Click a note length to write the rhythm in the empty bars; click one of your notes to change it. (b) Click on the stave to set each pitch.' :
+        it.p ? 'Click on the stave above each note to set its pitch, or use the buttons.' : 'Click a note length to write the rhythm in the empty bars. Click one of your notes to change it.') + '</p>';
     return h + '</div>';
   }
   function curLen() { var c = S.cur, s = c.sel; if (s && s.k === 'r' && s.j >= 0 && c.ans.r[s.j]) return c.ans.r[s.j]; if (s && s.k === 'f' && s.j >= 0 && c.ans.f[s.j]) return c.ans.f[s.j][1]; return c.len; }
@@ -718,6 +720,7 @@ function dictMarkFull_(item, got) {
       };
       if (time === '4/4') { if (allQ(0, 2)) merge(0, 2); if (allQ(2, 4)) merge(2, 4); }
       else if ((time === '2/4' || time === '3/4') && allQ(0, L)) merge(0, L);
+      else if (time === '3/4') { if (allQ(1, 3)) merge(1, 3); else if (allQ(0, 2)) merge(0, 2); }
     }
     return groups.filter(function (g) { return g.ix.length > 1; }).map(function (g) { return g.ix; });
   }
@@ -804,7 +807,10 @@ function dictMarkFull_(item, got) {
     var W = Math.max(300, Math.min(1000, (el.clientWidth || 800) - 12)), bars = events(c, !!opts.answer);
     var clef = it.clef, ks = c.ks, f = it.fifths, bottom = clef === 'bass' ? 18 : 30, mid = bottom + 4;
     var head0 = 46 + Math.abs(f) * 11, headT = head0 + 30, sys = [], cur = { bars: [], w: headT };
-    var showKod = c.kod || opts.kodAll, hasR = !!it.r && !opts.answer;
+    var showKod = c.kod || opts.kodAll, hasP = !!(it.p && it.p.length) && !opts.answer, hasLine = hasP;
+    // Pearson's opening (GCSE Q7): the tonic chord in a bar of its own, a double bar line, then two bars of the pulse as crosses on one line
+    var IN = openBars(it), narrow = W < 420, chordW = narrow ? 50 : 66, pulseW = IN.beats * (narrow ? 13 : W < 600 ? 18 : 28) + (narrow ? 12 : 24), introW = chordW + 2 * pulseW + 12;
+    headT += introW; cur.w = headT;
     bars.forEach(function (B) {
       var w = 20;
       B.ev.forEach(function (e) { w += lw(e.d); });
@@ -812,18 +818,40 @@ function dictMarkFull_(item, got) {
       if ((B.gap === 'r' || B.gap === 'f') && !opts.answer && !c.checked) w += Math.max(B.room ? 60 : 0, (B.room || 0) * 34);
       if ((B.gap === 'r' || B.gap === 'f') && w < 90) w = 90;
       B.w = w;
-      if (cur.bars.length && cur.w + w > W - 4) { sys.push(cur); cur = { bars: [], w: head0 }; }
+      if (cur.w + w > W - 4 && (cur.bars.length || !sys.length)) { sys.push(cur); cur = { bars: [], w: head0 }; }
       cur.bars.push(B); cur.w += w;
     });
     sys.push(cur);
-    var svg = [], above = hasR ? 74 : 44, below = showKod ? 46 : 26, Hs = above + 4 * SP + below;
+    var svg = [], above = hasLine ? 104 : 48, below = showKod ? 46 : 26, Hs = above + 4 * SP + below;
     if (!target) HIT = [];
     sys.forEach(function (s, si) {
       var top = si * Hs + above, y = function (d) { return top + 4 * SP - (d - bottom) * SP / 2; }, midY = y(mid);
       var stretch = (W - 4 - s.w) / Math.max(1, s.bars.length);
       if (si === sys.length - 1 && stretch > 60) stretch = 60;
       var right = 0; s.bars.forEach(function (B) { right += B.w + stretch; }); right += si === 0 ? headT : head0;
-      for (var l = 0; l < 5; l++) svg.push('<line x1="0" x2="' + right + '" y1="' + (top + l * SP) + '" y2="' + (top + l * SP) + '" class="sl"/>');
+      var cx0 = head0 + 30, cx1 = cx0 + chordW, mx = cx0 + introW;
+      var segs = si === 0 ? (s.bars.length ? [[0, cx1], [mx, right]] : [[0, cx1]]) : [[0, right]];
+      segs.forEach(function (g) { for (var l = 0; l < 5; l++) svg.push('<line x1="' + g[0] + '" x2="' + g[1] + '" y1="' + (top + l * SP) + '" y2="' + (top + l * SP) + '" class="sl"/>'); });
+      if (si === 0) {
+        svg.push('<text x="2" y="' + (top - 26) + '" class="tempo">' + esc(IN.tempo) + '</text>');
+        // tonic chord
+        var chx = cx0 + 24, ds = IN.chord.map(function (d) { return d; }), lo = ds[0], hi = ds[ds.length - 1], ylo = y(lo), yhi = y(hi);
+        ds.forEach(function (d) { var yy = y(d); svg.push(ledger(chx, d, y, bottom) + head(chx, yy, IN.code === 'w.' ? 'w' : IN.code)); if (IN.code.indexOf('.') > 0) svg.push('<circle cx="' + (chx + 11) + '" cy="' + ((d - bottom) % 2 === 0 ? yy - SP / 2 : yy) + '" r="1.9" class="fill"/>'); });
+        if (DUR[IN.code] && DUR[IN.code] < 4) { var cup = (mid - lo) > (hi - mid); svg.push(cup ? '<line x1="' + (chx + 5.6) + '" x2="' + (chx + 5.6) + '" y1="' + ylo + '" y2="' + (yhi - 35) + '" class="stem"/>' : '<line x1="' + (chx - 5.6) + '" x2="' + (chx - 5.6) + '" y1="' + yhi + '" y2="' + (ylo + 35) + '" class="stem"/>'); }
+        if (IN.rest) svg.push(restSym(chx + 30, IN.rest, top));
+        svg.push('<line x1="' + (cx1 - 5) + '" x2="' + (cx1 - 5) + '" y1="' + top + '" y2="' + (top + 4 * SP) + '" class="bl"/><line x1="' + (cx1 - 0.6) + '" x2="' + (cx1 - 0.6) + '" y1="' + top + '" y2="' + (top + 4 * SP) + '" class="bl"/>');
+        // the pulse: crosses (the drum beat) on a single line, two bars
+        var px0 = cx1 + 6, pw = (mx - px0) / 2;
+        svg.push('<line x1="' + px0 + '" x2="' + mx + '" y1="' + midY + '" y2="' + midY + '" class="sl"/>');
+        svg.push('<line x1="' + (px0 + pw) + '" x2="' + (px0 + pw) + '" y1="' + (midY - SP) + '" y2="' + (midY + SP) + '" class="bl"/>');
+        for (var pb = 0; pb < 2; pb++) for (var bt = 0; bt < IN.beats; bt++) {
+          var qx = px0 + pb * pw + (narrow ? 8 : 14) + bt * (pw - (narrow ? 10 : 20)) / IN.beats;
+          svg.push('<line x1="' + (qx - 4) + '" x2="' + (qx + 4) + '" y1="' + (midY - 4) + '" y2="' + (midY + 4) + '" class="stem"/><line x1="' + (qx - 4) + '" x2="' + (qx + 4) + '" y1="' + (midY + 4) + '" y2="' + (midY - 4) + '" class="stem"/>' +
+            '<line x1="' + (qx + 4) + '" x2="' + (qx + 4) + '" y1="' + (midY - 2) + '" y2="' + (midY - 32) + '" class="stem"/>' + (IN.dotted ? '<circle cx="' + (qx + 11) + '" cy="' + (midY - 4) + '" r="1.9" class="fill"/>' : ''));
+        }
+        if (s.bars.length) svg.push('<line x1="' + (mx + 0.6) + '" x2="' + (mx + 0.6) + '" y1="' + top + '" y2="' + (top + 4 * SP) + '" class="bl"/>');
+      }
+      var runs = [], run = null;
       svg.push('<line x1="0.6" x2="0.6" y1="' + top + '" y2="' + (top + 4 * SP) + '" class="bl"/>');
       svg.push(clef === 'bass' ? bassClef(4, top) : trebleClef(4, top));
       var kx = 44, seq = f > 0 ? (clef === 'bass' ? [24, 21, 25, 22, 19, 23, 20] : [38, 35, 39, 36, 33, 37, 34]) : (clef === 'bass' ? [20, 23, 19, 22, 18, 21, 17] : [34, 37, 33, 36, 32, 35, 31]);
@@ -832,15 +860,9 @@ function dictMarkFull_(item, got) {
       if (si === 0) { var t = it.time.split('/'); svg.push('<text x="' + (x + 13) + '" y="' + (top + SP) + '" class="ts">' + t[0] + '</text><text x="' + (x + 13) + '" y="' + (top + 3 * SP) + '" class="ts">' + t[1] + '</text>'); x = headT; }
       s.bars.forEach(function (B) {
         var bw = B.w + stretch, x0 = x, isGap = B.gap && !opts.plain;
-        if (isGap) svg.push('<rect x="' + (x0 + 2) + '" y="' + (top - (B.gap === 'r' && hasR ? 64 : 26)) + '" width="' + (bw - 4) + '" height="' + (4 * SP + (B.gap === 'r' && hasR ? 90 : 52)) + '" rx="8" class="gapbg"/>');
-        if (isGap) {
-          var lab = it.kind === 'q' && it.level !== 'alevel' ? (B.gap === 'r' ? '(a) rhythm' : B.gap === 'p' ? '(b) melody' : '') : '';
-          var first = !bars[B.b - 1] || bars[B.b - 1].gap !== B.gap;
-          if (lab && first) svg.push('<text x="' + (x0 + 6) + '" y="' + (top - (B.gap === 'r' && hasR ? 68 : 30)) + '" class="glab">' + lab + '</text>');
-        }
-        svg.push('<text x="' + (x0 + 2) + '" y="' + (top - 6) + '" class="bn">' + (B.b + 1) + '</text>');
+        if (isGap) { if (run && run.g === B.gap && Math.abs(run.end - x0) < 0.5) run.end = x0 + bw; else { run = { g: B.gap, start: x0, end: x0 + bw, first: !bars[B.b - 1] || bars[B.b - 1].gap !== B.gap }; runs.push(run); } } else run = null;
         // notes on the stave
-        var scale = (bw - 20) / Math.max(1, B.w - 20), xx = x0 + 16, on = 0, items = [], accState = {};
+        var scale = (bw - 20) / Math.max(1, B.w - 20), xx = x0 + 16, on = 0, items = [], accState = {}, pitems = [];
         var kods = showKod ? kodNames(B.ev.map(function (e) { return [e.p || 'C4', e.d]; }), compound(it.time)) : [];
         B.ev.forEach(function (e, ei) {
           var w = lw(e.d) * scale, nx = xx + 4, cls = 'n', ghost = false, pitch = e.p;
@@ -848,7 +870,13 @@ function dictMarkFull_(item, got) {
           if (!opts.answer && !c.checked && c.sel && c.sel.k === e.k && c.sel.j === e.j) cls += ' sel';
           if (opts.marks && opts.marks[e.k + e.j] != null) cls += opts.marks[e.k + e.j] ? ' ok' : ' no';
           if (opts.answer && (e.k === 'p' || e.k === 'ra' || e.k === 'fa')) cls += ' ans';
-          if (!pitch && e.k === 'p') { pitch = fromDn(mid, {}); ghost = true; }
+          if (e.k === 'p' && !opts.answer) {
+            // (b) melody: the rhythm is printed on its own line above the stave; the bar stays empty for the pupil's notes
+            pitems.push({ x: nx, yy: top - 52, d: e.d, on: on, cls: cls.replace(' pu', '') });
+            if (!c.checked) HIT.push({ k: 'psel', j: e.j, x0: nx - 14, x1: nx + Math.max(16, w - 12), top: top, bottom: bottom, pline: true });
+            if (!pitch) { if (showKod && kods[ei]) svg.push('<text x="' + (nx - 3) + '" y="' + (top + 4 * SP + 36) + '" class="kod">' + esc(kods[ei]) + '</text>');
+              if (!c.checked) HIT.push({ k: e.k, j: e.j, x0: nx - 14, x1: nx + Math.max(16, w - 12), top: top, bottom: bottom }); on += DUR[e.d]; xx += w; return; }
+          }
           var g = '';
           if (pitch === 'r') { g = restSym(nx, e.d, top); items.push({ x: nx, rest: true, d: e.d }); }
           else {
@@ -858,7 +886,7 @@ function dictMarkFull_(item, got) {
             items.push({ x: nx, yy: yy, d: e.d, cls: cls });
           }
           items[items.length - 1].on = on; items[items.length - 1].cls = cls;
-          svg.push('<g class="' + cls + (ghost ? ' gh' : '') + '">' + g + (ghost ? '<text x="' + nx + '" y="' + (top - 10) + '" class="qm">?</text>' : '') + '</g>');
+          svg.push('<g class="' + cls + '">' + g + '</g>');
           if (showKod && kods[ei]) svg.push('<text x="' + (nx - 3) + '" y="' + (top + 4 * SP + 36) + '" class="kod">' + esc(kods[ei]) + '</text>');
           if (!opts.answer && !c.checked && (e.k === 'p' || e.k === 'f')) HIT.push({ k: e.k, j: e.j, x0: nx - 14, x1: nx + Math.max(16, w - 12), top: top, bottom: bottom });
           on += DUR[e.d]; xx += w;
@@ -867,31 +895,42 @@ function dictMarkFull_(item, got) {
         var groups = beamGroups(items.map(function (q) { return { d: q.d, on: q.on, rest: !!q.rest }; }), it.time);
         var sb = stemsAndBeams(items, groups, midY, null);
         svg.push('<g class="sb">' + sb + '</g>');
-        // the pupil's rhythm, on its own line above the stave (rhythm part: the bar itself stays blank)
-        if (B.rh.length || (B.gap === 'r' && hasR)) {
-          var ry = top - 24, rx = x0 + 16, ritems = [];
+        if (pitems.length) {
+          var pg = beamGroups(pitems.map(function (q) { return { d: q.d, on: q.on }; }), it.time);
+          pitems.forEach(function (q) { svg.push('<g class="' + q.cls + '">' + head(q.x, q.yy, q.d) + (q.d.indexOf('.') > 0 ? '<circle cx="' + (q.x + 11) + '" cy="' + (q.yy - 1) + '" r="1.9" class="fill"/>' : '') + '</g>'); });
+          svg.push('<g class="sb">' + stemsAndBeams(pitems, pg, top, true) + '</g>');
+        }
+        // the pupil's rhythm: written in the empty bar, as on the paper (on the middle line)
+        if (B.rh.length) {
+          var ry = midY, rx = x0 + 16, ritems = [];
           B.rh.forEach(function (e) {
             var w = lw(e.d) * scale, nx = rx + 4, cls = 'n pu';
             if (!c.checked && c.sel && c.sel.k === 'r' && c.sel.j === e.j) cls += ' sel';
             if (opts.marks && opts.marks['r' + e.j] != null) cls += opts.marks['r' + e.j] ? ' ok' : ' no';
             ritems.push({ x: nx, yy: ry, d: e.d, on: e.on, cls: cls, j: e.j });
-            if (!c.checked) HIT.push({ k: 'r', j: e.j, x0: nx - 14, x1: nx + Math.max(16, w - 12), top: top, bottom: bottom, rline: true });
+            if (!c.checked) HIT.push({ k: 'r', j: e.j, x0: nx - 14, x1: nx + Math.max(16, w - 12), top: top, bottom: bottom });
             rx += w;
           });
           var rg = beamGroups(ritems.map(function (q) { return { d: q.d, on: q.on }; }), it.time);
           ritems.forEach(function (q) { svg.push('<g class="' + q.cls + '">' + head(q.x, q.yy, q.d) + (q.d.indexOf('.') > 0 ? '<circle cx="' + (q.x + 11) + '" cy="' + (q.yy - 1) + '" r="1.9" class="fill"/>' : '') + '</g>'); });
-          svg.push('<g class="sb pu">' + stemsAndBeams(ritems, rg, ry + 40, true) + '</g>');
+          svg.push('<g class="sb pu">' + stemsAndBeams(ritems, rg, midY, true) + '</g>');
           B.rx = rx;
         }
         if ((B.gap === 'r' || B.gap === 'f') && !opts.answer && !c.checked && B.room) {
           var isR = B.gap === 'r', ax = isR ? (B.rx || x0 + 16) : xx + 2, aw = x0 + bw - ax - 6;
-          svg.push('<rect x="' + ax + '" y="' + (isR ? top - 62 : top - 2) + '" width="' + Math.max(20, aw) + '" height="' + (isR ? 50 : 4 * SP + 4) + '" rx="6" class="room"/>');
-          HIT.push({ k: isR ? 'addr' : 'add', x0: ax, x1: ax + Math.max(20, aw), top: top, bottom: bottom, rline: isR });
+          HIT.push({ k: isR ? 'addr' : 'add', x0: ax, x1: ax + Math.max(20, aw), top: top, bottom: bottom });
         }
         x = x0 + bw;
         var last = B.b === bars.length - 1;
         svg.push('<line x1="' + (x - (last ? 2 : 0.6)) + '" x2="' + (x - (last ? 2 : 0.6)) + '" y1="' + top + '" y2="' + (top + 4 * SP) + '" class="bl' + (last ? ' end' : '') + '"/>');
         if (last) svg.push('<line x1="' + (x - 8) + '" x2="' + (x - 8) + '" y1="' + top + '" y2="' + (top + 4 * SP) + '" class="bl"/>');
+      });
+      // Pearson's brackets over each gap, labelled "(a) rhythm?" and "(b) melody?" on the Question 7 layout
+      if (!opts.plain) runs.forEach(function (r) {
+        var by = top - 34, a = r.start + 8, b = r.end - 8, tk = r.g === 'p' ? -6 : 6;
+        svg.push('<path d="M' + a + ' ' + (by + tk) + ' L' + a + ' ' + by + ' L' + b + ' ' + by + ' L' + b + ' ' + (by + tk) + '" class="brk"/>');
+        var lab = it.kind === 'q' && it.level !== 'alevel' ? (r.g === 'r' ? '(a) rhythm?' : r.g === 'p' ? '(b) melody?' : '') : '';
+        if (lab && r.first) svg.push('<text x="' + ((a + b) / 2) + '" y="' + (by + 16) + '" class="glab">' + lab + '</text>');
       });
     });
     var hgt = sys.length * Hs + 4;
@@ -976,12 +1015,13 @@ function dictMarkFull_(item, got) {
     var c = S.cur; if (c.checked) return; if (blocked()) return;
     var svg = e.currentTarget, pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
     var p = pt.matrixTransform(svg.getScreenCTM().inverse());
-    var h = HIT.filter(function (h) { return p.x >= h.x0 && p.x <= h.x1 && (h.rline ? p.y >= h.top - 70 && p.y <= h.top - 4 : p.y >= h.top - 40 && p.y <= h.top + 4 * SP + 40); })[0];
+    var h = HIT.filter(function (h) { return p.x >= h.x0 && p.x <= h.x1 && (h.pline ? p.y >= h.top - 92 && p.y <= h.top - 40 : h.rline ? p.y >= h.top - 80 && p.y <= h.top - 4 : p.y >= h.top - 40 && p.y <= h.top + 4 * SP + 40); })[0];
     if (!h) return;
     var d = Math.round(h.bottom + (h.top + 4 * SP - p.y) / (SP / 2)), pitch = fromDn(d, c.ks);
     if (h.k === 'add') addNote(pitch);
     else if (h.k === 'addr') c.sel = { k: 'r', j: -1 };
     else if (h.k === 'r') c.sel = { k: 'r', j: h.j };
+    else if (h.k === 'psel') c.sel = { k: 'p', j: h.j };
     else {
       var wasSel = c.sel && c.sel.k === h.k && c.sel.j === h.j;
       c.sel = { k: h.k, j: h.j };
@@ -1086,6 +1126,23 @@ function dictMarkFull_(item, got) {
   }
   function stopAudio() { playing.forEach(function (o) { try { o.stop(); } catch (e) {} }); playing = []; timers.forEach(clearTimeout); timers = []; }
   function crotchetSecs(it) { return compound(it.time) ? 60 / it.bpm / 1.5 : 60 / it.bpm; }
+  // tonic chord (printed as one note value filling the bar) and two bars of pulse, for every dictation
+  function openBars(it) {
+    var t = it.time, BL = beatLen(t), beats = Math.round(barLen(t) / BL);
+    var code = { '2/4': 'h', '3/4': 'h.', '4/4': 'w', '6/8': 'h.', '9/8': 'h.', '12/8': 'w.' }[t] || 'w', rest = t === '9/8' ? 'q.' : '';
+    var L = it.key.charAt(0), bottom = it.clef === 'bass' ? 18 : 30, d = bottom - 1;
+    while (LET[((d % 7) + 7) % 7] !== L) d++;
+    var bpm = it.bpm, tempo = bpm <= 60 ? 'Adagio' : bpm <= 80 ? 'Andante' : bpm <= 108 ? 'Moderato' : 'Allegro';
+    return { beats: beats, beatLen: BL, code: code, len: code === 'w.' ? 6 : DUR[code], rest: rest, chord: [d, d + 2, d + 4], tempo: tempo, dotted: compound(t) };
+  }
+  function drum(t, accent) {
+    var a = ac(), n = Math.floor(a.sampleRate * 0.09), buf = a.createBuffer(1, n, a.sampleRate), ch = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    var src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.8;
+    g.gain.value = accent ? 0.9 : 0.6; src.connect(f); f.connect(g); g.connect(a.destination); src.start(t); playing.push(src);
+    var o = a.createOscillator(), og = a.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(accent ? 190 : 160, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.12);
+    og.gain.setValueAtTime(accent ? 0.5 : 0.35, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.15); o.connect(og); og.connect(a.destination); o.start(t); o.stop(t + 0.16); playing.push(o);
+  }
   function tonicTriad(it) {
     // the tonic chord in the melody's register: tonic, 3rd, 5th (minor 3rd in a minor key)
     var key = it.key, minor = /minor/.test(key), last = it.notes[it.notes.length - 1][0] === 'r' ? it.notes[it.notes.length - 2][0] : it.notes[it.notes.length - 1][0];
@@ -1096,13 +1153,11 @@ function dictMarkFull_(item, got) {
   function play() {
     var c = S.cur, it = c.it; if (c.maxPlays && c.plays >= c.maxPlays) return;
     stopAudio(); var a = ac(), t = a.currentTime + 0.12, cs = crotchetSecs(it), btn = $('#play');
-    var withIntro = !(it.kind === 'q' && it.level === 'alevel') && c.plays === 0;   // Pearson: the tonic chord and the pulse come before the melody
-    if (withIntro) {
-      tonicTriad(it).forEach(function (m) { tone(m, t, 1.6, 0.16); }); t += 2.0;
-      var BL = beatLen(it.time), nb = Math.round(barLen(it.time) / BL);
-      for (var k = 0; k < nb; k++) click(t + k * BL * cs, k === 0);
-      t += nb * BL * cs;
-    }
+    // every playing, every dictation: the tonic chord (one bar), then two bars of the pulse on a drum, then the melody (as printed)
+    var IN = openBars(it);
+    tonicTriad(it).forEach(function (m) { tone(m, t, IN.len * cs * 0.95, 0.16); }); t += barLen(it.time) * cs;
+    for (var k = 0; k < 2 * IN.beats; k++) drum(t + k * IN.beatLen * cs, k % IN.beats === 0);
+    t += 2 * IN.beats * IN.beatLen * cs;
     var start = t;
     it.notes.forEach(function (n) { var d = DUR[n[1]] * cs; if (n[0] !== 'r') tone(midi(n[0]), t, d * 0.92); t += d; });
     c.plays++; btn.disabled = true; btn.textContent = 'Playing…';
