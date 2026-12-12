@@ -184,7 +184,7 @@
     const box=p=>p.opts?mcq(p):p.essay?`<textarea data-xe="${esc(p.id)}" rows="14" style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px" placeholder="Write your answer here" aria-label="Your answer"></textarea>`:tyBoxes("x-"+id+"-"+p.id,p.boxes);
     $("#card").innerHTML=`<p class="question">${esc(q.title)}</p>${q.intro?`<p class="note">${esc(q.intro)}</p>`:""}${q.parts.map(p=>`<div class="xpart" style="border-top:1px solid var(--line);padding-top:10px">
       <p style="margin:0 0 8px;display:flex;gap:12px;justify-content:space-between;align-items:flex-start"><span><b>(${esc(p.id)})</b> ${esc(p.q)}</span><b style="white-space:nowrap">(${+p.marks})</b></p>
-      ${p.audio?`<p class="note" style="margin:0 0 6px"><button class="btn ghost xplay" data-p="${esc(p.id)}" type="button">Play the extract (four times)</button> ${esc(p.clip||"")}</p><audio class="xau" data-p="${esc(p.id)}" preload="auto" style="display:none"></audio><span class="xst note" data-p="${esc(p.id)}" aria-live="polite" style="display:block;margin:0 0 6px"></span>`:""}
+      ${p.audio?`<p class="note" style="margin:0 0 6px"><button class="btn ghost xplay" data-p="${esc(p.id)}" type="button">${+p.read<0?"Load the extract":"Play the extract (four times)"}</button> ${esc(p.clip||"")}</p><audio class="xau" data-p="${esc(p.id)}" preload="auto" style="display:none"></audio><span class="xst note" data-p="${esc(p.id)}" aria-live="polite" style="display:block;margin:0 0 6px"></span>`:""}
       ${box(p)}<div class="xres" data-p="${esc(p.id)}"></div></div>`).join("")}
       <div class="nav"><button class="btn" id="xSend" type="button">Submit answers</button> <button class="btn ghost" id="xBack" type="button">Back to the list</button> <span class="note" id="xSt"></span></div>`;
     document.querySelectorAll(".xmc").forEach(g=>g.addEventListener("change",e=>{ const k=+g.dataset.k||1, on=[...g.querySelectorAll("input:checked")];
@@ -196,6 +196,9 @@
     document.querySelectorAll(".xplay").forEach(b=>b.addEventListener("click",()=>{ const pid=b.dataset.p, part=q.parts.find(x=>x.id===pid), mk=+part.marks||1;
       const a=document.querySelector(`.xau[data-p="${pid}"]`), st=document.querySelector(`.xst[data-p="${pid}"]`);
       xStop(); document.querySelectorAll(".xplay").forEach(x=>x.disabled=true); b.textContent="Loading…";
+      // A level (Ngoni, 12 Dec 2026): read: -1 in exam.json = the pupil controls the extract (play, pause, replay at will), as in the A level exam.
+      if(+part.read<0){ run("getExamAudio",id,pid).then(src=>{ a.src=src; a.controls=true; a.style.display="block"; a.style.width="100%"; b.style.display="none"; st.textContent="Play, pause and replay the extract as often as you need."; document.querySelectorAll(".xplay").forEach(x=>x.disabled=false); })
+        .catch(()=>{ document.querySelectorAll(".xplay").forEach(x=>x.disabled=false); b.textContent="Load the extract"; }); return; }
       const wait=(sec,label,then)=>{ let t=sec; st.textContent=label+" "+mmss(t); xTimer=setInterval(()=>{ t--; if(t<=0){ clearInterval(xTimer); xTimer=null; then(); } else st.textContent=label+" "+mmss(t); },1000); };
       const play=n=>{ st.textContent="Playing "+n+" of "+XPLAYS+"…"; a.currentTime=0; a.play().catch(()=>{ st.textContent="Tap the page, then press Play again."; });
         a.onended=()=>{ if(n>=XPLAYS){ st.textContent="The extract has been played "+XPLAYS+" times."; document.querySelectorAll(".xplay").forEach(x=>x.disabled=false); return; }
