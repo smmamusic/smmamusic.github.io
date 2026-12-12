@@ -228,4 +228,3 @@
         return `<b>${p.answered} of ${p.total}</b> answered${p.grade&&p.grade!=="–"?`, grade <b>${esc(p.grade)}</b>`:""}<span class="tr"><i style="width:${pc}%"></i></span>`; };
       const name=t=>String(t||"").replace(/ Listening Challenge$/,"");
       const lvls=[];
-      if(m.notes||m.lat) lvls.push({k:"ks3",tab:"Years 7 and 8",h:"Years 7 and 8",d:"Theory, listening a
