@@ -1,7 +1,8 @@
-        main:[].concat(m.lat?m.lat.games.map(x=>row(x.id,x.title,x.by,"")):[],m.notes?[row("notes",m.notes.title,`Treble clef note names, ${m.notes.mins} minutes`,"")]:[]),extra:[]});
+nd note reading",
+        main:[].concat(m.lat?m.lat.games.map(x=>row(x.id,x.title,x.by,"")):[],m.notes?[row("notes",m.notes.title,`Treble clef note names, ${m.notes.mins} minutes`,"")]:[],[row("dictation","Dictation","Melodic and rhythmic dictation, with Kodály names.","")]),extra:[]});
       const g=m.games.filter(x=>x.level==="gcse"), al=m.games.filter(x=>x.level==="alevel");
       if(g.length||m.compose||m.vocab) lvls.push({k:"gcse",tab:"GCSE",h:"GCSE",d:"Pearson Edexcel 1MU0",
-        main:g.map(x=>row(x.id,name(x.title),x.work,prog(x))),
+        main:[row("dictation","Dictation","Melodic and rhythmic dictation, set out like Question 7.","")].concat(g.map(x=>row(x.id,name(x.title),x.work,prog(x)))),
         extra:[].concat(m.live?[row("live","Live Quiz","Play live in class with a PIN, or take on a challenge your teacher has set. Practice only.","")]:[],m.vocab?[row("vocab","Vocabulary Games","Every key term, Section A and B exam-style questions, guide sheets and essay tools. Practice: your scores are saved for your teacher.","")]:[],m.compose?[row("compose","Composition Planner","Plan your free composition stage by stage. Your teacher reads it and leaves feedback.","")]:[])});
       if(al.length) { const ex=[];
         if(m.live) ex.push(row("live","Live Quiz","Play live in class with a PIN, or take on a challenge your teacher has set. Practice only.",""));
@@ -9,7 +10,7 @@
         if(m.oola13t) ex.push(row("oola13t","Y13 OOLA – Cadences and Intervals","Theory only. Real set-work scores and recordings, typed answers, you mark your own. One hour, one sitting.",""));
         if(m.oola12) ex.push(row("oola12","Y12 OOLA","On Wenlock Edge and Psycho. Written answers, 55 minutes, one sitting.",""));
         if(m.theory) ex.push(row("theory","Harmony and Tonality tests","Cadences, chords, keys and modes. Typed answers, 14 timed tests.",""));
-        lvls.push({k:"alevel",tab:"A level",h:"A level",d:"Pearson Edexcel 9MU0",main:al.map(x=>row(x.id,name(x.title),x.work,prog(x))),extra:ex}); }
+        lvls.push({k:"alevel",tab:"A level",h:"A level",d:"Pearson Edexcel 9MU0",main:[row("dictation","Dictation","Melodic and rhythmic dictation, set out like Question 4.","")].concat(al.map(x=>row(x.id,name(x.title),x.work,prog(x)))),extra:ex}); }
       const yr=(String(m.year||m.cls||"").match(/\d+/)||[])[0], mine=yr?({7:"ks3",8:"ks3",10:"gcse",11:"gcse",12:"alevel",13:"alevel"})[yr]:"";
       let pick=VA?"":LS.get("menu-ks"); if(!lvls.some(l=>l.k===pick)) pick=(lvls.find(l=>l.k===mine)||lvls[0]||{}).k;
       const todo=(m.todo&&m.todo.length)?`<section class="todo"><h2>To do</h2><ul>${m.todo.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></section>`:"";
@@ -158,12 +159,61 @@
   }
   function renderRounds(){
     const fx=D.rounds.findIndex(r=>/^x\d+$/.test(r.id));
-    $("#rounds").innerHTML=D.rounds.map((r,ri)=>{
+    $("#rounds").innerHTML='<h3 class="sub-h" style="grid-column:1/-1;margin:4px 0 0">Understanding the score</h3>'+D.rounds.map((r,ri)=>{
       const qs=qsFor(r.id), head=ri===fx?'<h3 class="sub-h" style="grid-column:1/-1;margin:14px 0 0">Further questions</h3><p class="note" style="grid-column:1/-1;margin:0 0 6px">Type your answers – no options to choose from. Spelling slips that are very close still count.</p>':"", done=qs.filter(q=>prog[q.id]).length, right=qs.filter(q=>prog[q.id]&&prog[q.id].first).length, rd=needsRedo(r.id);
       return head+`<button class="round${cur.round===r.id?" active":""}${rd?" redo":""}" data-id="${r.id}" type="button"><h3>${esc(r.title)}${rd?' <span class="pill rR">Redo needed</span>':(redoN(r.id)?` <span class="pill">Attempt ${redoN(r.id)+1}</span>`:"")}</h3><span class="sub">${esc(r.sub)} · ${qs.length} questions</span>
         <span class="meter"><i style="width:${Math.round(100*done/qs.length)}%"></i></span><span class="count">${r1(right)}/${qs.length} right first time · ${done} answered${done?` · <span class="pill ${({Green:"rG",Amber:"rA",Red:"rR"})[ragOf(qs.reduce((a,q)=>a+(prog[q.id]?(+prog[q.id].first||0):0),0)/done)]}">${pg(qs.reduce((a,q)=>a+(prog[q.id]?(+prog[q.id].first||0):0),0)/done)}</span>`:""}</span></button>`}).join("");
     document.querySelectorAll(".round[data-id]").forEach(b=>b.addEventListener("click",()=>startRound(b.dataset.id)));
     $("#rounds").insertAdjacentHTML("beforeend",'<div id="extSlot" style="grid-column:1/-1"></div>'); extDraw();
+    $("#rounds").insertAdjacentHTML("beforeend",'<div id="examSlot" style="grid-column:1/-1"></div>'); examDraw();
+  }
+  // ---------- Exam practice (11 Dec 2026, Ngoni): Pearson-style questions from exam.json, marked by the server, kept apart from the set-work grade ----------
+  let XCACHE=null, xLoading=false;
+  function examDraw(){ const s=$("#examSlot"); if(!s) return;
+    if(!XCACHE){ if(!xLoading){ xLoading=true; run("getExam").then(X=>{ XCACHE=X||{none:1}; xLoading=false; examDraw(); }).catch(()=>{ xLoading=false; s.innerHTML=""; }); } return; }
+    if(XCACHE.none||!XCACHE.questions||!XCACHE.questions.length){ s.innerHTML=""; return; }
+    const X=XCACHE, dn=X.done||{};
+    s.innerHTML=`<h3 class="sub-h" style="margin:22px 0 4px">${esc(X.title)}</h3>${X.note?`<p class="note" style="margin:0 0 8px">${esc(X.note)}</p>`:""}<div class="rounds">${X.questions.map(q=>{
+      const tot=q.parts.reduce((a,p)=>a+(+p.marks||0),0), auto=q.parts.filter(p=>!p.essay), seen=q.parts.filter(p=>dn[q.title+":"+p.id]).length,
+            got=auto.reduce((a,p)=>{ const d=dn[q.title+":"+p.id]; return a+(d&&d.got!=null?d.got:0); },0), of=auto.reduce((a,p)=>a+(+p.marks||0),0);
+      return `<button class="round" data-x="${esc(q.id)}" type="button"><h3>${esc(q.title)}</h3><span class="sub">${q.parts.length} part${q.parts.length>1?"s":""} · ${tot} marks</span><span class="count">${seen?`${seen}/${q.parts.length} answered${of?` · ${got}/${of} marks`:""}`:"Not started"}</span></button>`; }).join("")}</div>`;
+    s.querySelectorAll("[data-x]").forEach(b=>b.addEventListener("click",()=>showExam(b.dataset.x)));
+  }
+  function showExam(id){ const X=XCACHE||{}, q=(X.questions||[]).find(x=>x.id===id); if(!q) return; try{ audio.pause(); }catch(e){} WHERE="Exam practice · "+q.title; const t0=Date.now();
+    const box=p=>p.essay?`<textarea data-xe="${esc(p.id)}" rows="14" style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px" placeholder="Write your answer here" aria-label="Your answer"></textarea>`:tyBoxes("x-"+id+"-"+p.id,p.boxes);
+    $("#card").innerHTML=`<p class="question">${esc(q.title)}</p>${q.intro?`<p class="note">${esc(q.intro)}</p>`:""}${q.parts.map(p=>`<div class="xpart" style="border-top:1px solid var(--line);padding-top:10px">
+      <p style="margin:0 0 8px;display:flex;gap:12px;justify-content:space-between;align-items:flex-start"><span><b>(${esc(p.id)})</b> ${esc(p.q)}</span><b style="white-space:nowrap">(${+p.marks})</b></p>
+      ${p.audio?`<p class="note" style="margin:0 0 6px"><button class="btn ghost xplay" data-p="${esc(p.id)}" type="button">Play the extract (four times)</button> ${esc(p.clip||"")}</p><audio class="xau" data-p="${esc(p.id)}" preload="auto" style="display:none"></audio><span class="xst note" data-p="${esc(p.id)}" aria-live="polite" style="display:block;margin:0 0 6px"></span>`:""}
+      ${box(p)}<div class="xres" data-p="${esc(p.id)}"></div></div>`).join("")}
+      <div class="nav"><button class="btn" id="xSend" type="button">Submit answers</button> <button class="btn ghost" id="xBack" type="button">Back to the list</button> <span class="note" id="xSt"></span></div>`;
+    // Exam timing (Ngoni, 12 Dec 2026): each extract plays four times, as in the exam – no replay or skipping.
+    // Reading time = 10 s + 5 s per mark (max 30 s); break between playings = 20 s + 10 s per mark (30–60 s).
+    const XPLAYS=4, xRead=m=>Math.min(30,10+5*m), xGap=m=>Math.max(30,Math.min(60,20+10*m)), mmss=t=>Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
+    let xTimer=null; const xStop=()=>{ if(xTimer){ clearInterval(xTimer); xTimer=null; } document.querySelectorAll(".xau").forEach(a=>{ try{ a.pause(); }catch(e){} }); };
+    document.querySelectorAll(".xplay").forEach(b=>b.addEventListener("click",()=>{ const pid=b.dataset.p, part=q.parts.find(x=>x.id===pid), mk=+part.marks||1;
+      const a=document.querySelector(`.xau[data-p="${pid}"]`), st=document.querySelector(`.xst[data-p="${pid}"]`);
+      xStop(); document.querySelectorAll(".xplay").forEach(x=>x.disabled=true); b.textContent="Loading…";
+      const wait=(sec,label,then)=>{ let t=sec; st.textContent=label+" "+mmss(t); xTimer=setInterval(()=>{ t--; if(t<=0){ clearInterval(xTimer); xTimer=null; then(); } else st.textContent=label+" "+mmss(t); },1000); };
+      const play=n=>{ st.textContent="Playing "+n+" of "+XPLAYS+"…"; a.currentTime=0; a.play().catch(()=>{ st.textContent="Tap the page, then press Play again."; });
+        a.onended=()=>{ if(n>=XPLAYS){ st.textContent="The extract has been played "+XPLAYS+" times."; document.querySelectorAll(".xplay").forEach(x=>x.disabled=false); return; }
+          wait(xGap(mk),"Playing "+(n+1)+" of "+XPLAYS+" starts in",()=>play(n+1)); }; };
+      run("getExamAudio",id,pid).then(src=>{ a.src=src; b.style.display="none"; wait(xRead(mk),"Reading time – the extract starts in",()=>play(1)); })
+        .catch(()=>{ document.querySelectorAll(".xplay").forEach(x=>x.disabled=false); b.textContent="Play the extract (four times)"; }); }));
+    $("#xBack").addEventListener("click",()=>{ xStop(); const s=$("#examSlot"); if(s) s.scrollIntoView({behavior:"smooth",block:"start"}); });
+    $("#xSend").addEventListener("click",()=>{ const ans={}; q.parts.forEach(p=>{ const v=p.essay?(document.querySelector(`[data-xe="${p.id}"]`).value||"").trim():tyRead("x-"+id+"-"+p.id); if(v) ans[p.id]=v; });
+      if(!Object.keys(ans).length){ $("#xSt").textContent="Write at least one answer first."; return; }
+      const btn=$("#xSend"); btn.disabled=true; $("#xSt").textContent="Marking…";
+      const rid="x"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+      const send=n=>run("submitExam",id,ans,Math.round((Date.now()-t0)/1000),rid).catch(e=>{ if(n<3) return new Promise(r=>setTimeout(r,2000)).then(()=>send(n+1)); throw e; });
+      send(1).then(r=>{ let got=0, of=0;
+        q.parts.forEach(p=>{ const d=(r.parts||{})[p.id], el=document.querySelector(`.xres[data-p="${p.id}"]`); if(!d||!el) return;
+          document.querySelectorAll(`[data-tb="x-${id}-${p.id}"],[data-xe="${p.id}"]`).forEach(x=>x.disabled=true);
+          if(d.got==null){ el.innerHTML=`<p class="note"><b>${esc(d.res)}.</b> Mr M will mark this and add a comment.</p>${d.ms?`<p class="note"><b>How it is marked:</b> ${esc(d.ms)}</p>`:""}`; return; }
+          got+=d.got; of+=d.marks;
+          el.innerHTML=`<p style="margin:6px 0 2px"><b>${d.got} out of ${d.marks} mark${d.marks>1?"s":""}</b></p>${d.ms?`<p class="note" style="margin:0"><b>Mark scheme:</b> ${esc(d.ms)}</p>`:""}`; });
+        $("#xSt").textContent=of?`You scored ${got} out of ${of}.`:"Saved."; btn.textContent="Submitted"; XCACHE=null; examDraw(); })
+      .catch(e=>{ btn.disabled=false; $("#xSt").textContent="Not saved – "+(e&&e.message||e)+". Try again."; }); });
+    $("#card").scrollIntoView({behavior:"smooth",block:"start"});
   }
   // ---------- extension tests (24 Nov 2026): the five tests sit under the sections, not behind a separate button ----------
   let TCACHE=null, tLoading=false;
