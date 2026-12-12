@@ -180,12 +180,15 @@
     s.querySelectorAll("[data-x]").forEach(b=>b.addEventListener("click",()=>showExam(b.dataset.x)));
   }
   function showExam(id){ const X=XCACHE||{}, q=(X.questions||[]).find(x=>x.id===id); if(!q) return; try{ audio.pause(); }catch(e){} WHERE="Exam practice · "+q.title; const t0=Date.now();
-    const box=p=>p.essay?`<textarea data-xe="${esc(p.id)}" rows="14" style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px" placeholder="Write your answer here" aria-label="Your answer"></textarea>`:tyBoxes("x-"+id+"-"+p.id,p.boxes);
+    const L8="ABCDEFGH", mcq=p=>`<p class="note" style="margin:0 0 6px">${p.pick>1?`Put crosses in the <b>${p.pick}</b> correct boxes.`:"Put a cross in the correct box."}</p><div class="xmc" data-xm="${esc(p.id)}" data-k="${+p.pick||1}" style="display:grid;gap:6px">${p.opts.map((o,i)=>`<label style="display:flex;gap:10px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer"><input type="checkbox" value="${L8[i]}" style="width:20px;height:20px"> <b>${L8[i]}</b> ${esc(o)}</label>`).join("")}</div>`;
+    const box=p=>p.opts?mcq(p):p.essay?`<textarea data-xe="${esc(p.id)}" rows="14" style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px" placeholder="Write your answer here" aria-label="Your answer"></textarea>`:tyBoxes("x-"+id+"-"+p.id,p.boxes);
     $("#card").innerHTML=`<p class="question">${esc(q.title)}</p>${q.intro?`<p class="note">${esc(q.intro)}</p>`:""}${q.parts.map(p=>`<div class="xpart" style="border-top:1px solid var(--line);padding-top:10px">
       <p style="margin:0 0 8px;display:flex;gap:12px;justify-content:space-between;align-items:flex-start"><span><b>(${esc(p.id)})</b> ${esc(p.q)}</span><b style="white-space:nowrap">(${+p.marks})</b></p>
       ${p.audio?`<p class="note" style="margin:0 0 6px"><button class="btn ghost xplay" data-p="${esc(p.id)}" type="button">Play the extract (four times)</button> ${esc(p.clip||"")}</p><audio class="xau" data-p="${esc(p.id)}" preload="auto" style="display:none"></audio><span class="xst note" data-p="${esc(p.id)}" aria-live="polite" style="display:block;margin:0 0 6px"></span>`:""}
       ${box(p)}<div class="xres" data-p="${esc(p.id)}"></div></div>`).join("")}
       <div class="nav"><button class="btn" id="xSend" type="button">Submit answers</button> <button class="btn ghost" id="xBack" type="button">Back to the list</button> <span class="note" id="xSt"></span></div>`;
+    document.querySelectorAll(".xmc").forEach(g=>g.addEventListener("change",e=>{ const k=+g.dataset.k||1, on=[...g.querySelectorAll("input:checked")];
+      if(on.length>k){ if(k===1){ on.forEach(x=>{ if(x!==e.target) x.checked=false; }); } else e.target.checked=false; } }));
     // Exam timing (Ngoni, 12 Dec 2026): each extract plays four times, as in the exam – no replay or skipping.
     // Reading time = 10 s + 5 s per mark (max 30 s); break between playings = 20 s + 10 s per mark (30–60 s).
     const XPLAYS=4, xRead=m=>Math.min(30,10+5*m), xGap=m=>Math.max(30,Math.min(60,20+10*m)), mmss=t=>Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
@@ -196,18 +199,18 @@
       const wait=(sec,label,then)=>{ let t=sec; st.textContent=label+" "+mmss(t); xTimer=setInterval(()=>{ t--; if(t<=0){ clearInterval(xTimer); xTimer=null; then(); } else st.textContent=label+" "+mmss(t); },1000); };
       const play=n=>{ st.textContent="Playing "+n+" of "+XPLAYS+"…"; a.currentTime=0; a.play().catch(()=>{ st.textContent="Tap the page, then press Play again."; });
         a.onended=()=>{ if(n>=XPLAYS){ st.textContent="The extract has been played "+XPLAYS+" times."; document.querySelectorAll(".xplay").forEach(x=>x.disabled=false); return; }
-          wait(xGap(mk),"Playing "+(n+1)+" of "+XPLAYS+" starts in",()=>play(n+1)); }; };
-      run("getExamAudio",id,pid).then(src=>{ a.src=src; b.style.display="none"; wait(xRead(mk),"Reading time – the extract starts in",()=>play(1)); })
+          wait(+part.gap||xGap(mk),"Playing "+(n+1)+" of "+XPLAYS+" starts in",()=>play(n+1)); }; };
+      run("getExamAudio",id,pid).then(src=>{ a.src=src; b.style.display="none"; wait(+part.read||xRead(mk),"Reading time – the extract starts in",()=>play(1)); })
         .catch(()=>{ document.querySelectorAll(".xplay").forEach(x=>x.disabled=false); b.textContent="Play the extract (four times)"; }); }));
     $("#xBack").addEventListener("click",()=>{ xStop(); const s=$("#examSlot"); if(s) s.scrollIntoView({behavior:"smooth",block:"start"}); });
-    $("#xSend").addEventListener("click",()=>{ const ans={}; q.parts.forEach(p=>{ const v=p.essay?(document.querySelector(`[data-xe="${p.id}"]`).value||"").trim():tyRead("x-"+id+"-"+p.id); if(v) ans[p.id]=v; });
+    $("#xSend").addEventListener("click",()=>{ const ans={}; q.parts.forEach(p=>{ const v=p.opts?[...document.querySelectorAll(`[data-xm="${p.id}"] input:checked`)].map(x=>x.value).join(" | "):p.essay?(document.querySelector(`[data-xe="${p.id}"]`).value||"").trim():tyRead("x-"+id+"-"+p.id); if(v) ans[p.id]=v; });
       if(!Object.keys(ans).length){ $("#xSt").textContent="Write at least one answer first."; return; }
       const btn=$("#xSend"); btn.disabled=true; $("#xSt").textContent="Marking…";
       const rid="x"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
       const send=n=>run("submitExam",id,ans,Math.round((Date.now()-t0)/1000),rid).catch(e=>{ if(n<3) return new Promise(r=>setTimeout(r,2000)).then(()=>send(n+1)); throw e; });
       send(1).then(r=>{ let got=0, of=0;
         q.parts.forEach(p=>{ const d=(r.parts||{})[p.id], el=document.querySelector(`.xres[data-p="${p.id}"]`); if(!d||!el) return;
-          document.querySelectorAll(`[data-tb="x-${id}-${p.id}"],[data-xe="${p.id}"]`).forEach(x=>x.disabled=true);
+          document.querySelectorAll(`[data-tb="x-${id}-${p.id}"],[data-xe="${p.id}"],[data-xm="${p.id}"] input`).forEach(x=>x.disabled=true);
           if(d.got==null){ el.innerHTML=`<p class="note"><b>${esc(d.res)}.</b> Mr M will mark this and add a comment.</p>${d.ms?`<p class="note"><b>How it is marked:</b> ${esc(d.ms)}</p>`:""}`; return; }
           got+=d.got; of+=d.marks;
           el.innerHTML=`<p style="margin:6px 0 2px"><b>${d.got} out of ${d.marks} mark${d.marks>1?"s":""}</b></p>${d.ms?`<p class="note" style="margin:0"><b>Mark scheme:</b> ${esc(d.ms)}</p>`:""}`; });
