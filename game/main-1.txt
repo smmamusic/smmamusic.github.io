@@ -220,7 +220,7 @@
             .catch(e=>{ st.textContent="Not saved: "+(e.message||e); btn.disabled=false; }); }); }); };
       if(DEVME&&!DEVFRESH_){ DEVFRESH_=true; prefetchMirrors_(); run0("devPupils").then(l=>{ const had=JSON.stringify(DEVLIST); DEVLIST=l||[]; try{ localStorage.setItem("lgDev:v1",JSON.stringify(DEVLIST)); }catch(e){} prefetchMirrors_(); const s=$("#devPick"); if(s&&had!==JSON.stringify(DEVLIST)){ const cur=s.value; s.innerHTML='<option value="">Off: my own view</option>'+devOpts(); s.value=cur; } }).catch(()=>{ if(!DEVLIST) DEVLIST=[]; }); }
       if(m.name) $("#who").innerHTML=`Signed in as <b>${esc(m.name)}</b>${m.cls?", "+esc(m.cls):""}`;
-      const href=id=>(id==="compose"||id==="vocab"||id==="live"||id==="theory"||id==="deepcuts"||id==="oola13t"||/^k3|^lat$/.test(id))?(SITE.pages&&SITE.pages[id]?gl(id):BASE+"?g="+id):gl(id);
+      const href=id=>(id==="compose"||id==="vocab"||id==="live"||id==="theory"||id==="deepcuts"||id==="oola13t"||id==="dictation"||/^k3|^lat$/.test(id))?(SITE.pages&&SITE.pages[id]?gl(id):BASE+"?g="+id):gl(id);
       const row=(id,name,by,right,tgt)=>`<li><a class="wrow" target="${tgt||TGT}" href="${esc(href(id))}"><span><span class="nm">${esc(name)}</span><span class="by">${esc(by)}</span></span><span class="pr">${right||""}</span><span class="go">Open</span></a>${fbBox(id,name)}</li>`;
       const prog=x=>{ const p=(m.prog||{})[x.id];
         if(!p) return x.n?`${x.n} questions`:"";
@@ -228,4 +228,4 @@
         return `<b>${p.answered} of ${p.total}</b> answered${p.grade&&p.grade!=="–"?`, grade <b>${esc(p.grade)}</b>`:""}<span class="tr"><i style="width:${pc}%"></i></span>`; };
       const name=t=>String(t||"").replace(/ Listening Challenge$/,"");
       const lvls=[];
-      if(m.notes||m.lat) lvls.push({k:"ks3",tab:"Years 7 and 8",h:"Years 7 and 8",d:"Theory, listening and note reading",
+      if(m.notes||m.lat) lvls.push({k:"ks3",tab:"Years 7 and 8",h:"Years 7 and 8",d:"Theory, listening a
