@@ -1,4 +1,4 @@
-nd note reading",
+      if(m.notes||m.lat) lvls.push({k:"ks3",tab:"Years 7 and 8",h:"Years 7 and 8",d:"Theory, listening and note reading",
         main:[].concat(m.lat?m.lat.games.map(x=>row(x.id,x.title,x.by,"")):[],m.notes?[row("notes",m.notes.title,`Treble clef note names, ${m.notes.mins} minutes`,"")]:[],[row("dictation","Dictation","Melodic and rhythmic dictation, with Kodály names.","")]),extra:[]});
       const g=m.games.filter(x=>x.level==="gcse"), al=m.games.filter(x=>x.level==="alevel");
       if(g.length||m.compose||m.vocab) lvls.push({k:"gcse",tab:"GCSE",h:"GCSE",d:"Pearson Edexcel 1MU0",
