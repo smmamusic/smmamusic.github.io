@@ -73,7 +73,9 @@
     var foot = [tile(link('p=home'), 'My portal', 'Grades, topics to revisit and upcoming tasks', ''),
       tile(link('g=games&full=1'), 'Leaderboards', 'School and class leaderboards', '')];
     if (live && m.staff) foot.push(tile(g('staff'), 'Staff area', 'Classes, tasks and marking', ''));
-    el.innerHTML = '<header class="top"><img src="icon.svg" alt=""><div><h1>SMMA Music</h1>' + who + '</div></header>' + todo +
+    // 14 Dec 2026 (UI review): the games menu had no way back except a tile at the very bottom – Home and Hand in work now sit at the top, as on every other page
+    var nav = '<nav class="mnav" aria-label="Main"><button type="button" data-go="' + esc(link('')) + '">Home</button><button type="button" data-go="' + esc(link('g=portal')) + '">Hand in work</button></nav>';
+    el.innerHTML = '<header class="top"><img src="icon.svg" alt=""><div class="tw"><h1>SMMA Music</h1>' + who + '</div>' + nav + '</header>' + todo +
       (L.length > 1 ? '<div class="ks" role="tablist">' + L.map(function (l) { return '<button type="button" role="tab" aria-selected="' + (l.k === pick) + '" class="' + (l.k === pick ? 'on' : '') + '" data-k="' + l.k + '">' + esc(l.tab) + '</button>'; }).join('') + '</div>' : '') +
       (cur ? '<div class="lvl"><h2>' + esc(cur.h) + '</h2><p>' + esc(cur.d) + '</p></div>' + cur.parts.join('') : '<p class="note">No games are open for your year group yet.</p>') +
       list('More', foot) + (live ? '' : '<p class="note" id="sync">Updating…</p>');

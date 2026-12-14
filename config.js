@@ -32,7 +32,11 @@ window.SMMA_CONFIG = {
     'h1,h2,h3,h4{font-weight:700!important}' +
     'button,input,select,textarea,.btn{font-family:var(--body)!important}' +
     'body *:not(svg):not(svg *){text-transform:none!important}' +
-    'h1,h2,h3,h4,h5,h6,button,.btn,a,label,small,span,p,li,div{letter-spacing:normal!important}';
+    'h1,h2,h3,h4,h5,h6,button,.btn,a,label,small,span,p,li,div{letter-spacing:normal!important}' +
+    // 14 Dec 2026 (UI review): game pages – "All games" went to the same place as Home, so it is hidden; on a phone the bar is logo + Home + Hand in work, with no sideways scrolling
+    '#allBtn{display:none!important}@media (max-width:560px){.smma-bar .smma-t{display:none!important}.smma-bar .in{justify-content:space-between}.smma-bar a{padding:0 12px!important}}' +
+    // games menu: Home and Hand in work at the top (menu.js)
+    '#menu .top .tw{flex:1;min-width:0}.mnav{display:flex;gap:6px;flex:none}.mnav button{font-weight:600;font-size:.9rem;padding:9px 12px;border-radius:10px;border:1px solid rgba(244,241,232,.25);background:transparent;color:inherit;cursor:pointer;white-space:nowrap}.mnav button:hover{border-color:#d4af37}@media (max-width:420px){#menu .top img{width:40px!important;height:40px!important}.mnav button{padding:8px 10px}}';
   function add(doc) {
     try {
       if (!doc || !doc.head || doc.getElementById('smma-font')) return;
