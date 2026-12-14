@@ -20,15 +20,16 @@ window.SMMA_CONFIG = {
   start: 'portal'   // 'portal' = pupils land on the portal first (8 Dec 2026); 'menu' = land on the games menu drawn in the app
 };
 
-/* House fonts (14 Dec 2026, Ngoni): Source Serif 4 for headings, Source Sans 3 for text, normal capitals (no all-caps).
+/* House font (14 Dec 2026, Ngoni): Arial, as on Pearson Edexcel exam papers, for headings and text; normal capitals (no all-caps).
+   Arimo (metric-identical to Arial) is loaded for Chromebooks and Android, which have no Arial.
    Every page loads this file, so the fonts are added here once; pages the app shows in its frames get them too.
    Music symbols keep their own fonts (MetDemo, Noto Music): only the page's heading/text fonts are changed. */
 (function () {
-  var FONT = 'https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Source+Sans+3:wght@400;500;600;700&display=swap';
-  var CSS = ':root,html.dark,html{--display:"Source Serif 4",Georgia,"Times New Roman",serif!important;--body:"Source Sans 3","Segoe UI",system-ui,sans-serif!important}' +
+  var FONT = 'https://fonts.googleapis.com/css2?family=Arimo:ital,wght@0,400;0,700;1,400;1,700&display=swap';
+  var CSS = ':root,html.dark,html{--display:Arial,Arimo,"Helvetica Neue",Helvetica,sans-serif!important;--body:Arial,Arimo,"Helvetica Neue",Helvetica,sans-serif!important}' +
     'body{font-family:var(--body)!important}' +
     'h1,h2,h3,h4,.question,.q,.smma-word{font-family:var(--display)!important;letter-spacing:normal!important}' +
-    'h1{font-weight:700!important}h2,h3,h4{font-weight:600!important}' +
+    'h1,h2,h3,h4{font-weight:700!important}' +
     'button,input,select,textarea,.btn{font-family:var(--body)!important}' +
     'body *:not(svg):not(svg *){text-transform:none!important}' +
     'h1,h2,h3,h4,h5,h6,button,.btn,a,label,small,span,p,li,div{letter-spacing:normal!important}';
