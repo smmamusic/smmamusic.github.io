@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dictation</title>
+<style>html,body{margin:0;background:#0e1b33;color:#f4f1e8;font-family:Montserrat,"Segoe UI",system-ui,sans-serif}p{padding:24px;text-align:center}a{color:#d4af37}</style>
+</head>
+<body>
+<p>Opening Dictation… <a id="go" href="#">Open Dictation</a></p>
+<script src="config.js"></script>
+<script>
+/* 14 Dec 2026: Dictation opens from Apps Script (…/exec?g=dictation) as a full page in the same window, so it needs no
+   third-party cookies and works for every school account on any device. Every Dictation link in the app comes here. */
+(function () {
+  var u = (window.SMMA_CONFIG && SMMA_CONFIG.execUrl ? SMMA_CONFIG.execUrl : '') + '?g=dictation';
+  document.getElementById('go').href = u;
+  try { window.top.location.href = u; } catch (e) { location.href = u; }
+})();
+</script>
+</body>
+</html>
