@@ -19,3 +19,33 @@ window.SMMA_CONFIG = {
     dictation: 'dictation-go.html' },   // 14 Dec 2026: Dictation opens the Apps Script page (…/exec?g=dictation) full window, so it works on every device
   start: 'portal'   // 'portal' = pupils land on the portal first (8 Dec 2026); 'menu' = land on the games menu drawn in the app
 };
+
+/* House fonts (14 Dec 2026, Ngoni): Source Serif 4 for headings, Source Sans 3 for text, normal capitals (no all-caps).
+   Every page loads this file, so the fonts are added here once; pages the app shows in its frames get them too.
+   Music symbols keep their own fonts (MetDemo, Noto Music): only the page's heading/text fonts are changed. */
+(function () {
+  var FONT = 'https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Source+Sans+3:wght@400;500;600;700&display=swap';
+  var CSS = ':root,html.dark,html{--display:"Source Serif 4",Georgia,"Times New Roman",serif!important;--body:"Source Sans 3","Segoe UI",system-ui,sans-serif!important}' +
+    'body{font-family:var(--body)!important}' +
+    'h1,h2,h3,h4,.question,.q,.smma-word{font-family:var(--display)!important;letter-spacing:normal!important}' +
+    'h1{font-weight:700!important}h2,h3,h4{font-weight:600!important}' +
+    'button,input,select,textarea,.btn{font-family:var(--body)!important}' +
+    'body *:not(svg):not(svg *){text-transform:none!important}' +
+    'h1,h2,h3,h4,h5,h6,button,.btn,a,label,small,span,p,li,div{letter-spacing:normal!important}';
+  function add(doc) {
+    try {
+      if (!doc || !doc.head || doc.getElementById('smma-font')) return;
+      var l = doc.createElement('link'); l.rel = 'stylesheet'; l.href = FONT; doc.head.appendChild(l);
+      var s = doc.createElement('style'); s.id = 'smma-font'; s.textContent = CSS; doc.head.appendChild(s);
+    } catch (e) {}
+  }
+  function frames() {
+    var f = document.querySelectorAll('iframe');
+    for (var i = 0; i < f.length; i++) { try { add(f[i].contentDocument); } catch (e) {} }   // same-site frames only
+  }
+  function go() { add(document); frames(); }
+  if (document.head) go(); else document.addEventListener('DOMContentLoaded', go);
+  document.addEventListener('DOMContentLoaded', go);
+  document.addEventListener('load', function (e) { if (e.target && e.target.tagName === 'IFRAME') { try { add(e.target.contentDocument); } catch (x) {} } }, true);
+  setInterval(frames, 1500);
+})();
