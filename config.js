@@ -16,6 +16,6 @@ window.SMMA_CONFIG = {
     riteofspring: 'game.html?g=riteofspring', petals: 'game.html?g=petals', oola: 'game.html?g=oola',
     oola13t: 'oola13t.html', oola12: 'oola12.html', theory: 'theory.html', puzzles: 'puzzles.html',   // 8 Dec 2026 (hardening): the ports that keep unsent answers on the device
     live: 'app.html?g=live', vocab: 'app.html?g=vocab', compose: 'compose.html',
-    dictation: 'dictation.html' },   // 11 Dec 2026: Dictation (server: apps-script/Dictation.gs.txt)
+    dictation: 'dictation-go.html' },   // 14 Dec 2026: Dictation opens the Apps Script page (…/exec?g=dictation) full window, so it works on every device
   start: 'portal'   // 'portal' = pupils land on the portal first (8 Dec 2026); 'menu' = land on the games menu drawn in the app
 };
