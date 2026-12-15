@@ -1,6 +1,7 @@
-const CACHE = 'smma-shell-v14';
+const CACHE = 'smma-shell-v15';
 const SHELL = ['./', 'index.html', 'config.js', 'api.js', 'menu.js', 'lat.html', 'page.html', 'app.html', 'manifest.webmanifest', 'icon.svg',
-  'icon-192.png', 'icon-512.png', 'favicon.png'];
+  'icon-192.png', 'icon-512.png', 'favicon.png',
+  'xmas.js', 'xmas/garland.webp', 'xmas/side-left.webp', 'xmas/side-right.webp', 'xmas/corner-left.webp', 'xmas/corner-right.webp'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
