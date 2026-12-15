@@ -38,7 +38,9 @@ window.SMMA_CONFIG = {
     // games menu: Home and Hand in work at the top (menu.js)
     '#menu .top .tw{flex:1;min-width:0}.mnav{display:flex;gap:6px;flex:none}.mnav button{font-weight:600;font-size:.9rem;padding:9px 12px;border-radius:10px;border:1px solid rgba(244,241,232,.25);background:transparent;color:inherit;cursor:pointer;white-space:nowrap}.mnav button:hover{border-color:#d4af37}@media (max-width:420px){#menu .top img{width:40px!important;height:40px!important}.mnav button{padding:8px 10px}}' +
     // 15 Dec 2026: the To do list lives on the home page, so the games menu no longer repeats it
-    '#menu .todo{display:none!important}@media (max-width:420px){#menu .top h1{font-size:1.05rem!important}}';
+    '#menu .todo{display:none!important}@media (max-width:420px){#menu .top h1{font-size:1.05rem!important}}' +
+    // 15 Dec 2026: light mode contrast – a darker page behind white cards, borders and outlined buttons at 3:1, darker gold text, solid tags (game pages; the games menu stays navy)
+    'html:not(.dark){--bg:#e8ebf1!important;--line:#aab3c2!important;--muted:#4b5563!important;--accent:#7a5f0a!important}html:not(.dark) :is(.opt,.btn.ghost,button.ghost,.ghost,input,select,textarea,.tyBox,.lg-theme){border-color:#8b95a7!important}html:not(.dark) :is(.card,.panel,.item,.row,.tile,#card,.empty){box-shadow:0 1px 3px rgba(14,27,51,.12)}html:not(.dark) :is(.opt,button):disabled{opacity:.85!important}html:not(.dark) .chip:not(.hot){background:#f1e4b8!important;color:#3a2c04!important;border:1px solid #a8862a!important}html:not(.dark) .chip.hot{border:1px solid currentColor!important}';
   // 15 Dec 2026 (UI review): with no colour chosen yet, pages follow the device setting; Chromebooks start in light mode
   try { if (!localStorage.getItem('lg-theme')) localStorage.setItem('lg-theme', /CrOS/.test(navigator.userAgent) ? 'light' : 'system'); } catch (e) {}
   // 15 Dec 2026 (UI review): a typed question already answered shows the answer and feedback only, not an empty box and a Check button
