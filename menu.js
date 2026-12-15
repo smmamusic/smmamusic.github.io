@@ -71,10 +71,10 @@
     var who = live && m.name ? '<p class="who">Signed in as <b>' + esc(m.name) + '</b>' + (m.cls ? ', ' + esc(m.cls) : '') + (m.mirror ? ' <span class="mir">mirror view</span>' : '') + '</p>' : '';
     var todo = live && m.todo && m.todo.length ? '<section class="todo"><h3>To do</h3><ul>' + m.todo.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></section>' : '';
     var foot = [tile(link('p=home'), 'My portal', 'Grades, topics to revisit and upcoming tasks', ''),
-      tile(link('g=games&full=1'), 'Leaderboards', 'School and class leaderboards', '')];
+      tile(link('g=games&full=1&lb=1'), 'Leaderboards', 'School and class leaderboards', '')];
     if (live && m.staff) foot.push(tile(g('staff'), 'Staff area', 'Classes, tasks and marking', ''));
     // 14 Dec 2026 (UI review): the games menu had no way back except a tile at the very bottom – Home and Hand in work now sit at the top, as on every other page
-    var nav = '<nav class="mnav" aria-label="Main"><button type="button" data-go="' + esc(link('')) + '">Home</button><button type="button" data-go="' + esc(link('g=portal')) + '">Hand in work</button></nav>';
+    var nav = '<nav class="mnav" aria-label="Main"><button type="button" data-go="' + esc(link('')) + '">Home</button>' + (live && !m.staff && yr && +yr < 10 ? '' : '<button type="button" data-go="' + esc(link('g=portal')) + '">Hand in work</button>') + '</nav>';   // 15 Dec 2026: Hand in work is for Years 10, 12 and 13
     el.innerHTML = '<header class="top"><img src="icon.svg" alt=""><div class="tw"><h1>SMMA Music</h1>' + who + '</div>' + nav + '</header>' + todo +
       (L.length > 1 ? '<div class="ks" role="tablist">' + L.map(function (l) { return '<button type="button" role="tab" aria-selected="' + (l.k === pick) + '" class="' + (l.k === pick ? 'on' : '') + '" data-k="' + l.k + '">' + esc(l.tab) + '</button>'; }).join('') + '</div>' : '') +
       (cur ? '<div class="lvl"><h2>' + esc(cur.h) + '</h2><p>' + esc(cur.d) + '</p></div>' + cur.parts.join('') : '<p class="note">No games are open for your year group yet.</p>') +

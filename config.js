@@ -36,7 +36,18 @@ window.SMMA_CONFIG = {
     // 14 Dec 2026 (UI review): game pages – "All games" went to the same place as Home, so it is hidden; on a phone the bar is logo + Home + Hand in work, with no sideways scrolling
     '#allBtn{display:none!important}@media (max-width:560px){.smma-bar .smma-t{display:none!important}.smma-bar .in{justify-content:space-between}.smma-bar a{padding:0 12px!important}}' +
     // games menu: Home and Hand in work at the top (menu.js)
-    '#menu .top .tw{flex:1;min-width:0}.mnav{display:flex;gap:6px;flex:none}.mnav button{font-weight:600;font-size:.9rem;padding:9px 12px;border-radius:10px;border:1px solid rgba(244,241,232,.25);background:transparent;color:inherit;cursor:pointer;white-space:nowrap}.mnav button:hover{border-color:#d4af37}@media (max-width:420px){#menu .top img{width:40px!important;height:40px!important}.mnav button{padding:8px 10px}}';
+    '#menu .top .tw{flex:1;min-width:0}.mnav{display:flex;gap:6px;flex:none}.mnav button{font-weight:600;font-size:.9rem;padding:9px 12px;border-radius:10px;border:1px solid rgba(244,241,232,.25);background:transparent;color:inherit;cursor:pointer;white-space:nowrap}.mnav button:hover{border-color:#d4af37}@media (max-width:420px){#menu .top img{width:40px!important;height:40px!important}.mnav button{padding:8px 10px}}' +
+    // 15 Dec 2026: the To do list lives on the home page, so the games menu no longer repeats it
+    '#menu .todo{display:none!important}@media (max-width:420px){#menu .top h1{font-size:1.05rem!important}}';
+  // 15 Dec 2026 (UI review): with no colour chosen yet, pages follow the device setting; Chromebooks start in light mode
+  try { if (!localStorage.getItem('lg-theme')) localStorage.setItem('lg-theme', /CrOS/.test(navigator.userAgent) ? 'light' : 'system'); } catch (e) {}
+  // 15 Dec 2026 (UI review): a typed question already answered shows the answer and feedback only, not an empty box and a Check button
+  if (/\/game\.html$/.test(location.pathname)) document.addEventListener('DOMContentLoaded', function () {
+    var tidy = function () { var f = document.getElementById('fb'), b = f && f.querySelector('.feedback b'), done = !!(b && /^You have answered this one/.test(b.textContent || ''));
+      document.querySelectorAll('.opt-typed').forEach(function (i) { var q = i.closest('p'); if (q && q.hidden !== done) q.hidden = done; });
+      var t = document.getElementById('tyB'), tp = t && t.closest('p'); if (tp && tp.hidden !== done) tp.hidden = done; };
+    new MutationObserver(tidy).observe(document.body, { childList: true, subtree: true });
+  });
   function add(doc) {
     try {
       if (!doc || !doc.head || doc.getElementById('smma-font')) return;
