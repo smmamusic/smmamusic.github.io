@@ -365,7 +365,7 @@ kbd{display:inline-block;min-width:1.4em;padding:0 5px;border:1px solid var(--li
 <div class="fbar" id="fbar" hidden><div class="fin">
   <a class="fback" id="fBack" href="#">← Dictation</a>
   <div class="fwhere"><b>Dictation</b><span id="fSub"></span></div>
-  <div class="fscore" aria-live="polite"><div class="fnum"><b id="fNum">–</b><span>best marks</span></div><div class="fgrade" id="fGrade"><span>Grade</span><b id="fG">–</b></div></div>
+  <div class="fscore" aria-live="polite"><div class="fnum"><b id="fNum">–</b><span>first attempts</span></div><div class="fgrade" id="fGrade"><span>Grade</span><b id="fG">–</b></div></div>
 </div><div class="fprog"><i id="fProg" style="width:0"></i></div></div>
 <div class="wrap">
   <header class="hero"><h1>Dictation<small>Melodic and rhythmic dictation</small></h1></header>
@@ -539,17 +539,18 @@ function dictMarkFull_(item, got) {
   }
   function take(d, cached) {
     S.me = d.me || {}; S.items = d.items || []; S.byId = {}; S.items.forEach(function (it) { S.byId[it.id] = it; });
-    S.done = Object.assign({}, d.done || {}, LS.get('smma-dict-done:' + (S.me.email || '')) || {});
+    var sv = d.done || {}; S.done = Object.assign({}, sv, LS.get('smma-dict-done:' + (S.me.email || '')) || {});
+    Object.keys(S.done).forEach(function (k) { var x = S.done[k], s = sv[k]; if (s && s.first != null) x.first = s.first; else if (x.first == null) x.first = x.best; });   // only the first attempt counts
     var lv = S.items.map(function (x) { return x.level; });
     if (!S.level || lv.indexOf(S.level) < 0) S.level = LS.get('smma-dict-level') || (S.me.ks || lv[0] || 'gcse');
     if (lv.indexOf(S.level) < 0) S.level = lv[0];
     S.scales = d.scales || S.scales || null;
     document.body.classList.toggle('staff-view', !!S.me.staff);
   }
-  /* ---------- grade: the department's Pearson boundaries (scale_ on the server), on the pupil's best marks at this level ---------- */
+  /* ---------- grade: the department's Pearson boundaries (scale_ on the server), on the pupil's first attempts at this level (15 Dec 2026) ---------- */
   function levelTotals(lv) {
     var got = 0, out = 0;
-    S.items.forEach(function (x) { if (x.level !== lv) return; var d = S.done[x.id]; if (d && d.outOf) { got += d.best; out += d.outOf; } });
+    S.items.forEach(function (x) { if (x.level !== lv) return; var d = S.done[x.id]; if (d && d.outOf) { got += d.first; out += d.outOf; } });
     return { got: got, out: out };
   }
   function gradeFor(lv, got, out) {
@@ -588,7 +589,7 @@ function dictMarkFull_(item, got) {
         return '<tr' + (x.me ? ' class="me"' : '') + '><td>' + x.rank + '</td><td>' + esc(x.who) + (x.me ? ' (you)' : '') + '</td><td>' + x.pts + '</td></tr>'; }).join('') + '</table>' +
         '<p class="note">' + B.total + (B.total === 1 ? ' pupil' : ' pupils') + ' on this board.</p>'
         : '<p class="note">' + (LB.p === 'week' ? 'Nobody has scored this week yet – be the first!' : 'No marks yet.') + '</p>') +
-      '<p class="note">Your best mark on each question counts (this week: your best mark on each question since Monday). The top 10 are shown, plus your own place.</p>';
+      '<p class="note">Only your first attempt at each question counts (this week: first attempts since Monday). The top 10 are shown, plus your own place.</p>';
   }
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-lbb],[data-lbp]'); if (!t) return;
@@ -596,7 +597,7 @@ function dictMarkFull_(item, got) {
     var lb = LS.get('smma-dict-lb:' + S.level + ':' + (S.me.email || '')); if (lb) drawBoard(lb);
   });
   function noteDone(id, m) {
-    var d = S.done[id] || { best: 0, outOf: m.outOf, tries: 0 };
+    var d = S.done[id] || { first: m.mark, best: 0, outOf: m.outOf, tries: 0 };
     d.tries++; d.best = Math.max(d.best, m.mark); d.outOf = m.outOf; d.last = m.mark; S.done[id] = d;
     var k = 'smma-dict-done:' + (S.me.email || ''), mine = LS.get(k) || {}; mine[id] = d; LS.set(k, mine);
   }
@@ -614,11 +615,11 @@ function dictMarkFull_(item, got) {
     var tabs = lvs.length > 1 ? '<div class="seg" role="tablist">' + lvs.map(function (l) { return '<button type="button" data-lv="' + l + '" class="' + (l === S.level ? 'on' : '') + '">' + LEVEL[l] + '</button>'; }).join('') + '</div>' : '';
     var kinds = '<div class="seg kinds">' + KINDS.map(function (k) { var n = levelItems(S.level, k[0]).length; return n ? '<button type="button" data-kind="' + k[0] + '" class="' + (k[0] === S.kind ? 'on' : '') + '">' + k[1] + ' <small>' + n + '</small></button>' : ''; }).join('') + '</div>';
     var list = levelItems(S.level, S.kind);
-    var got = 0, out = 0; list.forEach(function (x) { var d = S.done[x.id]; if (d) { got += d.best; out += d.outOf; } });
+    var got = 0, out = 0; list.forEach(function (x) { var d = S.done[x.id]; if (d) { got += d.first; out += d.outOf; } });
     var nextQ = list.filter(function (x) { return !S.done[x.id]; })[0];
     var tiles = list.map(function (x, i) {
-      var d = S.done[x.id], cls = d ? (d.best / d.outOf >= 0.8 ? 'g' : d.best / d.outOf >= 0.5 ? 'a' : 'r') : '';
-      return '<button type="button" class="qtile ' + cls + '" data-q="' + x.id + '"><b>' + (i + 1) + '</b><span>' + (d ? d.best + '/' + d.outOf : esc(x.time)) + '</span></button>';
+      var d = S.done[x.id], cls = d ? (d.first / d.outOf >= 0.8 ? 'g' : d.first / d.outOf >= 0.5 ? 'a' : 'r') : '';
+      return '<button type="button" class="qtile ' + cls + '" data-q="' + x.id + '"><b>' + (i + 1) + '</b><span>' + (d ? d.first + '/' + d.outOf : esc(x.time)) + '</span></button>';
     }).join('');
     ready();
     $('#card').innerHTML = '<div class="howto"><button type="button" class="btn ghost" data-tut="1">How to use Dictation – quick tutorial</button>' +
@@ -626,8 +627,8 @@ function dictMarkFull_(item, got) {
       '<div class="intro">' + intro(S.level, S.kind) + '</div>' +
       (S.me.staff ? '' : (function () { var T = levelTotals(S.level), G = gradeFor(S.level, T.got, T.out);
         return '<div class="gline"><div class="gbox ' + (G ? G.rag : '') + '"><span>Grade</span><b>' + (G ? esc(G.grade) : '–') + '</b></div><p class="note">' +
-          (T.out ? 'Your ' + LEVEL[S.level] + ' grade, from your best mark on every question you have done: <b>' + T.got + ' out of ' + T.out + '</b>' + (S.scales && S.scales[S.level] ? ' (' + esc(S.scales[S.level].paper) + ').' : '.') : 'Do a question to get your grade.') +
-          (out ? '<br>' + KINDS.filter(function (k) { return k[0] === S.kind; })[0][1] + ': best marks <b>' + got + ' out of ' + out + '</b>.' : '') + '</p></div>'; })()) +
+          (T.out ? 'Your ' + LEVEL[S.level] + ' grade, from your first attempt at every question you have done: <b>' + T.got + ' out of ' + T.out + '</b>' + (S.scales && S.scales[S.level] ? ' (' + esc(S.scales[S.level].paper) + ').' : '.') : 'Do a question to get your grade.') +
+          (out ? '<br>' + KINDS.filter(function (k) { return k[0] === S.kind; })[0][1] + ': first attempts <b>' + got + ' out of ' + out + '</b>.' : '') + '</p></div>'; })()) +
       (nextQ ? '<p><button class="btn" type="button" data-q="' + nextQ.id + '">Start the next question</button></p>' : '') +
       '<div class="qgrid">' + tiles + '</div>' +
       '<div id="lbx" class="lbx"></div>';
@@ -639,7 +640,7 @@ function dictMarkFull_(item, got) {
     var lv = S.cur ? S.cur.it.level : S.level, al = lv === 'alevel', k3 = lv === 'ks3';
     return [
       ['Welcome to Dictation', 'You listen to a melody and write in what is missing, just like the dictation question in your Pearson listening exam' + (al ? ' (A level Question 4)' : k3 ? '' : ' (GCSE Question 7)') + '. Your questions start easy and slow, then get harder.'],
-      ['1. Choose a question', 'Pick a question type (full questions, melodic, rhythmic, or melody and rhythm), then press <b>Start the next question</b>, or click any numbered square. Each square shows your best mark.'],
+      ['1. Choose a question', 'Pick a question type (full questions, melodic, rhythmic, or melody and rhythm), then press <b>Start the next question</b>, or click any numbered square. Each square shows your first-attempt mark, which is the one that counts.'],
       ['2. Listen', 'Press <b>Play</b>. First you hear the <b>tonic chord</b>, then two bars of the <b>drum pulse</b> (the crosses on the score), then the melody. The button shows how many plays you have left. You must listen before you can write.'],
       ['3. Write the rhythm', 'The bracket marked <i>(a) rhythm?</i> shows the empty bars. Click the <b>note-length buttons</b> in order (crotchet, quaver …) and your notes appear in the bar. Made a mistake? Click your note and choose another length, or press <b>Delete note</b>.' + (k3 ? ' The buttons show the Kodály names too: ta, te-te, too-oo, teca.' : '')],
       ['4. Write the melody', 'Under <i>(b) melody?</i> the rhythm is printed above the stave. For each note, <b>click on the stave</b> where the note goes, or use the letter buttons <b>A–G</b>, <b>▲ ▼</b>, <b>♯ ♭ ♮</b> and the octave buttons. Use <b>Previous note</b> and <b>Next note</b> to move along.'],
@@ -648,7 +649,7 @@ function dictMarkFull_(item, got) {
       al ? ['5. Melody and rhythm together', 'In the A level questions (and “Melody and rhythm”) you write both. Choose a <b>note length</b>, then click on the stave in the empty bars to add a note at that pitch. Use <b>+ Add a note</b>, <b>rest</b> and <b>Delete note</b> as you need them.']
          : ['5. Kodály names', 'Tick <b>Kodály names</b> to see ta, te-te, too-oo and teca under the notes. Say them in your head while you listen: it helps you hear the rhythm.'],
       ['6. Check your answer', 'When <b>every gap is filled</b>, press <b>Check my answer</b>. You cannot check a half-finished answer. Right notes turn green, wrong ones red, and then you see the answer. If your rhythm was wrong, practise it with the Kodály names. Your <b>first try</b> is the one that counts.'],
-      ['7. Your grade and the leaderboard', 'The box at the top shows your <b>grade</b>, worked out with Pearson’s grade boundaries from your best mark on every question you have done. Below the questions is the <b>leaderboard</b> for your year and key stage, this week and all time.']
+      ['7. Your grade and the leaderboard', 'The box at the top shows your <b>grade</b>, worked out with Pearson’s grade boundaries from your first attempt at every question you have done. Below the questions is the <b>leaderboard</b> for your year and key stage, this week and all time. Only your first attempt at each question counts there.']
     ];
   }
   function guideHtml() {
