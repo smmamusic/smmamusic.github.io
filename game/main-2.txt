@@ -30,7 +30,7 @@
   }
   // ---------- Leaderboards: fold-out panel at the foot of the main menu (2 Dec 2026) ----------
   // Shows the last copy on this device at once, then refreshes quietly in the background (at most once a minute).
-  let LBD=null, LBK="", LBT=0, LBopen=false; const LBS={sec:"",tab:"cls",yr:"",per:"week",kind:""};
+  let LBD=null, LBK="", LBT=0, LBopen=false; const LBS={sec:"",tab:"cls",yr:"",per:"week",kind:"",dk:"",db:""};
   function lbMount(m,pick){ const box=$("#lbx"); if(!box) return;
     const k="lgLb:v1:"+String(m.email||"").toLowerCase();
     if(LBK!==k){ LBK=k; LBD=null; LBT=0; LBS.yr=""; try{ const c=localStorage.getItem(k); if(c) LBD=JSON.parse(c); }catch(e){} }
@@ -43,7 +43,7 @@
   }
   function lbDraw(){ const el=$("#lbBody"), L=LBD, S=LBS; if(!el) return;
     if(!L){ el.innerHTML='<p class="spin">Loading the leaderboards…</p>'; return; }
-    const secs=(L.levels||[]).map(l=>[l.id,l.title]); if(L.ks3) secs.push(["ks3","Years 7 and 8"]);
+    const secs=(L.levels||[]).map(l=>[l.id,l.title]); if(L.ks3) secs.push(["ks3","Years 7 and 8"]); if((L.dict||[]).length) secs.push(["dict","Dictation"]);
     if(!secs.length){ el.innerHTML='<p class="note">There are no leaderboards for your year group yet.</p>'; return; }
     if(!secs.some(x=>x[0]===S.sec)) S.sec=secs[0][0];
     const tb=(f,val,t)=>'<button type="button" class="btn ghost'+(S[f]===val?" on":"")+'" data-lb="'+f+':'+val+'">'+esc(t)+'</button>';
@@ -59,6 +59,12 @@
         +'<div class="lbtabs">'+tb("yr","y7","Year 7")+tb("yr","y8","Year 8")+tb("yr","ks3","KS3")+'<span class="lbgap"></span>'+tb("per","week","This week")+tb("per","all","All time")+'</div>'
         +(S.kind==="lat"?tbl(["#","Pupil","Right first time","Answered"],B.list.map(x=>row(x,[x.pct+"%",x.n]))):tbl(["#","Pupil","Points"],B.list.map(x=>row(x,[x.pts]))));
       note=S.kind==="lat"?"Ranked by the percentage of questions right first time. You join once you have answered "+(K.lat.min||10)+" questions.":"Points from the weekly note-reading game.";
+    } else if(S.sec==="dict"){ const D=L.dict.find(x=>x.ks===S.dk)||L.dict[0]; S.dk=D.ks;   // 15 Dec 2026
+      if(!D.boards[S.db]) S.db=D.mine&&D.boards[D.mine]?D.mine:"ks";
+      h+=(L.dict.length>1?'<div class="lbtabs">'+L.dict.map(x=>tb("dk",x.ks,x.title)).join("")+'</div>':"")
+        +'<div class="lbtabs">'+D.tabs.map(x=>tb("db",x[0],x[1])).join("")+'<span class="lbgap"></span>'+tb("per","week","This week")+tb("per","all","All time")+'</div>'
+        +tbl(["#","Pupil","Marks"],D.boards[S.db][S.per].list.map(x=>row(x,[x.pts])));
+      note="Only your first attempt at each dictation counts. The top 10 are shown, plus your own place.";
     } else { const l=L.levels.find(x=>x.id===S.sec), B=S.tab==="school"?l.school:l.cls;
       h+='<div class="lbtabs">'+(L.cls?tb("tab","cls","My class ("+L.cls+")"):"")+tb("tab","school","Whole school")+'</div>'
         +tbl(["#","Pupil","Points"],(L.cls?B:l.school).map(x=>row(x,[x.pts])));
