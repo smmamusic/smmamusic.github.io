@@ -289,7 +289,10 @@
   document.getElementById('retry').onclick = restart;
   document.getElementById('open').onclick = function () { window.open(url, '_blank', 'noopener'); };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-  if (startMenu) loadMenu(); else { openPage(url); warmMenu(); }
+  // 15 Dec 2026: ?menu=1 opens the games menu (Main menu button on Dictation). The address is then tidied, so Home and refresh work as usual.
+  var toMenu = /[?&]menu=1(&|$)/.test(location.search);
+  if (toMenu) try { history.replaceState(null, '', location.pathname); } catch (x) {}
+  if (startMenu || toMenu) loadMenu(); else { openPage(url); warmMenu(); }
 })();
 </script>
 </body>
