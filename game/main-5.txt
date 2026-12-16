@@ -4,10 +4,24 @@
           } else { $("#tf").innerHTML='<p class="spin">Checking…</p>'; go(0).then(r=>{ if(r.id&&r.id!==q.id) return; if(r.queued){ $("#tf").innerHTML='<div class="feedback ok"><b>Saved – marking shortly.</b>Your answer is safe; the mark will appear in your results soon.</div><p><button class="btn" id="tn" type="button">Next</button></p>'; $("#tn").addEventListener("click",()=>{i++;next()}); return; } if(!r.already) right+=r.got!==undefined?r.got/(r.marks||1):(r.ok?1:0); FB.test={right,done:qi+1,n:Q.length}; fbar(); paint(r); window.lgChime&&lgChime(r.ok); }).catch(e=>{$("#tf").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'}); } };
         if(q.typed){ const gv=()=>{const v=tyRead("ta"); if(v) send(v);}; $("#ts").addEventListener("click",gv); tyWire("ta",gv); }
         else document.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>send(+b.dataset.i)));
+        // 16 Dec 2026 (Ngoni): show each question as written in the bank – the server's copy has its bar numbers taken out ("Compare the melody in this extract with in this extract")
+        if(!Q.full){ Q.full=true; Q.forEach(x=>{ const o=D.questions.find(y=>y.id===x.id); if(o) x.q=o.q; }); return next(); }
+        testSkip($("#tf"),()=>{ if(i<Q.length-1||$("#tn")){ i++; next(); } else showTests(); });
       };
       next();
     }).catch(e=>{$("#card").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'});
   }
+  // ---------- Skip button for test accounts only (16 Dec 2026, Ngoni): move through the questions without answering ----------
+  // The server says who is a test account (getTests: isTest). Pupils never get the button, and a skip saves nothing.
+  let TESTER=false; const extDraw0=extDraw, renderQ0=renderQ;
+  function testSkip(at,go){ if(at){ testSkip.at=at; testSkip.go=go; }
+    const a=testSkip.at; if(!TESTER||!a||!document.body.contains(a)||$("#skipBtn")) return;
+    let n=document.querySelector("#card .nav"); if(!n){ n=document.createElement("div"); n.className="nav"; n.innerHTML="<span></span>"; a.after(n); }
+    const b=document.createElement("button"); b.id="skipBtn"; b.type="button"; b.className="btn ghost"; b.textContent="Skip (test account)";
+    b.addEventListener("click",()=>{ if(a.querySelector(".spin")) return; testSkip.go(); const s=$("#skipBtn"); if(s) s.focus({preventScroll:true}); });   // waits while an answer is being marked
+    n.insertBefore(b,$("#nextBtn")); }
+  extDraw=function(){ if(TCACHE){ TESTER=!!TCACHE.isTest; testSkip(); } extDraw0(); };
+  renderQ=function(){ renderQ0(); const nb=$("#nextBtn"); if(nb&&nb.hidden) testSkip($("#fb"),()=>{ cur.retry=false; cur.pos++; renderQ(); renderRounds(); }); };
   $("#reportBtn").addEventListener("click",()=>showReport(false));
   function showReport(isFinish){
     audio.pause(); focusOff();
