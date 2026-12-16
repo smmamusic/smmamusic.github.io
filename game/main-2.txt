@@ -227,6 +227,56 @@
       .catch(e=>{ btn.disabled=false; $("#xSt").textContent="Not saved – "+(e&&e.message||e)+". Try again."; }); });
     $("#card").scrollIntoView({behavior:"smooth",block:"start"});
   }
+  // ---------- Full score (16 Dec 2026, Ngoni): the whole blank Anthology score of this set work, page by page ----------
+  // A Score button (bottom right) opens it from anywhere in the game. Swipe, use the arrow keys or the buttons to turn pages; Zoom for a closer look.
+  (function(){
+    if(!GID||GID==="oola") return;
+    let FS=null, at=0, open=false, zoom=false; const pg={};
+    const st=document.createElement("style");
+    st.textContent=`#fsBtn{position:fixed;right:14px;bottom:14px;z-index:60;font:inherit;font-weight:700;padding:10px 16px;border-radius:999px;border:1px solid var(--line,#888);background:var(--gold,#d4b84a);color:#111;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+#fsBtn[hidden]{display:none}
+#fsBox{position:fixed;inset:0;z-index:2147483000;background:rgba(10,12,20,.94);display:flex;flex-direction:column}
+#fsBox[hidden]{display:none}
+#fsBox .fsh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;color:#fff;font-size:15px}
+#fsBox .fsh b{flex:1 1 200px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fsBox .fsh button{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid #889;background:#1d2236;color:#fff;cursor:pointer}
+#fsBox .fsh button:disabled{opacity:.4;cursor:default}
+#fsBox .fsn{min-width:96px;text-align:center}
+#fsBox .fsb{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 8px 12px;touch-action:pan-x pan-y pinch-zoom}
+#fsBox .fsb img{display:block;margin:0 auto;background:#fff;width:100%;max-width:1000px;height:auto;border-radius:4px}
+#fsBox.zoom .fsb img{max-width:none;width:180%}
+#fsBox .fsw{color:#fff;text-align:center;padding:40px 10px}`;
+    document.head.appendChild(st);
+    const btn=document.createElement("button"); btn.id="fsBtn"; btn.type="button"; btn.textContent="Score"; btn.title="Open the full score"; btn.hidden=true;
+    const box=document.createElement("div"); box.id="fsBox"; box.hidden=true; box.setAttribute("role","dialog"); box.setAttribute("aria-label","Full score");
+    box.innerHTML=`<div class="fsh"><b id="fsT">Score</b><button type="button" id="fsP" aria-label="Previous page">‹ Previous</button><span class="fsn" id="fsN"></span><button type="button" id="fsX" aria-label="Next page">Next ›</button><button type="button" id="fsZ">Zoom</button><button type="button" id="fsC" aria-label="Close the score">Close ✕</button></div><div class="fsb" id="fsB"><p class="fsw">Loading the score…</p></div>`;
+    document.body.appendChild(btn); document.body.appendChild(box);
+    const B=box.querySelector("#fsB"), N=box.querySelector("#fsN"), P=box.querySelector("#fsP"), X=box.querySelector("#fsX"), Z=box.querySelector("#fsZ");
+    const load=f=>pg[f]||(pg[f]=run("getScore",f).catch(e=>{ delete pg[f]; throw e; }));
+    function show(i){
+      if(!FS||!FS.pages.length) return; at=Math.max(0,Math.min(FS.pages.length-1,i));
+      N.textContent="Page "+(at+1)+" of "+FS.pages.length; P.disabled=at===0; X.disabled=at===FS.pages.length-1;
+      const f=FS.pages[at]; B.innerHTML='<p class="fsw">Loading page '+(at+1)+'…</p>'; B.scrollTop=0; B.scrollLeft=0;
+      load(f).then(src=>{ if(FS.pages[at]!==f) return; B.innerHTML='<img alt="Score, page '+(at+1)+' of '+FS.pages.length+'">'; B.querySelector("img").src=src; })
+        .catch(()=>{ if(FS.pages[at]===f) B.innerHTML='<p class="fsw">This page could not load. Check the connection and press Next or Previous to try again.</p>'; });
+      [at+1,at-1].forEach(j=>{ if(j>=0&&j<FS.pages.length) load(FS.pages[j]).catch(()=>{}); });
+    }
+    function openFs(){ open=true; box.hidden=false; document.body.style.overflow="hidden"; if(FS) show(at); }
+    function closeFs(){ open=false; box.hidden=true; document.body.style.overflow=""; }
+    btn.addEventListener("click",openFs);
+    box.querySelector("#fsC").addEventListener("click",closeFs);
+    P.addEventListener("click",()=>show(at-1)); X.addEventListener("click",()=>show(at+1));
+    Z.addEventListener("click",()=>{ zoom=!zoom; box.classList.toggle("zoom",zoom); Z.textContent=zoom?"Fit width":"Zoom"; });
+    window.addEventListener("keydown",e=>{ if(!open) return; const k=e.key;
+      if(k==="Escape"){ closeFs(); } else if(k==="ArrowRight"||k==="PageDown"){ show(at+1); } else if(k==="ArrowLeft"||k==="PageUp"){ show(at-1); } else return;
+      e.preventDefault(); e.stopPropagation(); },true);
+    let sx=0, sy=0, two=false;
+    B.addEventListener("touchstart",e=>{ two=e.touches.length>1; sx=e.touches[0].clientX; sy=e.touches[0].clientY; },{passive:true});
+    B.addEventListener("touchend",e=>{ if(two||zoom||(window.visualViewport&&window.visualViewport.scale>1.05)) return; const t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy;
+      if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy)) show(at+(dx<0?1:-1)); },{passive:true});
+    run("getFullScore").then(r=>{ FS=r||{pages:[]}; if(!FS.pages.length) return; box.querySelector("#fsT").textContent="Score – "+(FS.work||""); btn.hidden=false; if(open) show(at); }).catch(()=>{});
+  })();
+
   // ---------- extension tests (24 Nov 2026): the five tests sit under the sections, not behind a separate button ----------
   let TCACHE=null, tLoading=false;
   function extDraw(){ const s=$("#extSlot"); if(!s) return;
