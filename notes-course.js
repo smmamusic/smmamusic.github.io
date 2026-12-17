@@ -297,5 +297,5 @@ const NT = (function () {
   function make(g, last) { for (let i = 0; i < 30; i++) { const q = Object.assign({ k: g[0] }, GEN[g[0]](g[1])); if (JSON.stringify(q) !== last || i === 29) return q; } }
   function options(b, k) { const o = [b.want]; (b.wrong || []).slice().sort(() => Math.random() - 0.5).forEach(x => { if (o.length < (k || 4) && o.indexOf(x) < 0) o.push(x); }); return o.sort(() => Math.random() - 0.5); }
   const plan = y => COURSE[y].map((u, i) => ({ n: i + 1, title: u[0] }));
-  return { unit: unit, stages: stages, info: info, kinds: kinds, make: make, build: build, options: options, plan: plan, when: when, nm: nm, midi: midi, ks: ks, BASE: BASE, CN: CN, rtok: rtok, rlen: rlen, SO: SO, FO: FO, words: WORDS, gens: GEN };
+  return { unit: unit, stages: stages, info: info, kinds: kinds, make: make, build: build, options: options, plan: plan, when: when, nm: nm, midi: midi, ks: ks, BASE: BASE, CN: CN, T: T, reviews: u => { const x = COURSE[u.y][u.n - 1]; return x[2].rev ? [].concat.apply([], x[2].rev) : []; }, rtok: rtok, rlen: rlen, SO: SO, FO: FO, words: WORDS, gens: GEN };
 })();
