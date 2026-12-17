@@ -37,6 +37,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{padding:6px 8px;b
 .err{color:#b4232c;font-weight:700}
 .qt{height:6px;border-radius:6px;background:var(--line);overflow:hidden}.qt i{display:block;height:100%;background:var(--hot);transition:width .25s linear}
 .word{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.word input{font:inherit;font-family:var(--display);font-weight:800;font-size:clamp(22px,5vw,32px);width:min(70vw,360px);text-align:center;letter-spacing:.35em;text-transform:uppercase;padding:10px;border:2px solid var(--line);border-radius:10px}
+.keys.long{grid-template-columns:1fr 1fr}.keys.long .key{font-size:17px;font-weight:700;line-height:1.25;padding:12px 10px;min-height:64px}.kn{font-size:13px;color:var(--muted);display:block;font-weight:400}.bigw{font-size:clamp(24px,5vw,34px);font-weight:700;margin:0;text-align:center;padding:16px;border:1px solid var(--line);border-radius:12px}.hear{margin:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.pv{border-top:1px solid var(--line);padding-top:12px}.panel{grid-template-columns:minmax(0,1fr)}.pv select{font:inherit;width:100%;font-size:16px;padding:9px;max-width:100%;border:1px solid var(--line);border-radius:10px;margin:0 0 8px}.stave{max-height:46vh}
 .word input:focus{outline:3px solid var(--accent);outline-offset:2px}
 [hidden]{display:none!important}
 </style>
@@ -283,7 +284,7 @@ html.dark .fb.up{color:#d4af37}
 </div><div class="fprog"><i id="fProg" style="width:0"></i></div></div>
 <div class="wrap">
   <header class="hero">
-    <h1>Note Names<small id="sub">Treble clef · 20 minutes a week</small></h1>
+    <h1>Note Names<small id="sub">20 minutes a week</small></h1>
     <div class="stats" id="stats" hidden>
       <div class="stat"><b id="sTime">20:00</b><span>Time left</span></div>
       <div class="stat"><b id="sPts">0</b><span>Points</span></div>
@@ -293,10 +294,12 @@ html.dark .fb.up{color:#d4af37}
   </header>
   <section class="panel" id="card" aria-live="polite"><p class="note">Loading…</p></section>
 </div>
+<script src="notes-course.js?v=20261217"></script>
+<script src="notes-glyphs.js?v=20261217"></script>
 <script>
 /* Note Names (Years 7 and 8), rebuilt for the SMMA Music app (8 Dec 2026) from NotesPage.html in Apps Script.
    Same server functions, same arguments, same order: getNotes, startNotes, submitNotes(items, stage), finishNotes(items, stage),
-   resetNotes (test accounts only) and ping("notes", where, via). The server keeps the 20-minute clock and marks every answer itself.
+   resetNotes (test accounts only; the 2 sent with them asks for the course, 17 Dec 2026) and ping("notes", where, via). The server keeps the 20-minute clock and marks every answer itself.
    Added for the app: answers not yet confirmed by the server are also kept on this device and sent again on the next visit
    (same pupil only), and the app waits for them (smmaBusy) before it closes the page. */
 (function(){
@@ -307,7 +310,7 @@ const VIA=(()=>{try{const a=location.ancestorOrigins;if(a&&a.length){for(let k=0
 let WHERE="Note Names";
 const ping=()=>{if(document.visibilityState==="visible") run("ping","notes",WHERE,VIA).catch(()=>{})};
 setTimeout(ping,6000); setInterval(ping,60000);
-const LET="EFGABCD", letter=p=>LET[((p%7)+7)%7], rnd=a=>a[Math.floor(Math.random()*a.length)];
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const fail=e=>{$("#card").innerHTML='<p class="err">Something went wrong.</p><p class="note">'+esc(e&&e.message||e)+'</p><p><button class="btn" type="button" id="again">Try again</button> <a class="btn ghost" href="'+esc(HOME)+'">Back to the games</a></p>'; const b=$("#again"); if(b) b.onclick=()=>location.reload(); };
 
@@ -336,43 +339,79 @@ function fontReady(){
   return Promise.race([get,new Promise(r=>setTimeout(r,8000))]);
 }
 
-/* ---------- stave, drawn with the MetDemo font:  : = treble clef, W = minim ---------- */
-const S=20, TOP=70, BOT=TOP+4*S, W=640, H=BOT+90, X0=110;
-const yOf=p=>BOT-p*S/2; yOf.inv=y=>Math.round((BOT-y)/(S/2)); const NS="http://www.w3.org/2000/svg";
+/* ---------- notation: MetDemo for clefs, sharps, flats, naturals and minims; outlines (Noto Music, open licence) for the signs MetDemo lacks ---------- */
+const INKC="#1b2130", OKC="#1f7a4a", S=20, NS="http://www.w3.org/2000/svg", GL=NOTE_GLYPHS;
 function el(n,a,parent){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);parent&&parent.appendChild(e);return e}
 const INK={};   // the visible ink of a MetDemo glyph at 200px, measured on a canvas (SVG getBBox only gives the font's line box)
-function ink(ch,fam){ fam=fam||"MetDemo"; const key=fam+ch; if(INK[key]) return INK[key]; const c=document.createElement("canvas"); c.width=500; c.height=700; const g=c.getContext("2d"); g.font="200px "+(fam==="MetDemo"?fam:'"'+fam+'"'); g.fillText(ch,150,450);
+function ink(ch){ if(INK[ch]) return INK[ch]; const c=document.createElement("canvas"); c.width=500; c.height=700; const g=c.getContext("2d",{willReadFrequently:true}); g.font="200px MetDemo"; g.fillText(ch,150,450);
   const d=g.getImageData(0,0,500,700).data; let x0=1e9,y0=1e9,x1=-1,y1=-1; for(let y=0;y<700;y++) for(let x=0;x<500;x++) if(d[(y*500+x)*4+3]>100){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
-  return INK[key]=x1<0?null:{x:x0-150,y:y0-450,w:x1-x0+1,h:y1-y0+1}; }
-function put(svg,ch,col,tf,fam){ const t=el("text",{x:0,y:0,"font-size":200,"font-family":fam||"MetDemo",fill:col},svg); t.textContent=ch; t.setAttribute("transform",tf); return t; }
-function glyph(svg,ch,cx,cy,h,fallback){   // clef: ink scaled to height h, ink centred on (cx,cy); falls back to the Noto Music 𝄞 so a treble clef is always drawn
-  let fam="MetDemo", b=HASFONT&&ink(ch); if(!b&&fallback){ fam="Noto Music"; ch=fallback; b=ink(ch,fam); } if(!b) return null; const k=h/b.h;
-  return put(svg,ch,"#1b2130",`translate(${cx-(b.x+b.w/2)*k},${cy-(b.y+b.h/2)*k}) scale(${k})`,fam);
-}
-function noteGlyph(svg,x,y,col){   // MetDemo W = minim, stem up: head one space high, stem 3.5 spaces. On or above the middle line (B) it is turned round so the stem goes down on the left.
-  const b=HASFONT&&ink("W"); if(!b) return null; const k=4*S/b.h, down=yOf.inv(y)>=4;
-  return put(svg,"W",col,(down?`rotate(180 ${x} ${y}) `:"")+`translate(${x-(b.x+b.w/2)*k},${y+0.5*S-(b.y+b.h)*k}) scale(${k})`);
-}
-function stave(svg,notes,opts){
-  svg.innerHTML=""; svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
-  for(let i=0;i<5;i++) el("line",{x1:10,x2:W-10,y1:TOP+i*S,y2:TOP+i*S,stroke:"#1b2130","stroke-width":2},svg);
-  el("line",{x1:W-10,x2:W-10,y1:TOP,y2:BOT,stroke:"#1b2130","stroke-width":2},svg);
-  if(!glyph(svg,":",52,yOf(2)-0.88*S,7*S,"𝄞")) el("text",{x:30,y:BOT+S,"font-size":7*S},svg).textContent="𝄞";
-  const n=notes.length, gap=Math.min(110,(W-X0-50)/Math.max(1,n));
-  notes.forEach((p,i)=>{ const x=X0+gap*(i+0.5)+(n===1?(W-X0-60)/2-gap/2:0), y=yOf(p), col=(opts&&opts.cols&&opts.cols[i])||"#1b2130";
-    for(let q=-2;q>=p;q-=2) el("line",{x1:x-S*1.1,x2:x+S*1.1,y1:yOf(q),y2:yOf(q),stroke:"#1b2130","stroke-width":2},svg);
-    for(let q=10;q<=p;q+=2) el("line",{x1:x-S*1.1,x2:x+S*1.1,y1:yOf(q),y2:yOf(q),stroke:"#1b2130","stroke-width":2},svg);
-    if(opts&&opts.acc&&opts.acc[i]) el("text",{x:x-S*1.9,y:y+S*0.55,"text-anchor":"middle","font-size":S*2.4,"font-family":"Noto Music,serif",fill:col},svg).textContent=opts.acc[i]==="#"?"♯":"♭";
-    const g=noteGlyph(svg,x,y,col); if(g) g.setAttribute("fill",col); else el("ellipse",{cx:x,cy:y,rx:S*0.75,ry:S*0.5,fill:"none",stroke:col,"stroke-width":3},svg);
-    if(opts&&opts.labels&&opts.labels[i]) el("text",{x:x,y:H-14,"text-anchor":"middle","font-size":28,"font-weight":700,"font-family":"Montserrat,sans-serif",fill:col},svg).textContent=opts.labels[i]; });
-}
+  return INK[ch]=x1<0?null:{x:x0-150,y:y0-450,w:x1-x0+1,h:y1-y0+1}; }
+const MET={G:":",F:"$","#":"G",b:"H",n:"J"}, HT={G:7,F:3.2,C:4.05,"#":2.7,b:2.4,n:2.7,x:1.05,bb:2.4};
+// symbol k, its ink h high and centred on (cx,cy)
+function sym(svg,k,cx,cy,h,col,rot){ col=col||INKC; const m=MET[k], b=HASFONT&&m&&ink(m);
+  if(b){ const z=h/b.h, t=el("text",{x:0,y:0,"font-size":200,style:"font-family:MetDemo",fill:col,transform:`translate(${cx-(b.x+b.w/2)*z},${cy-(b.y+b.h/2)*z}) scale(${z})`},svg); t.textContent=m; return t; }
+  const g=GL[k], z=h/g.b[3]; return el("path",{d:g.d,fill:col,transform:`${rot?`rotate(180 ${cx} ${cy}) `:""}translate(${cx-(g.b[0]+g.b[2]/2)*z},${cy-(g.b[1]+g.b[3]/2)*z}) scale(${z})`},svg); }
+const ACK={"-2":"bb","-1":"b","0":"n","1":"#","2":"x"}, ACW={"-2":1.5,"-1":.85,"0":.75,"1":1,"2":1.1};
+function accid(svg,a,x,y,col){ const k=ACK[a]; sym(svg,k,x,y-(a<0?S*.62:0),S*HT[k],col); }
+const line=(svg,x1,y1,x2,y2,w,c)=>el("line",{x1:x1,y1:y1,x2:x2,y2:y2,stroke:c||INKC,"stroke-width":w||2},svg);
+const label=(svg,x,y,t,size,col,anchor)=>{const e=el("text",{x:x,y:y,"text-anchor":anchor||"middle","font-size":size||26,"font-weight":700,style:"font-family:Arial,Arimo,sans-serif",fill:col||INKC},svg); e.textContent=t; return e};
+const plain=s=>String(s).replace(/𝄪/g,"x").replace(/𝄫/g,"♭♭");
+function minim(svg,x,y,down,col){ const b=HASFONT&&ink("W"); if(b){ const k=4*S/b.h; const t=el("text",{x:0,y:0,"font-size":200,style:"font-family:MetDemo",fill:col,transform:(down?`rotate(180 ${x} ${y}) `:"")+`translate(${x-(b.x+b.w/2)*k},${y+.5*S-(b.y+b.h)*k}) scale(${k})`},svg); t.textContent="W"; return; }
+  sym(svg,"h0",x,y,S*1.05,col); const sx=x+(down?-1:1)*S*.55; line(svg,sx,y,sx,y+(down?1:-1)*3.5*S,2,col); }
+const KSP={s:[8,5,9,6,3,7,4],f:[4,7,3,6,2,5,1]}, KSO={t:0,b:-2,a:-1,n:1};
+function keysig(svg,c,f,x,yOf){ const n=Math.abs(f); for(let i=0;i<n;i++){ const p=(f>0?KSP.s:KSP.f)[i]+KSO[c]; accid(svg,f>0?1:-1,x+i*S*.95,yOf(p)); } return n*S*.95; }
+function drawStaves(svg,D,o){
+  const pOf=(c,n)=>n.d-NT.BASE[c], cols=Math.max(1,...D.staves.map(s=>s.items.length)), kw=Math.max(...D.staves.map(s=>Math.abs(s.f)))*S*.95, W=cols>9?960:cols>6?760:640, X0=96+kw+(kw?14:0); let y=0; const ys=[];
+  D.staves.forEach((s,i)=>{ const P=[].concat(...s.items.map(it=>it.n.map(n=>pOf(s.c,n)))), hi=Math.max(11,...P), lo=Math.min(-2,...P); const top=y+(hi-8)*S/2+24, bot=top+4*S, yOf=p=>bot-p*S/2; ys.push([top,bot]); y=bot+(-lo)*S/2+22+(o.labels?30:0); const ly=y-8;
+    for(let k=0;k<5;k++) line(svg,14,top+k*S,W-10,top+k*S,2); line(svg,W-10,top,W-10,bot,2);
+    if(s.c==="t") sym(svg,"G",50,yOf(2)-.88*S,7*S); else if(s.c==="b") sym(svg,"F",50,yOf(8)+1.58*S,HT.F*S); else sym(svg,"C",50,yOf(s.c==="a"?4:6),HT.C*S);
+    if(s.f) keysig(svg,s.c,s.f,96,yOf);
+    const gap=Math.min(120,(W-X0-30)/cols), off=cols===1?(W-X0-30-gap)/2:cols<4?(W-X0-30-gap*cols)/2:0;
+    s.items.forEach((it,j)=>{ const x=X0+off+gap*(j+.5), ns=it.n.slice().sort((a,b)=>a.d-b.d), col=o.col||INKC; let shift=false, last=null; const used=[];
+      ns.forEach(n=>{ const p=pOf(s.c,n); shift=last!==null&&n.d-last===1?!shift:false; last=n.d; const nx=x+(shift?S*1.55:0);
+        for(let q=-2;q>=p;q-=2) line(svg,nx-S*1.15,yOf(q),nx+S*1.15,yOf(q),2); for(let q=10;q<=p;q+=2) line(svg,nx-S*1.15,yOf(q),nx+S*1.15,yOf(q),2);
+        if(it.min) minim(svg,nx,yOf(p),p>=4,col); else sym(svg,"w",nx,yOf(p),S*1.02,col); });
+      ns.slice().reverse().forEach(n=>{ if(n.a===NT.ks(((n.d%7)+7)%7,s.f)) return; let c=0; while(used.some(u=>u.c===c&&Math.abs(u.d-n.d)<6)) c++; used.push({c:c,d:n.d}); accid(svg,n.a,x-S*(1.15+ACW[n.a]/2+.1)-c*S*1.15,yOf(pOf(s.c,n)),col); });
+      if(o.labels) label(svg,x,ly,ns.map(n=>plain(NT.nm(n))).join(" "),cols>9?20:24,col); }); });
+  if(D.grand&&ys.length>1){ const a=ys[0][0], b=ys[1][1], m=(a+b)/2; line(svg,14,a,14,b,2); line(svg,W-10,a,W-10,b,2); el("path",{d:`M11 ${a}C-4 ${a+40} 12 ${m-34} 0 ${m}C12 ${m+34} -4 ${b-40} 11 ${b}C2 ${b-40} 18 ${m+34} 3 ${m}C18 ${m-34} 2 ${a+40} 11 ${a}Z`,fill:INKC},svg); svg.setAttribute("viewBox",`-6 0 ${W+6} ${y}`); }
+  else svg.setAttribute("viewBox",`0 0 ${W} ${y}`); }
+/* rhythms on one line: notes in one token share a beam */
+const REST={4:"r1",2:"r2",1:"r4",.5:"r8",.25:"r16"}, RH={r1:.55,r2:.55,r4:3,r8:1.85,r16:2.8};
+function restAt(svg,v,x,y,z){ const k=REST[v]; if(v>=2) line(svg,x-S*z,y-(v===4?.27*S*z:-.27*S*z),x+S*z,y-(v===4?.27*S*z:-.27*S*z),2); const g=GL[k], h=RH[k]*S*z; el("path",{d:v>=2?`M0 0H1V1H0Z`:g.d,fill:INKC,transform:v>=2?`translate(${x-S*.6*z},${y-S*.27*z}) scale(${1.2*S*z},${.54*S*z})`:`translate(${x-(g.b[0]+g.b[2]/2)*h/g.b[3]},${y-(g.b[1]+g.b[3]/2)*h/g.b[3]}) scale(${h/g.b[3]})`},svg); }
+function headAt(svg,v,x,y,z){ sym(svg,v==="w"?"w":v==="h"?"h0":"q0",x,y,S*1.05*z); if(v!=="w") line(svg,x+S*.54*z,y-2*z,x+S*.54*z,y-3.5*S*z,2.2*z); }
+function flag(svg,k,x,y,z){ const g=GL[k], q=S*z/252; el("path",{d:g.d,fill:INKC,transform:`translate(${x+S*.5*z},${y-3.5*S*z}) scale(${q}) translate(${-g.b[0]},${-g.b[1]})`},svg); }
+const dot=(svg,x,y,r)=>el("circle",{cx:x,cy:y,r:r||4,fill:INKC},svg);
+function drawOne(svg,q){ svg.setAttribute("viewBox","0 0 640 190"); const z=1.5, x=320, v={1:"w",2:"h",4:"q",8:"e",16:"s"}[q.v], y=q.rest?95:150; if(q.rest) restAt(svg,4/q.v,x,y,z); else { headAt(svg,v,x,y,z); if(v==="e") flag(svg,"f8",x,y,z); if(v==="s") flag(svg,"f16",x,y,z); } if(q.dot) dot(svg,x+S*1.35*z,y-(q.rest?6:0),5); }
+function drawRhythm(svg,r,bar){ const T=r.split(" ").map(NT.rtok), wOf=n=>26+26*Math.sqrt(n.len), tot=T.reduce((a,t)=>a+t.n.reduce((b,n)=>b+wOf(n),0)+10,0), W=Math.max(640,tot+60), y=118; let x=(W-tot)/2; svg.setAttribute("viewBox",`0 0 ${W} 160`);
+  if(bar){ line(svg,x-14,y-50,x-14,y+20,2); }
+  T.forEach(t=>{ const xs=[]; t.n.forEach(n=>{ const cx=x+14; xs.push(cx); if(n.rest) restAt(svg,n.v==="w"?4:n.v==="h"?2:n.v==="q"?1:n.v==="e"?.5:.25,cx,y-26,1); else headAt(svg,n.v,cx,y,1); if(n.dot) dot(svg,cx+S*1.1,y-(n.rest?30:0),3.4); x+=wOf(n); }); x+=10;
+    if(t.n[0].rest) return; const ty=y-3.5*S, sx=i=>xs[i]+S*.54, beam=(a,b,l)=>el("rect",{x:a-1,y:ty+l*9,width:b-a+2,height:6,fill:INKC},svg);
+    if(t.n.length===1){ const v=t.n[0].v; if(v==="e") flag(svg,"f8",xs[0],y,1); if(v==="s") flag(svg,"f16",xs[0],y,1); return; }
+    const L=t.n.length; beam(sx(0),sx(L-1),0); for(let i=0;i<L;i++) if(t.n[i].v==="s"){ if(i+1<L&&t.n[i+1].v==="s") beam(sx(i),sx(i+1),1); else if(!(i>0&&t.n[i-1].v==="s")) beam(i?sx(i)-11:sx(i),i?sx(i):sx(i)+11,1); }
+    if(t.tri) label(svg,(sx(0)+sx(L-1))/2,ty-8,"3",18); });
+  if(bar){ line(svg,x+2,y-50,x+2,y+20,2); } }
+function drawTS(svg,ts){ svg.setAttribute("viewBox","0 0 640 150"); const top=32; for(let k=0;k<5;k++) line(svg,200,top+k*S,440,top+k*S,2); ts.split("/").forEach((n,i)=>{ el("text",{x:320,y:top+(i+1)*2*S-2,"text-anchor":"middle","font-size":54,"font-weight":700,style:"font-family:Georgia,'Times New Roman',serif",fill:INKC},svg).textContent=n; }); }
+function render(svg,D,o){ svg.innerHTML=""; o=o||{}; if(D.staves) drawStaves(svg,D,o); else if(D.rh) drawRhythm(svg,D.rh,D.bar); else if(D.one) drawOne(svg,D.one); else if(D.ts) drawTS(svg,D.ts); else { svg.setAttribute("viewBox","0 0 640 150"); const k=ACK[D.sign]; sym(svg,k,320,75,HT[k]*S*1.7); } }
+// double sharps and flats as small drawings, because many phones and Chromebooks have no letter for them
+const H=s=>esc(s).replace(/𝄪|𝄫/g,m=>{ const g=GL[m==="𝄪"?"x":"bb"], b=g.b; return `<svg class="mu" role="img" aria-label="${m==="𝄪"?"double sharp":"double flat"}" viewBox="${b[0]} ${b[1]} ${b[2]} ${b[3]}" style="height:${m==="𝄪"?.55:.95}em;width:auto;display:inline-block;vertical-align:${m==="𝄪"?".1em":"-.02em"};margin-left:.06em"><path d="${g.d}" fill="currentColor"/></svg>`; });
+
+/* ---------- sound: made in the browser, so there is nothing to load ---------- */
+const SND={c:null,on:[]};
+function ac(){ if(!SND.c){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return null; try{ SND.c=new A(); }catch(e){ return null; } } if(SND.c.state!=="running") SND.c.resume&&SND.c.resume(); return SND.c; }
+function hush(){ SND.on.forEach(v=>{ try{ v.stop(); }catch(e){} }); SND.on=[]; }
+function tone(c,m,t,d,vol){ const f=440*Math.pow(2,(m-69)/12), g=c.createGain(); g.connect(c.destination); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.012); g.gain.exponentialRampToValueAtTime(vol*.35,t+Math.min(.5,d*.6)); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  [[1,"triangle",1],[2,"sine",.35],[3,"sine",.12]].forEach(([k,ty,a])=>{ const v=c.createOscillator(), h=c.createGain(); v.type=ty; v.frequency.value=f*k; h.gain.value=a; v.connect(h); h.connect(g); v.start(t); v.stop(t+d+.03); SND.on.push(v); }); }
+function sound(b){ const c=ac(); if(!c) return; hush(); let t=c.currentTime+.06;
+  if(b.beat){ const q=.62, t0=t; let n=0; b.beat.split(" ").map(NT.rtok).forEach(k=>k.n.forEach(x=>{ if(!x.rest) tone(c,72,t,x.len*q*.95,.22); t+=x.len*q; n+=x.len; })); for(let i=0;i<Math.round(n);i++) tone(c,48,t0+i*q,.09,.1); return; }
+  (b.play||[]).forEach(s=>{ if(!s){ t+=.35; return; } const d=b.long?1.25:s.length>1?1.5:b.play.length>8?.34:.5; s.forEach(n=>tone(c,NT.midi(n),t,d*1.15,.26/Math.sqrt(s.length))); t+=d; }); }
+const soundOn=()=>{ try{ return localStorage.getItem("lg-sound")!=="off"; }catch(e){ return true; } };
 
 // ---------- KS3 leaderboards (12 Nov 2026): Year 7 · Year 8 · KS3, this week / all time ----------
 function boardsHtml(lb){ if(!lb||!lb.boards) return "";
   return `<div id="lbx"><p class="q" style="font-size:20px">Leaderboards</p><div class="lbt" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">
     ${[["y7","Year 7"],["y8","Year 8"],["ks3","KS3 (Y7 + Y8)"]].map(([k,t])=>`<button type="button" class="btn ghost" data-b="${k}">${t}</button>`).join("")}
     <span style="flex:1"></span>${[["week","This week"],["all","All time"]].map(([k,t])=>`<button type="button" class="btn ghost" data-p="${k}">${t}</button>`).join("")}</div><div id="lbt"></div>
-    <p class="note">1 point for every note named correctly (a word scores a point per letter). The top 10 are shown, plus your own place.</p></div>` }
+    <p class="note">1 point for every right answer (a word scores a point per letter). The top 10 are shown, plus your own place.</p></div>` }
 function boardsWire(lb){ if(!lb||!lb.boards||!$("#lbx")) return; let b=lb.myYear===8?"y8":"y7", p="week";
   const draw=()=>{ document.querySelectorAll("#lbx [data-b]").forEach(x=>x.className="btn"+(x.dataset.b===b?"":" ghost")); document.querySelectorAll("#lbx [data-p]").forEach(x=>x.className="btn"+(x.dataset.p===p?"":" ghost"));
     const B=lb.boards[b][p]; $("#lbt").innerHTML=B.list.length?`<table><tr><th>#</th><th>Pupil</th><th>Points</th></tr>${B.list.map(x=>`<tr${x.me?' style="font-weight:700;background:#fff6d6;color:#111"':""}><td>${x.rank}</td><td>${esc(x.who)}${x.me?" (you)":""}</td><td>${x.pts}</td></tr>`).join("")}</table><p class="note">${B.total} ${B.total===1?"pupil":"pupils"} on this board.</p>`:`<p class="note">${p==="week"?"Nobody has scored this week yet – be the first!":"No scores yet."}</p>` };
@@ -380,51 +419,59 @@ function boardsWire(lb){ if(!lb||!lb.boards||!$("#lbx")) return; let b=lb.myYear
 
 let N=null;
 function load(){ // screens with no clock running open instantly from this device's last copy; buttons wait the second it takes to check with the server
-  const K="notesState:v1", safe=s=>!!s&&!s.locked&&!s.needProfile&&(!s.started||s.finished); let c=null; try{ c=JSON.parse(localStorage.getItem(K)||"null"); }catch(e){}
+  const K="notesState:v2", safe=s=>!!s&&!s.locked&&!s.needProfile&&(!s.started||s.finished); let c=null; try{ c=JSON.parse(localStorage.getItem(K)||"null"); }catch(e){}
   const draw=d=>{N=d; if(d.locked) return locked(d); if(d.needProfile) return needProfile(); d.finished?result(d):d.started?game(d):intro(d)}; if(safe(c)){ document.body.classList.add("syncing"); try{ draw(c); }catch(e){ c=null; } }
-  run("getNotes").then(st=>{ document.body.classList.remove("syncing"); try{ safe(st)?localStorage.setItem(K,JSON.stringify(st)):localStorage.removeItem(K); }catch(e){} resend(st); if(!(safe(c)&&JSON.stringify(c)===JSON.stringify(st))) draw(st); }).catch(e=>{ document.body.classList.remove("syncing"); fail(e); }); }
+  run("getNotes",2).then(st=>{ document.body.classList.remove("syncing"); try{ safe(st)?localStorage.setItem(K,JSON.stringify(st)):localStorage.removeItem(K); }catch(e){} resend(st); if(!(safe(c)&&JSON.stringify(c)===JSON.stringify(st))) draw(st); }).catch(e=>{ document.body.classList.remove("syncing"); fail(e); }); }
 function locked(d){ $("#card").innerHTML=`<p class="q">This one isn't for your year group</p><p>${esc(d.locked)}</p><p><a class="btn" href="${esc(HOME)}">Go to my games</a></p>` }   // key-stage lock (12 Nov 2026)
 function needProfile(){ $("#card").innerHTML=`<p class="q">First, tell us who you are</p><p class="note">Open the games menu once to choose your year group and class, then come back here.</p><p><a class="btn" href="${esc(HOME)}">Open the games menu</a></p>` }
+// Stages from the weeks before the course (and from an older server) are turned into the same kind of question
+const gensOf=s=>s.gens||(s.kind==="read"?[["word",{c:["t"],min:s.min,max:s.max}]]:[["note",{c:["t"],ps:s.pos,acc:s.kind==="acc"?[1,-1]:null}]]);
+const unitOf=d=>d.unit||{title:"Treble clef note names",learn:["Spaces from the bottom: FACE in the space.","Lines from the bottom: Every Good Boy Deserves Football."]};
+function exampleOf(d){ const st=d.stages[Math.min(1,d.stages.length-1)], g=gensOf(st)[0]; for(let i=0;i<20;i++){ const b=NT.build(NT.make(g)); if(b.draw) return b; } return null; }
 function intro(d){
-  WHERE="Note Names – start";
-  $("#card").innerHTML=`<p class="q">Hello ${esc((d.name||"").split(" ")[0])}! Ready for this week's Note Names?</p>
-   <p>You have <b>${d.mins} minutes</b> and up to <b>${d.maxQs||60} questions</b>. Each question has its own time limit – watch the orange bar. Every right answer is a point. Get 8 out of 10 right and you move up a stage.</p>
-   <div class="mn"><div><b>Spaces spell FACE</b><br>"FACE in the space"<br><span class="note">from the bottom: F A C E</span></div><div><b>Lines: E G B D F</b><br>"Every Good Boy Deserves Football"<br><span class="note">from the bottom line up</span></div></div>
-   <svg class="stave" id="demo"></svg>
-   <p class="note">Notes: choose from four answers. Words: type the word yourself – one letter for each note. The last stage adds sharps (♯) and flats (♭). ${d.startStage>1?`You start at stage ${d.startStage} because of last week's work – well done.`:""}</p>
-   <p><button class="btn" id="go" type="button">Start my 20 minutes</button> <a class="btn ghost" href="${esc(HOME)}">Back to the games</a></p>${boardsHtml(d.lb)}`;
+  WHERE="Note Names – start"; document.body.classList.remove("focus","staff-view"); $("#fbar").hidden=true; const u=unitOf(d), ex=exampleOf(d);
+  const dd=t=>{const x=new Date(t);return String(x.getUTCDate()).padStart(2,"0")+"/"+String(x.getUTCMonth()+1).padStart(2,"0")+"/"+x.getUTCFullYear()};
+  $("#sub").textContent=u.title+" · "+d.mins+" minutes a week";
+  $("#card").innerHTML=`<p class="q">Hello ${esc((d.name||"").split(" ")[0])}! This week: ${H(u.title)}</p>
+   <div class="mn">${u.learn.map(x=>`<div>${H(x)}</div>`).join("")}</div>
+   ${ex?`<p class="note">Example: ${H(ex.ask)} <b>${H(ex.want)}</b></p><svg class="stave" id="demo"></svg>`:""}
+   <p>You have <b>${d.mins} minutes</b> and up to <b>${d.maxQs||60} questions</b>. Each question has its own time limit: watch the orange bar. Get 8 out of 10 right and you move up a stage.</p>
+   <p><button class="btn" id="go" type="button">Start my ${d.mins} minutes</button> <a class="btn ghost" href="${esc(HOME)}">Back to the games</a></p>
+   ${d.isTest?`<div class="pv"><p class="q" style="font-size:20px">Try any week</p><p class="note">Only test accounts see this. Nothing is saved.</p><p><select id="pvW" aria-label="Week">${[1,2].map(y=>`<optgroup label="${y===1?"Year 7 course":"Year 8 course"}">${NT.plan(y).map(x=>{ const w=NT.when(y,x.n).map(dd); return `<option value="${y}:${x.n}"${d.unit&&d.unit.y===y&&d.unit.n===x.n?" selected":""}>${x.n}. ${esc(x.title)} (${w.join(", ")||"spare"})</option>`; }).join("")}</optgroup>`).join("")}</select>
+     <select id="pvS" aria-label="Stage">${[1,2,3,4,5].map(n=>`<option value="${n}">Stage ${n}</option>`).join("")}</select> <button class="btn ghost" id="pvG" type="button">Open</button></p></div>`:""}${boardsHtml(d.lb)}`;
   boardsWire(d.lb);
-  stave($("#demo"),[1,3,5,7,0,2,4,6,8],{labels:["F","A","C","E","E","G","B","D","F"],cols:["#a3172e","#a3172e","#a3172e","#a3172e","#1f7a4a","#1f7a4a","#1f7a4a","#1f7a4a","#1f7a4a"]});
-  $("#go").onclick=()=>{$("#card").innerHTML='<p class="note">Starting…</p>'; run("startNotes").then(game).catch(fail)};
+  if(ex) render($("#demo"),ex.draw,{labels:!!(ex.draw.staves&&ex.draw.staves.length===1),col:ex.draw.staves?OKC:""});
+  $("#go").onclick=()=>{ ac(); $("#card").innerHTML='<p class="note">Starting…</p>'; run("startNotes",2).then(game).catch(fail)};
+  if($("#pvG")) $("#pvG").onclick=()=>{ ac(); const [y,n]=$("#pvW").value.split(":").map(Number), un={y:y,n:n}, st=NT.stages(un); game(Object.assign({},d,{preview:true,unit:NT.info(un),stages:st,startStage:Math.min(st.length,Number($("#pvS").value)),left:d.mins*60})); };
 }
 
 function game(d){
-  WHERE="Playing Note Names"; $("#stats").hidden=true; document.body.classList.add("focus"); $("#fbar").hidden=false; $("#fBack").href=HOME; let nR=0,nA=0; const SC=d.scale||null;
-  const ST=d.stages, words=d.words.filter(w=>w.length<=7), MAXQ=d.maxQs||60, QS=d.qSecs||{note:10,acc:12,read:5}; let stage=Math.min(ST.length,Math.max(1,d.startStage||1)), pts=0, streak=0, hist={}, task=null, t0=0, busy=false, asked=0, qTimer=null;
-  const SYM={"#":"♯",b:"♭","":""}, nm=(p,a)=>letter(p)+SYM[a||""];
+  WHERE="Playing Note Names"; $("#stats").hidden=true; document.body.classList.add("focus"); $("#fbar").hidden=false; $("#fBack").href=HOME; let nR=0,nA=0; const SC=d.scale||null, PV=!!d.preview; document.body.classList.toggle("staff-view",PV);
+  const ST=d.stages, MAXQ=d.maxQs||60; let stage=Math.min(ST.length,Math.max(1,d.startStage||1)), pts=0, streak=0, hist={}, Q=null, b=null, opts=null, lastQ="", t0=0, busy=false, asked=0, qTimer=null;
   // queue = OUT.items: every answer is kept on this device until submitNotes confirms it
-  const prev=outLoad(); OUT={who:d.email,week:d.week,items:(prev&&prev.who===d.email&&prev.week===d.week?prev.items:[]),stage:stage}; const queue=OUT.items;
+  const prev=PV?null:outLoad(); if(!PV) OUT={who:d.email,week:d.week,items:(prev&&prev.who===d.email&&prev.week===d.week?prev.items:[]),stage:stage}; const queue=PV?[]:OUT.items;
   let flushing=false; const end=Date.now()+d.left*1000;
-  const flush=()=>{ if(flushing||!queue.length) return Promise.resolve(); flushing=true; SENDING++; const b=queue.splice(0,queue.length); OUT.stage=stage;
-    return run("submitNotes",b,stage).then(()=>{flushing=false; SENDING--; outSave();}).catch(()=>{queue.unshift(...b); outSave(); flushing=false; SENDING--;}); };
-  window.__notesFlush=flush;
+  const flush=()=>{ if(PV||flushing||!queue.length) return Promise.resolve(); flushing=true; SENDING++; const x=queue.splice(0,queue.length); OUT.stage=stage;
+    return run("submitNotes",x,stage).then(()=>{flushing=false; SENDING--; outSave();}).catch(()=>{queue.unshift(...x); outSave(); flushing=false; SENDING--;}); };
+  if(!PV) window.__notesFlush=flush;
   const fl=setInterval(flush,20000);
   const tick=setInterval(()=>{const left=(end-Date.now())/1000; $("#sTime").textContent=fmt(left); const fs=$("#fSub"); if(fs) fs.textContent=fs.textContent.replace(/[\d:]+ left$/,fmt(left)+" left"); if(left<=0) done();},500);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden") flush()});
-  window.addEventListener("pagehide",()=>{ outSave(); flush(); });
+  window.addEventListener("pagehide",()=>{ if(!PV) outSave(); flush(); });
   window.addEventListener("online",()=>{ flush(); });
   let ended=false;
-  function done(){ if(ended) return; ended=true; clearInterval(tick); clearInterval(qTimer); clearInterval(fl); document.onkeydown=null; $("#card").innerHTML='<p class="note">Time is up – saving your score…</p>';
+  function stop(){ ended=true; hush(); clearInterval(tick); clearInterval(qTimer); clearInterval(fl); document.onkeydown=null; }
+  function done(){ if(ended) return; stop(); if(PV) return intro(N); $("#card").innerHTML='<p class="note">All done. Saving your score…</p>';
     FINISHING=true;
-    const finish=n=>{ const b=queue.splice(0,queue.length); OUT.stage=stage;
-      run("finishNotes",b,stage).then(r=>{ FINISHING=false; outSave(); $("#stats").hidden=true;document.body.classList.remove("focus");$("#fbar").hidden=true;result(r)})
-        .catch(e=>{ queue.unshift(...b); outSave();
+    const finish=n=>{ const x=queue.splice(0,queue.length); OUT.stage=stage;
+      run("finishNotes",x,stage,2).then(r=>{ FINISHING=false; outSave(); N=r; $("#stats").hidden=true;document.body.classList.remove("focus");$("#fbar").hidden=true;result(r)})
+        .catch(e=>{ queue.unshift(...x); outSave();
           if(n<4) return setTimeout(()=>finish(n+1),1500*(n+1));   // a dropped connection: try again on its own
           FINISHING=false;
           $("#card").innerHTML='<p class="q">Your answers are safe on this device.</p><p class="note">We could not reach the server just now. Check the connection, then press the button to finish saving.</p><p><button class="btn" type="button" id="again">Finish saving</button></p>';
           $("#again").onclick=()=>{ $("#card").innerHTML='<p class="note">Saving your score…</p>'; FINISHING=true; finish(0); }; }); };
     finish(0); }
-  function cfg(){return ST[stage-1]}
+  const cfg=()=>ST[stage-1], words=()=>gensOf(cfg()).every(g=>g[0]==="word"), need=()=>words()?5:10, most=()=>words()?8:12;   // a stage never lasts longer than this, so everyone meets the whole week's work
   function stats(){ $("#sPts").textContent=pts; $("#sStreak").textContent=streak; $("#sStage").textContent=stage;
     // live grade bar: right / answered and the grade for that percentage, pinned at the top
     const nb=$("#fNum"), gb=$("#fGrade"), was=nb.textContent, p=nA?nR/nA:null, w=p===null?0:Math.round(p*100);
@@ -433,73 +480,70 @@ function game(d){
     $("#fSub").textContent="Stage "+stage+" of "+ST.length+" · Question "+asked+" of "+MAXQ+" · "+fmt((end-Date.now())/1000)+" left";
     if(was!==nb.textContent){ gb.classList.remove("fbump"); void gb.offsetWidth; gb.classList.add("fbump"); } }
   function next(){
-    if(ended) return;
+    if(ended) return; hush();
     if(asked>=MAXQ) return done();   // capped at MAXQ questions a sitting
-    const c=cfg(); busy=false; t0=Date.now();
-    if(c.kind==="note"||c.kind==="acc"){ let p; do{p=rnd(c.pos)}while(task&&task.pos&&task.pos.length===1&&p===task.pos[0]&&c.pos.length>1);
-      const a=c.kind==="acc"?rnd(["#","b"]):""; task={kind:c.kind,pos:[p],acc:[a]}; }
-    else { const w=rnd(words.filter(x=>x.length>=c.min&&x.length<=c.max)); task={kind:"read",word:w,pos:w.split("").map(L=>rnd([0,1,2,3,4,5,6,7,8].filter(p=>letter(p)===L)))}; }
-    if(task.kind==="read"&&task.pos.length!==task.word.length) return next();   // one note for every letter – never more letters than notes
-    if(task.kind==="read") task.opts=null;   // words are typed, not chosen
-    else { const p=task.pos[0], a=task.acc[0], want=nm(p,a);
-      const pool=task.kind==="acc"?[nm(p,a==="#"?"b":"#"),nm(p,""),nm(p+1,a),nm(p-1,a),nm(p+1,a==="#"?"b":"#"),nm(p-1,a==="#"?"b":"#")]:"ABCDEFG".split("");
-      const opts=[want]; while(opts.length<4){const o=rnd(pool); if(opts.indexOf(o)<0) opts.push(o)} task.opts=opts.sort(()=>Math.random()-0.5); }
-    asked++; draw(); startQTimer();
+    Q=NT.make(rnd(gensOf(cfg())),lastQ); lastQ=JSON.stringify(Q); b=NT.build(Q); opts=b.typed?null:NT.options(b);
+    busy=false; t0=Date.now(); asked++; draw(); startQTimer();
   }
-  function startQTimer(){ clearInterval(qTimer); const lim=(task.kind==="read"?QS.read*task.word.length:task.kind==="acc"?QS.acc:QS.note)*1000, s0=Date.now();
-    qTimer=setInterval(()=>{ const f=Math.max(0,1-(Date.now()-s0)/lim), b=$("#qt i"); if(b) b.style.width=(100*f)+"%"; if(f<=0){ clearInterval(qTimer); if(!busy){ document.querySelectorAll("[data-k],#wIn,#wGo").forEach(b=>b.disabled=true); check("",true); } } },200);
+  function startQTimer(){ clearInterval(qTimer); const lim=b.secs*1000, s0=Date.now();
+    qTimer=setInterval(()=>{ const f=Math.max(0,1-(Date.now()-s0)/lim), x=$("#qt i"); if(x) x.style.width=(100*f)+"%"; if(f<=0){ clearInterval(qTimer); if(!busy){ document.querySelectorAll("[data-k],#wIn,#wGo").forEach(e=>e.disabled=true); check("",true); } } },200);
   }
   function draw(){
-    const c=cfg(), h=hist[stage]||[], need=task.kind==="read"?5:10, right=h.slice(-need).filter(Boolean).length;
-    const ask=task.kind==="read"?`Type the word these ${task.pos.length} notes spell`:task.kind==="acc"?"Name this note – letter and sharp or flat":"Which note is this?";
-    $("#card").innerHTML=`<p style="margin:0"><span class="chip">Stage ${stage} of ${ST.length} · ${esc(c.name)}</span> <span class="note">Question ${asked} of ${MAXQ}</span></p>
-      <div class="meter" title="Progress to the next stage"><i style="width:${Math.min(100,100*right/(need*0.8))}%"></i></div>
-      <p class="q">${ask}</p><svg class="stave" id="st"></svg>
+    const c=cfg(), n=need(), right=(hist[stage]||[]).slice(-n).filter(Boolean).length, long=opts&&opts.some(o=>plain(o).length>6), can=(b.play&&b.play.length)||b.beat;
+    $("#card").innerHTML=`<p style="margin:0"><span class="chip">Stage ${stage} of ${ST.length} · ${H(c.name)}</span> <span class="note">Question ${asked} of ${MAXQ}</span></p>
+      <div class="meter" title="Progress to the next stage"><i style="width:${Math.min(100,100*right/(n*0.8))}%"></i></div>
+      <p class="q">${H(b.ask)}</p>${b.big?`<p class="bigw">${H(b.big)}</p>`:""}
+      ${b.draw?`<svg class="stave" id="st" role="img" aria-label="Music notation"${b.ear?" hidden":""}></svg>`:""}
+      ${can?`<p class="hear"><button class="btn ghost" type="button" id="hear">▶ ${b.ear?"Play again":"Hear it"}</button>${b.ear&&b.draw?' <button class="btn ghost" type="button" id="show">Show the notes</button>':""}</p>`:""}
       <div class="qt" id="qt" title="Time left for this question"><i style="width:100%"></i></div>
-      ${task.opts?`<div class="keys">${task.opts.map((o,i)=>`<button class="key" type="button" data-k="${esc(o)}"><span style="font-size:13px;color:var(--muted);display:block">${i+1}</span>${esc(o)}</button>`).join("")}</div>`
-        :`<form class="word" id="wForm" autocomplete="off"><input id="wIn" maxlength="${task.pos.length}" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Type the word"><button class="btn" id="wGo" type="submit">Check</button></form>`}
+      ${opts?`<div class="keys${long?" long":""}">${opts.map((o,i)=>`<button class="key" type="button" data-i="${i}" data-k="${esc(o)}"><span class="kn">${i+1}</span>${H(o)}</button>`).join("")}</div>`
+        :`<form class="word" id="wForm" autocomplete="off"><input id="wIn" maxlength="${b.want.length}" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Type the word"><button class="btn" id="wGo" type="submit">Check</button></form>`}
       <div class="fb" id="fb"></div>
-      <p class="note">${task.opts?"Tap an answer, or press 1–4.":"Type one letter for each note, then press Enter."} Spaces: FACE in the space · Lines: Every Good Boy Deserves Football</p>`;
-    stave($("#st"),task.pos,{acc:task.acc});
-    document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>key(b.dataset.k));
+      <p class="note">${opts?"Tap an answer, or press 1–"+opts.length+".":"Type one letter for each note, then press Enter."}</p>`;
+    if(b.draw) render($("#st"),b.draw);
+    if($("#hear")) $("#hear").onclick=()=>sound(b);
+    if($("#show")) $("#show").onclick=()=>{ const s=$("#st"); s.hidden=false; s.removeAttribute("hidden"); $("#show").remove(); };
+    if(b.ear&&soundOn()) sound(b);
+    document.querySelectorAll("[data-k]").forEach(e=>e.onclick=()=>key(e.dataset.k));
     const f=$("#wForm"); if(f){ const inp=$("#wIn"); inp.addEventListener("input",()=>{inp.value=inp.value.toUpperCase().replace(/[^A-G]/g,"")}); inp.focus(); f.onsubmit=e=>{e.preventDefault(); if(busy||!inp.value) return; inp.disabled=true; $("#wGo").disabled=true; check(inp.value.toUpperCase()); }; }
     stats();
   }
-  function key(v){ if(busy) return; document.querySelectorAll("[data-k]").forEach(b=>{b.disabled=true; if(b.dataset.k===v) b.style.borderColor="var(--accent)"}); check(v); }
-  document.onkeydown=e=>{ const n=Number(e.key); if(n>=1&&n<=4&&task&&task.opts&&!busy&&!e.ctrlKey&&!e.metaKey){e.preventDefault();key(task.opts[n-1])} };
+  function key(v){ if(busy) return; document.querySelectorAll("[data-k]").forEach(e=>{e.disabled=true; if(e.dataset.k===v) e.style.borderColor="var(--accent)"}); check(v); }
+  document.onkeydown=e=>{ const n=Number(e.key); if(opts&&n>=1&&n<=opts.length&&!busy&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();key(opts[n-1])} };
+  function item(ans,secs){ if(d.unit) return {stage:stage,q:Q,ans:ans,secs:secs};
+    const a=Q.a===1?"#":Q.a===-1?"b":""; return Q.k==="word"?{stage:stage,task:"read",pos:Q.pos,acc:[],word:b.want,ans:ans,secs:secs}:{stage:stage,task:a?"acc":"note",pos:[Q.p],acc:[a],word:"",ans:ans,secs:secs}; }
   function check(ans,timeUp){
     if(ended) return;
-    busy=true; clearInterval(qTimer); const c=cfg(), want=task.kind==="read"?task.pos.map(letter).join(""):nm(task.pos[0],task.acc[0]), ok=!timeUp&&ans===want, secs=(Date.now()-t0)/1000;
-    queue.push({stage:stage,task:task.kind,pos:task.pos,acc:task.acc||[],word:task.word||"",ans:ans,secs:Math.round(secs*10)/10}); OUT.stage=stage; outSave(); if(queue.length>=6) flush();
+    busy=true; clearInterval(qTimer); const want=b.want, ok=!timeUp&&ans===want, secs=Math.round((Date.now()-t0)/100)/10;
+    if(!PV){ queue.push(item(ans,secs)); OUT.stage=stage; outSave(); if(queue.length>=6) flush(); }
     (hist[stage]=hist[stage]||[]).push(ok); nA++; if(ok) nR++;
-    if(ok){ streak++; pts+=want.length; } else streak=0;
-    window.lgChime&&lgChime(ok); const fb=$("#fb"), svg=$("#st");
-    if(ok) { fb.className="fb ok"; fb.textContent=rnd(["Brilliant!","Yes – spot on!","Great reading!","Nailed it!","Superb!"])+(streak>=5?` – ${streak} in a row`:""); }
-    else { fb.className="fb no"; if(timeUp) fb.textContent="⏱ Time's up! ";
-      if(task.kind!=="read"){ const p=task.pos[0]; fb.textContent=(timeUp?"⏱ Time's up – ":"Nearly! ")+`This note is ${want}. `+(p<0||p>8?"It sits outside the stave – count on from the nearest line or space.":p%2?"It is in a space – FACE in the space.":"It is on a line – Every Good Boy Deserves Football."); stave(svg,task.pos,{labels:[want],cols:["#1f7a4a"],acc:task.acc}); }
-      else { fb.textContent=(timeUp?"⏱ Time's up – ":"Nearly! ")+`The notes spell ${want}.`; stave(svg,task.pos,{labels:want.split(""),cols:want.split("").map(()=>"#1f7a4a")}); } }
-    document.querySelectorAll("[data-k]").forEach(b=>{ if(b.dataset.k===want){b.style.background="var(--good-soft)";b.style.borderColor="var(--good)"} });
+    if(ok){ streak++; pts+=b.typed?want.length:1; } else streak=0;
+    hush(); window.lgChime&&lgChime(ok); const fb=$("#fb"), svg=$("#st");
+    if(ok){ fb.className="fb ok"; fb.textContent=rnd(["Brilliant!","Yes, spot on!","Great work!","Nailed it!","Superb!"])+(streak>=5?` ${streak} in a row.`:""); }
+    else { fb.className="fb no"; fb.innerHTML=(timeUp?"⏱ Time’s up. ":"Nearly! ")+H(b.why); if(svg){ svg.hidden=false; svg.removeAttribute("hidden"); if(b.draw.staves) render(svg,b.draw,{labels:true,col:OKC}); } }
+    document.querySelectorAll("[data-k]").forEach(e=>{ if(e.dataset.k===want){e.style.background="var(--good-soft)";e.style.borderColor="var(--good)"} });
     stats();
-    const h=hist[stage], need=task.kind==="read"?5:10;
-    if(stage<ST.length && h.length>=need && h.slice(-need).filter(Boolean).length>=Math.ceil(need*0.8)){
-      stage++; setTimeout(()=>{ if(ended) return; window.lgChime&&lgChime("up"); $("#fb").className="fb up"; $("#fb").textContent=`Stage up! Now stage ${stage}: ${ST[stage-1].name}`; },ok?400:1600); setTimeout(next,ok?2000:3400); return; }
-    setTimeout(next,ok?650:2200);
+    const h=hist[stage], n=need(), up=h.length>=n&&h.slice(-n).filter(Boolean).length>=Math.ceil(n*0.8), wait=ok?650:Math.min(6500,2200+28*b.why.length);
+    if(stage<ST.length&&(up||(d.unit&&h.length>=most()))){
+      stage++; OUT.stage=PV?OUT.stage:stage; setTimeout(()=>{ if(ended) return; window.lgChime&&lgChime("up"); $("#fb").className="fb up"; $("#fb").innerHTML=(up?"Stage up! ":"On to ")+`Stage ${stage}: ${H(ST[stage-1].name)}`; },ok?400:wait-600); setTimeout(next,ok?2000:wait+1200); return; }
+    setTimeout(next,wait);
   }
+  if(PV) $("#fBack").onclick=e=>{ if(ended) return; e.preventDefault(); e.stopPropagation(); stop(); $("#fBack").onclick=null; intro(N); };
   stats(); next();
 }
 
 function result(d){
-  WHERE="Note Names – finished"; const r=d.result||{points:0,pct:0,tries:0,stage:1,words:0};
-  const msg=r.pct>=0.8?"Superb reading – keep it up!":r.pct>=0.5?"Good work – you are getting faster every week.":"Well done for sticking at it – next week will be even better.";
-  $("#card").innerHTML=`<p class="q">This week's Note Names is done!</p><p>${msg}</p>
+  WHERE="Note Names – finished"; const r=d.result||{points:0,pct:0,tries:0,stage:1,words:0}, u=unitOf(d); $("#sub").textContent=u.title+" · "+d.mins+" minutes a week";
+  const msg=r.pct>=0.8?"Superb work. Keep it up!":r.pct>=0.5?"Good work. You are getting stronger every week.":"Well done for sticking at it. Every week builds on the last.";
+  $("#card").innerHTML=`<p class="q">Done for this week: ${H(u.title)}</p><p>${msg}</p>
     <div class="mn"><div><b style="font-size:28px">${r.points}</b><br>points</div><div><b style="font-size:28px">${Math.round(r.pct*100)}%</b><br>right (${r.right||0} of ${r.tries})</div>
-    <div><b style="font-size:28px">Stage ${r.stage}</b><br>${esc((d.stages[r.stage-1]||{}).name||"")}</div><div><b style="font-size:28px">${r.words}</b><br>words spelled</div></div>
+    <div><b style="font-size:28px">Stage ${r.stage}</b><br>${H((d.stages[r.stage-1]||{}).name||"")}</div><div><b style="font-size:28px">${r.words}</b><br>words spelled</div></div>
     ${d.history&&d.history.length?`<p class="q" style="font-size:20px">Your last few weeks</p><table><tr><th>Week of</th><th>Points</th><th>Right</th><th>Stage</th></tr>${d.history.map(h=>`<tr><td>${esc(h.week)}</td><td>${h.points}</td><td>${Math.round(h.pct*100)}%</td><td>${h.stage}</td></tr>`).join("")}</table>`:""}
     ${boardsHtml(d.lb)}
     <p class="note">A new Note Names opens every Monday. Your teacher can see your score.</p>
     <p><a class="btn" href="${esc(HOME)}">Back to the games</a> ${d.isTest?'<button class="btn ghost" id="reset" type="button">Play again (test account)</button>':""}</p>`;
   boardsWire(d.lb);
-  if($("#reset")) $("#reset").onclick=()=>{$("#card").innerHTML='<p class="note">Clearing…</p>'; run("resetNotes").then(x=>{N=x;intro(x)}).catch(fail)};
+  if($("#reset")) $("#reset").onclick=()=>{$("#card").innerHTML='<p class="note">Clearing…</p>'; run("resetNotes",2).then(x=>{N=x;intro(x)}).catch(fail)};
 }
 
 // Start: the font first (instant once it is on this device), then the pupil's state
