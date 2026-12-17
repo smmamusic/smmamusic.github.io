@@ -14,6 +14,13 @@
       (by ? '<span class="by">' + esc(by) + '</span>' : '') + '</span>' + (right ? '<span class="pr">' + right + '</span>' : '') + '<span class="go" aria-hidden="true">›</span></button></li>';
   }
   function list(h, items) { return items.length ? (h ? '<h3>' + esc(h) + '</h3>' : '') + '<ul class="tiles">' + items.join('') + '</ul>' : ''; }
+  // 17 Dec 2026: set works under area of study headings (SMMA_AOS in config.js)
+  function works(level, games, m, live) {
+    var t = function (x) { return tile(g(x.id), short(x.title), x.work, prog(m, x, live)); };
+    if (!games.length) return '';
+    if (!window.SMMA_AOS) return list('Listening games', games.map(t));
+    return '<h3>Listening games</h3>' + window.SMMA_AOS.group(level, games).map(function (a) { return '<h4>' + esc(a.h) + '</h4>' + list('', a.items.map(t)); }).join('');
+  }
   function prog(m, x, live) {
     var p = live && (m.prog || {})[x.id];
     if (!p) return x.n ? esc(x.n) + ' questions' : '';
@@ -36,7 +43,7 @@
     var gc = games.filter(function (x) { return x.level === 'gcse'; });
     if (gc.length || m.compose || m.vocab) out.push({ k: 'gcse', tab: 'GCSE', h: 'GCSE', d: 'Pearson Edexcel 1MU0', parts: [
       list('Dictation', [tile(g('dictation'), 'Dictation', 'Melodic and rhythmic dictation, set out like Question 7.', '')]),
-      list('Listening games', gc.map(function (x) { return tile(g(x.id), short(x.title), x.work, prog(m, x, live)); })),
+      works('gcse', gc, m, live),
       list('Interactive games', [].concat(
         P && P.krillionGcse ? [tile(P.krillionGcse, 'Music Krillion', 'Set-work listening and every term in the GCSE glossary. Type any correct answer: the rarer it is, the deeper you dive.', '')] : [],
         puzz('gcse'),
@@ -47,7 +54,7 @@
     var al = games.filter(function (x) { return x.level === 'alevel'; });
     if (al.length) out.push({ k: 'alevel', tab: 'A level', h: 'A level', d: 'Pearson Edexcel 9MU0', parts: [
       list('Dictation', [tile(g('dictation'), 'Dictation', 'Melodic and rhythmic dictation, set out like Question 4.', '')]),
-      list('Listening games', al.map(function (x) { return tile(g(x.id), short(x.title), x.work, prog(m, x, live)); })),
+      works('alevel', al, m, live),
       list('Interactive games', [].concat(
         P && P.krillion ? [tile(P.krillion, 'Music Krillion', 'Seven set-work questions a day. Type any correct answer: the rarer it is, the deeper you dive.', '')] : [],
         puzz('alevel'),
