@@ -37,7 +37,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{padding:6px 8px;b
 .err{color:#b4232c;font-weight:700}
 .qt{height:6px;border-radius:6px;background:var(--line);overflow:hidden}.qt i{display:block;height:100%;background:var(--hot);transition:width .25s linear}
 .word{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.word input{font:inherit;font-family:var(--display);font-weight:800;font-size:clamp(22px,5vw,32px);width:min(70vw,360px);text-align:center;letter-spacing:.35em;text-transform:uppercase;padding:10px;border:2px solid var(--line);border-radius:10px}
-.keys.long{grid-template-columns:1fr 1fr}.keys.long .key{font-size:17px;font-weight:700;line-height:1.25;padding:12px 10px;min-height:64px}.kn{font-size:13px;color:var(--muted);display:block;font-weight:400}.bigw{font-size:clamp(24px,5vw,34px);font-weight:700;margin:0;text-align:center;padding:16px;border:1px solid var(--line);border-radius:12px}.hear{margin:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.pv{border-top:1px solid var(--line);padding-top:12px}.panel{grid-template-columns:minmax(0,1fr)}.pv select{font:inherit;width:100%;font-size:16px;padding:9px;max-width:100%;border:1px solid var(--line);border-radius:10px;margin:0 0 8px}.stave{max-height:46vh}
+.keys.long{grid-template-columns:1fr 1fr}.keys.long .key{font-size:17px;font-weight:700;line-height:1.25;padding:12px 10px;min-height:64px}.kn{font-size:13px;color:var(--muted);display:block;font-weight:400}.bigw{font-size:clamp(24px,5vw,34px);font-weight:700;margin:0;text-align:center;padding:16px;border:1px solid var(--line);border-radius:12px}.hear{margin:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.pv{border-top:1px solid var(--line);padding-top:12px}.panel{grid-template-columns:minmax(0,1fr)}.pv select{font:inherit;width:100%;font-size:16px;padding:9px;max-width:100%;border:1px solid var(--line);border-radius:10px;margin:0 0 8px}.stave{max-height:46vh}.mt{font-family:MetDemo;font-weight:400;font-size:1.08em;line-height:0;margin:0 .03em 0 .06em;-webkit-text-stroke:.018em currentColor}
 .word input:focus{outline:3px solid var(--accent);outline-offset:2px}
 [hidden]{display:none!important}
 </style>
@@ -294,8 +294,8 @@ html.dark .fb.up{color:#d4af37}
   </header>
   <section class="panel" id="card" aria-live="polite"><p class="note">Loading…</p></section>
 </div>
-<script src="notes-course.js?v=20261217b"></script>
-<script src="notes-glyphs.js?v=20261217b"></script>
+<script src="notes-course.js?v=20261217c"></script>
+<script src="notes-glyphs.js?v=20261217c"></script>
 <script>
 /* Note Names (Years 7 and 8), rebuilt for the SMMA Music app (8 Dec 2026) from NotesPage.html in Apps Script.
    Same server functions, same arguments, same order: getNotes, startNotes, submitNotes(items, stage), finishNotes(items, stage),
@@ -342,58 +342,79 @@ function fontReady(){
 /* ---------- notation: MetDemo for clefs, sharps, flats, naturals and minims; outlines (Noto Music, open licence) for the signs MetDemo lacks ---------- */
 const INKC="#1b2130", OKC="#1f7a4a", S=20, NS="http://www.w3.org/2000/svg", GL=NOTE_GLYPHS;
 function el(n,a,parent){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);parent&&parent.appendChild(e);return e}
-const INK={};   // the visible ink of a MetDemo glyph at 200px, measured on a canvas (SVG getBBox only gives the font's line box)
-function ink(ch){ if(INK[ch]) return INK[ch]; const c=document.createElement("canvas"); c.width=500; c.height=700; const g=c.getContext("2d",{willReadFrequently:true}); g.font="200px MetDemo"; g.fillText(ch,150,450);
-  const d=g.getImageData(0,0,500,700).data; let x0=1e9,y0=1e9,x1=-1,y1=-1; for(let y=0;y<700;y++) for(let x=0;x<500;x++) if(d[(y*500+x)*4+3]>100){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
-  return INK[ch]=x1<0?null:{x:x0-150,y:y0-450,w:x1-x0+1,h:y1-y0+1}; }
-const MET={G:":",F:"$","#":"G",b:"H",n:"J"}, HT={G:7,F:3.2,C:4.05,"#":2.7,b:2.4,n:2.7,x:1.05,bb:2.4};
-// symbol k, its ink h high and centred on (cx,cy)
-function sym(svg,k,cx,cy,h,col,rot){ col=col||INKC; const m=MET[k], b=HASFONT&&m&&ink(m);
-  if(b){ const z=h/b.h, t=el("text",{x:0,y:0,"font-size":200,style:"font-family:MetDemo",fill:col,transform:`translate(${cx-(b.x+b.w/2)*z},${cy-(b.y+b.h/2)*z}) scale(${z})`},svg); t.textContent=m; return t; }
-  const g=GL[k], z=h/g.b[3]; return el("path",{d:g.d,fill:col,transform:`${rot?`rotate(180 ${cx} ${cy}) `:""}translate(${cx-(g.b[0]+g.b[2]/2)*z},${cy-(g.b[1]+g.b[3]/2)*z}) scale(${z})`},svg); }
-const ACK={"-2":"bb","-1":"b","0":"n","1":"#","2":"x"}, ACW={"-2":1.5,"-1":.85,"0":.75,"1":1,"2":1.1};
-function accid(svg,a,x,y,col){ const k=ACK[a]; sym(svg,k,x,y-(a<0?S*.62:0),S*HT[k],col); }
+const HC=.095, FB=.185, EM=S*4.13;   // MetDemo at its own proportions: at this size its stave has exactly our line spacing, so every sign keeps the size it was designed at
+// visible edges of each MetDemo sign in ems [left, bottom, right, top], read from the font file
+const MB={":":[.018,-.526,.649,1.27],"$":[.006,-.017,.736,.862],G:[.036,-.063,.303,.808],H:[.056,-.04,.344,.783],J:[.044,-.027,.287,.785],W:[.042,-.027,.393,.822],Q:[.04,-.026,.367,.768],E:[.052,-.026,.613,.78],A:[.08,-.035,.365,.715],S:[.088,.089,.351,.55],U:[-.091,.675,.168,.768],
+ 0:[.006,-.009,.396,.5],1:[.005,0,.257,.501],2:[.007,0,.456,.501],3:[.002,-.115,.435,.51],4:[0,-.109,.462,.502],5:[.005,-.116,.441,.502],6:[.007,-.012,.442,.69],7:[-.004,-.118,.399,.5],8:[.003,-.01,.448,.693],9:[-.001,-.118,.432,.508]};
+const MET={G:":",F:"$","#":"G",b:"H",n:"J"};
+// MetDemo sign ch with the left edge of its ink at x and its baseline at y
+function met(svg,ch,x,y,col,at,z){ z=EM*(z||1); const t=el("text",Object.assign({x:x-MB[ch][0]*z,y:y,"font-size":z,style:"font-family:MetDemo",fill:col||INKC},at||{}),svg); t.textContent=ch; return t; }
+// outline sign k, h high and centred on (cx,cy)
+function sym(svg,k,cx,cy,h,col){ const g=GL[k], z=h/g.b[3]; return el("path",{d:g.d,fill:col||INKC,transform:`translate(${cx-(g.b[0]+g.b[2]/2)*z},${cy-(g.b[1]+g.b[3]/2)*z}) scale(${z})`},svg); }
+const CLX=24, CLW=68;   // every example opens with its clef here, then key signature, then time signature
+function clef(svg,c,bot){ const yOf=p=>bot-p*S/2;
+  if(c==="t"){ HASFONT?met(svg,":",CLX,bot-.105*EM):sym(svg,"G",CLX+26,yOf(2)-.88*S,7*S); }
+  else if(c==="b"){ HASFONT?met(svg,"$",CLX,bot-.105*EM):sym(svg,"F",CLX+30,yOf(8)+1.58*S,3.2*S); }
+  else sym(svg,"C",CLX+28,yOf(c==="a"?4:6),4.05*S); }
+function stave(svg,top,W,c){ for(let k=0;k<5;k++) line(svg,14,top+k*S,W-10,top+k*S,2); clef(svg,c,top+4*S); }
+const ACK={"-2":"bb","-1":"b","0":"n","1":"#","2":"x"}, ACW={"-2":2.1,"-1":1.19,"0":1,"1":1.1,"2":1.45}, ACH={"#":3.5,b:3.3,n:3.3,x:1.4,bb:3.3};   // widths and heights in stave spaces
+function accid(svg,a,x,y,col,z){ z=z||1; const k=ACK[a], m=MET[k], e=EM*z, w=ACW[a]*S*z;
+  if(a==2) return sym(svg,"x",x,y,ACH.x*S*z,col);
+  if(!HASFONT) return sym(svg,k,x,y-(a<0?S*z*.95:0),S*z*ACH[k],col);
+  if(a==-2){ met(svg,"H",x-w/2,y+FB*e,col,null,z); return met(svg,"H",x-w/2+.92*S*z,y+FB*e,col,null,z); }
+  return met(svg,m,x-w/2,y+(a<0?FB:a==0?.379:.3725)*e,col,null,z); }
 const line=(svg,x1,y1,x2,y2,w,c)=>el("line",{x1:x1,y1:y1,x2:x2,y2:y2,stroke:c||INKC,"stroke-width":w||2},svg);
-const label=(svg,x,y,t,size,col,anchor)=>{const e=el("text",{x:x,y:y,"text-anchor":anchor||"middle","font-size":size||26,"font-weight":700,style:"font-family:Arial,Arimo,sans-serif",fill:col||INKC},svg); e.textContent=t; return e};
+const label=(svg,x,y,t,size,col,anchor)=>{const e=el("text",{x:x,y:y,"text-anchor":anchor||"middle","font-size":size||26,"font-weight":700,style:"font-family:Arial,Arimo,sans-serif",fill:col||INKC},svg); String(t).split(/([♯♭♮])/).forEach(c=>{ const m={"♯":"G","♭":"H","♮":"J"}[c]; if(m&&HASFONT) el("tspan",{style:"font-family:MetDemo;font-weight:400"},e).textContent=m; else if(c) e.appendChild(document.createTextNode(c)); }); return e};
 const plain=s=>String(s).replace(/𝄪/g,"x").replace(/𝄫/g,"♭♭");
-function minim(svg,x,y,down,col){ const b=HASFONT&&ink("W"); if(b){ const k=4*S/b.h; const t=el("text",{x:0,y:0,"font-size":200,style:"font-family:MetDemo",fill:col,transform:(down?`rotate(180 ${x} ${y}) `:"")+`translate(${x-(b.x+b.w/2)*k},${y+.5*S-(b.y+b.h)*k}) scale(${k})`},svg); t.textContent="W"; return; }
+function minim(svg,x,y,down,col){ const l=x-.1755*EM, at=down?{transform:`rotate(180 ${x} ${y})`}:null; if(HASFONT){ met(svg,"W",l,y+HC*EM,col,at); return; }
   sym(svg,"h0",x,y,S*1.05,col); const sx=x+(down?-1:1)*S*.55; line(svg,sx,y,sx,y+(down?1:-1)*3.5*S,2,col); }
-const KSP={s:[8,5,9,6,3,7,4],f:[4,7,3,6,2,5,1]}, KSO={t:0,b:-2,a:-1,n:1};
-function keysig(svg,c,f,x,yOf){ const n=Math.abs(f); for(let i=0;i<n;i++){ const p=(f>0?KSP.s:KSP.f)[i]+KSO[c]; accid(svg,f>0?1:-1,x+i*S*.95,yOf(p)); } return n*S*.95; }
+const KG=S*1.14, KSP={s:[8,5,9,6,3,7,4],f:[4,7,3,6,2,5,1]}, KSO={t:0,b:-2,a:-1,n:1};
+function keysig(svg,c,f,x,yOf){ const n=Math.abs(f); for(let i=0;i<n;i++){ const p=(f>0?KSP.s:KSP.f)[i]+KSO[c]; accid(svg,f>0?1:-1,x+i*KG,yOf(p)); } return n*KG; }
 function drawStaves(svg,D,o){
-  const pOf=(c,n)=>n.d-NT.BASE[c], cols=Math.max(1,...D.staves.map(s=>s.items.length)), kw=Math.max(...D.staves.map(s=>Math.abs(s.f)))*S*.95, W=cols>9?960:cols>6?760:640, X0=96+kw+(kw?14:0); let y=0; const ys=[];
-  D.staves.forEach((s,i)=>{ const P=[].concat(...s.items.map(it=>it.n.map(n=>pOf(s.c,n)))), hi=Math.max(11,...P), lo=Math.min(-2,...P); const top=y+(hi-8)*S/2+24, bot=top+4*S, yOf=p=>bot-p*S/2; ys.push([top,bot]); y=bot+(-lo)*S/2+22+(o.labels?30:0); const ly=y-8;
-    for(let k=0;k<5;k++) line(svg,14,top+k*S,W-10,top+k*S,2); line(svg,W-10,top,W-10,bot,2);
-    if(s.c==="t") sym(svg,"G",50,yOf(2)-.88*S,7*S); else if(s.c==="b") sym(svg,"F",50,yOf(8)+1.58*S,HT.F*S); else sym(svg,"C",50,yOf(s.c==="a"?4:6),HT.C*S);
-    if(s.f) keysig(svg,s.c,s.f,96,yOf);
+  const pOf=(c,n)=>n.d-NT.BASE[c], cols=Math.max(1,...D.staves.map(s=>s.items.length)), kw=Math.max(...D.staves.map(s=>Math.abs(s.f)))*KG, one=D.staves.every(s=>s.items.every(it=>it.n.length===1)), W=cols>13?1120:cols>9?1000:cols>6?800:640, X0=CLX+CLW+12+kw+(kw?14:0); let y=0; const ys=[];
+  D.staves.forEach((s,i)=>{ const P=[].concat(...s.items.map(it=>[].concat(...it.n.map(n=>{ const p=pOf(s.c,n), k=n.a!==NT.ks(((n.d%7)+7)%7,s.f); return k?[p,p+(n.a===2?1:n.a<0?4:2.6),p-(n.a===2?1:n.a<0?1:2.6)]:[p]; })))), hi=Math.max(11,...P), lo=Math.min(-2,...P); const top=y+(hi-8)*S/2+24, bot=top+4*S, yOf=p=>bot-p*S/2; ys.push([top,bot]); y=bot+(-lo)*S/2+22+(o.labels?30:0); const ly=y-8;
+    stave(svg,top,W,s.c); line(svg,W-10,top,W-10,bot,2);
+    if(s.f) keysig(svg,s.c,s.f,CLX+CLW+22,yOf);
     const gap=Math.min(120,(W-X0-30)/cols), off=cols===1?(W-X0-30-gap)/2:cols<4?(W-X0-30-gap*cols)/2:0;
     s.items.forEach((it,j)=>{ const x=X0+off+gap*(j+.5), ns=it.n.slice().sort((a,b)=>a.d-b.d), col=o.col||INKC; let shift=false, last=null; const used=[];
       ns.forEach(n=>{ const p=pOf(s.c,n); shift=last!==null&&n.d-last===1?!shift:false; last=n.d; const nx=x+(shift?S*1.55:0);
         for(let q=-2;q>=p;q-=2) line(svg,nx-S*1.15,yOf(q),nx+S*1.15,yOf(q),2); for(let q=10;q<=p;q+=2) line(svg,nx-S*1.15,yOf(q),nx+S*1.15,yOf(q),2);
-        if(it.min) minim(svg,nx,yOf(p),p>=4,col); else sym(svg,"w",nx,yOf(p),S*1.02,col); });
-      ns.slice().reverse().forEach(n=>{ if(n.a===NT.ks(((n.d%7)+7)%7,s.f)) return; let c=0; while(used.some(u=>u.c===c&&Math.abs(u.d-n.d)<6)) c++; used.push({c:c,d:n.d}); accid(svg,n.a,x-S*(1.15+ACW[n.a]/2+.1)-c*S*1.15,yOf(pOf(s.c,n)),col); });
+        if(it.min||one) minim(svg,nx,yOf(p),p>=4,col); else sym(svg,"w",nx,yOf(p),S*1.02,col); });
+      ns.slice().reverse().forEach(n=>{ if(n.a===NT.ks(((n.d%7)+7)%7,s.f)) return; let c=0; while(used.some(u=>u.c===c&&Math.abs(u.d-n.d)<7)) c++; used.push({c:c,d:n.d}); accid(svg,n.a,x-S*((one?.72:.9)+.28+ACW[n.a]/2)-c*S*1.3,yOf(pOf(s.c,n)),col); });
       if(o.labels) label(svg,x,ly,ns.map(n=>plain(NT.nm(n))).join(" "),cols>9?20:24,col); }); });
   if(D.grand&&ys.length>1){ const a=ys[0][0], b=ys[1][1], m=(a+b)/2; line(svg,14,a,14,b,2); line(svg,W-10,a,W-10,b,2); el("path",{d:`M11 ${a}C-4 ${a+40} 12 ${m-34} 0 ${m}C12 ${m+34} -4 ${b-40} 11 ${b}C2 ${b-40} 18 ${m+34} 3 ${m}C18 ${m-34} 2 ${a+40} 11 ${a}Z`,fill:INKC},svg); svg.setAttribute("viewBox",`-6 0 ${W+6} ${y}`); }
   else svg.setAttribute("viewBox",`0 0 ${W} ${y}`); }
-/* rhythms on one line: notes in one token share a beam */
-const REST={4:"r1",2:"r2",1:"r4",.5:"r8",.25:"r16"}, RH={r1:.55,r2:.55,r4:3,r8:1.85,r16:2.8};
-function restAt(svg,v,x,y,z){ const k=REST[v]; if(v>=2) line(svg,x-S*z,y-(v===4?.27*S*z:-.27*S*z),x+S*z,y-(v===4?.27*S*z:-.27*S*z),2); const g=GL[k], h=RH[k]*S*z; el("path",{d:v>=2?`M0 0H1V1H0Z`:g.d,fill:INKC,transform:v>=2?`translate(${x-S*.6*z},${y-S*.27*z}) scale(${1.2*S*z},${.54*S*z})`:`translate(${x-(g.b[0]+g.b[2]/2)*h/g.b[3]},${y-(g.b[1]+g.b[3]/2)*h/g.b[3]}) scale(${h/g.b[3]})`},svg); }
-function headAt(svg,v,x,y,z){ sym(svg,v==="w"?"w":v==="h"?"h0":"q0",x,y,S*1.05*z); if(v!=="w") line(svg,x+S*.54*z,y-2*z,x+S*.54*z,y-3.5*S*z,2.2*z); }
-function flag(svg,k,x,y,z){ const g=GL[k], q=S*z/252; el("path",{d:g.d,fill:INKC,transform:`translate(${x+S*.5*z},${y-3.5*S*z}) scale(${q}) translate(${-g.b[0]},${-g.b[1]})`},svg); }
-const dot=(svg,x,y,r)=>el("circle",{cx:x,cy:y,r:r||4,fill:INKC},svg);
-function drawOne(svg,q){ svg.setAttribute("viewBox","0 0 640 190"); const z=1.5, x=320, v={1:"w",2:"h",4:"q",8:"e",16:"s"}[q.v], y=q.rest?95:150; if(q.rest) restAt(svg,4/q.v,x,y,z); else { headAt(svg,v,x,y,z); if(v==="e") flag(svg,"f8",x,y,z); if(v==="s") flag(svg,"f16",x,y,z); } if(q.dot) dot(svg,x+S*1.35*z,y-(q.rest?6:0),5); }
-function drawRhythm(svg,r,bar){ const T=r.split(" ").map(NT.rtok), wOf=n=>26+26*Math.sqrt(n.len), tot=T.reduce((a,t)=>a+t.n.reduce((b,n)=>b+wOf(n),0)+10,0), W=Math.max(640,tot+60), y=118; let x=(W-tot)/2; svg.setAttribute("viewBox",`0 0 ${W} 160`);
-  if(bar){ line(svg,x-14,y-50,x-14,y+20,2); }
-  T.forEach(t=>{ const xs=[]; t.n.forEach(n=>{ const cx=x+14; xs.push(cx); if(n.rest) restAt(svg,n.v==="w"?4:n.v==="h"?2:n.v==="q"?1:n.v==="e"?.5:.25,cx,y-26,1); else headAt(svg,n.v,cx,y,1); if(n.dot) dot(svg,cx+S*1.1,y-(n.rest?30:0),3.4); x+=wOf(n); }); x+=10;
-    if(t.n[0].rest) return; const ty=y-3.5*S, sx=i=>xs[i]+S*.54, beam=(a,b,l)=>el("rect",{x:a-1,y:ty+l*9,width:b-a+2,height:6,fill:INKC},svg);
-    if(t.n.length===1){ const v=t.n[0].v; if(v==="e") flag(svg,"f8",xs[0],y,1); if(v==="s") flag(svg,"f16",xs[0],y,1); return; }
-    const L=t.n.length; beam(sx(0),sx(L-1),0); for(let i=0;i<L;i++) if(t.n[i].v==="s"){ if(i+1<L&&t.n[i+1].v==="s") beam(sx(i),sx(i+1),1); else if(!(i>0&&t.n[i-1].v==="s")) beam(i?sx(i)-11:sx(i),i?sx(i):sx(i)+11,1); }
-    if(t.tri) label(svg,(sx(0)+sx(L-1))/2,ty-8,"3",18); });
-  if(bar){ line(svg,x+2,y-50,x+2,y+20,2); } }
-function drawTS(svg,ts){ svg.setAttribute("viewBox","0 0 640 150"); const top=32; for(let k=0;k<5;k++) line(svg,200,top+k*S,440,top+k*S,2); ts.split("/").forEach((n,i)=>{ el("text",{x:320,y:top+(i+1)*2*S-2,"text-anchor":"middle","font-size":54,"font-weight":700,style:"font-family:Georgia,'Times New Roman',serif",fill:INKC},svg).textContent=n; }); }
-function render(svg,D,o){ svg.innerHTML=""; o=o||{}; if(D.staves) drawStaves(svg,D,o); else if(D.rh) drawRhythm(svg,D.rh,D.bar); else if(D.one) drawOne(svg,D.one); else if(D.ts) drawTS(svg,D.ts); else { svg.setAttribute("viewBox","0 0 640 150"); const k=ACK[D.sign]; sym(svg,k,320,75,HT[k]*S*1.7); } }
+/* rhythms, single notes, rests, signs and time signatures: always on a stave that opens with a treble clef; notes sit on A */
+const NP=3, HW=.1635;   // stave position of the notes; half the width of a MetDemo crotchet head
+function restAt(svg,v,x,top,col){ const yOf=p=>top+4*S-p*S/2;   // semibreve rest hangs from the fourth line, minim rest sits on the third
+  if(v>=2){ const w=1.25*S,h=.5*S,y=v===4?yOf(6):yOf(4)-h; el("rect",{x:x-w/2,y:y,width:w,height:h,fill:INKC},svg); return; }
+  if(!HASFONT){ const k={1:"r4",.5:"r8",.25:"r16"}[v]; sym(svg,k,x,yOf(4),{r4:3,r8:1.85,r16:2.8}[k]*S); return; }
+  if(v===1) met(svg,"A",x-.1425*EM,yOf(4)+.34*EM); else if(v===.5) met(svg,"S",x-.1315*EM,yOf(4)+.32*EM); else { met(svg,"S",x-.09*EM,yOf(4)+.2*EM); met(svg,"S",x-.16*EM,yOf(4)+.2*EM+S); } }
+let CID=0;
+function noteAt(svg,v,x,y){ if(v==="w") return sym(svg,"w",x,y,S*1.02);
+  if(!HASFONT){ sym(svg,v==="h"?"h0":"q0",x,y,S*1.05); const sx=x+S*.54; line(svg,sx,y-2,sx,y-3*S,2.2); if(v==="e"||v==="s"){ const k=v==="e"?"f8":"f16", g=GL[k], q=S/252; el("path",{d:g.d,fill:INKC,transform:`translate(${sx-1},${y-3*S}) scale(${q}) translate(${-g.b[0]},${-g.b[1]})`},svg); } return; }
+  if(v==="h") return minim(svg,x,y,false,INKC); const l=x-HW*EM, b=y+HC*EM; if(v==="q"||v==="b") return met(svg,"Q",l,b); met(svg,"E",l,b);
+  if(v==="s"){ const id="nc"+(++CID), sx=x+HW*EM-2, up=.8*S, c=el("clipPath",{id:id},svg); el("rect",{x:sx,y:b-EM-up,width:EM,height:EM+up},c); const g=el("g",{"clip-path":`url(#${id})`},svg); met(svg,"E",l,b-up); g.appendChild(svg.lastChild); line(svg,sx+.6,b-.7*EM,sx+.6,b-.768*EM-up,2.6); } }
+const dot=(svg,x,y)=>el("circle",{cx:x,cy:y,r:4,fill:INKC},svg);
+const base=(svg,W,H)=>{ svg.setAttribute("viewBox",`0 0 ${W} ${H}`); const top=52; stave(svg,top,W,"t"); line(svg,W-10,top,W-10,top+4*S,2); return top; };
+function drawOne(svg,q){ const top=base(svg,640,170), x=340, y=top+4*S-NP*S/2; if(q.rest) restAt(svg,4/q.v,x,top); else noteAt(svg,{1:"w",2:"h",4:"q",8:"e",16:"s"}[q.v],x,y); if(q.dot) dot(svg,x+S*(q.rest?1.1:q.v>=8?1.75:1.25),top+2.5*S); }
+function drawSign(svg,a){ const top=base(svg,640,170), y=top+4*S-NP*S/2; accid(svg,a,340-S*(1+ACW[a]/2),y); minim(svg,340,y,false,INKC); }
+function drawRhythm(svg,r,bar){ const T=r.split(" ").map(NT.rtok), wOf=n=>34+26*Math.sqrt(n.len), tot=T.reduce((a,t)=>a+t.n.reduce((b,n)=>b+wOf(n),0)+10,0), X=CLX+CLW+26, W=Math.max(640,X+tot+24); let x=X+(W-X-24-tot)/2;
+  const top=base(svg,W,170), y=top+4*S-NP*S/2, ty=y+HC*EM-.768*EM;
+  T.forEach(t=>{ const xs=[]; t.n.forEach(n=>{ const cx=x+16, solo=t.n.length===1; xs.push(cx); if(n.rest) restAt(svg,n.v==="w"?4:n.v==="h"?2:n.v==="q"?1:n.v==="e"?.5:.25,cx,top); else noteAt(svg,solo?n.v:n.v==="w"||n.v==="h"?n.v:"b",cx,y); if(n.dot) dot(svg,cx+S*(n.rest?1.1:solo&&(n.v==="e"||n.v==="s")?1.75:1.2),top+2.5*S); x+=wOf(n); }); x+=10;
+    if(t.n[0].rest||t.n.length===1) return; const sx=i=>xs[i]+HW*EM-1.3, beam=(a,b,l)=>el("rect",{x:a-1.3,y:ty-1+l*11,width:b-a+2.6,height:8,fill:INKC},svg);
+    const L=t.n.length; beam(sx(0),sx(L-1),0); for(let i=0;i<L;i++) if(t.n[i].v==="s"){ if(i+1<L&&t.n[i+1].v==="s") beam(sx(i),sx(i+1),1); else if(!(i>0&&t.n[i-1].v==="s")) beam(i?sx(i)-13:sx(i),i?sx(i):sx(i)+13,1); }
+    if(t.tri) label(svg,(sx(0)+sx(L-1))/2,ty-8,"3",20); }); }
+function drawTS(svg,ts){ const top=base(svg,640,170), cx=CLX+CLW+44; ts.split("/").forEach((n,i)=>{ const y1=top+(i+1)*2*S-1, h=2*S-2;
+    if(!HASFONT){ el("text",{x:cx,y:y1-1,"text-anchor":"middle","font-size":54,"font-weight":700,style:"font-family:Georgia,'Times New Roman',serif",fill:INKC},svg).textContent=n; return; }
+    const D=[...n].map(d=>{ const b=MB[d], e=h/(b[3]-b[1]); return {d:d,b:b,z:e/EM,w:(b[2]-b[0])*e,e:e}; }), w=D.reduce((a,d)=>a+d.w+2,-2); let x=cx-w/2; D.forEach(d=>{ met(svg,d.d,x,y1+d.b[1]*d.e,INKC,{stroke:INKC,"stroke-width":1.6},d.z); x+=d.w+2; }); }); }
+function render(svg,D,o){ svg.innerHTML=""; o=o||{}; if(D.staves) drawStaves(svg,D,o); else if(D.rh) drawRhythm(svg,D.rh,D.bar); else if(D.one) drawOne(svg,D.one); else if(D.ts) drawTS(svg,D.ts); else drawSign(svg,D.sign); }
 // double sharps and flats as small drawings, because many phones and Chromebooks have no letter for them
-const H=s=>esc(s).replace(/𝄪|𝄫/g,m=>{ const g=GL[m==="𝄪"?"x":"bb"], b=g.b; return `<svg class="mu" role="img" aria-label="${m==="𝄪"?"double sharp":"double flat"}" viewBox="${b[0]} ${b[1]} ${b[2]} ${b[3]}" style="height:${m==="𝄪"?.55:.95}em;width:auto;display:inline-block;vertical-align:${m==="𝄪"?".1em":"-.02em"};margin-left:.06em"><path d="${g.d}" fill="currentColor"/></svg>`; });
+// sharps, flats and naturals in the words are MetDemo too; the rest are small drawings
+const INL={"♯":["G","sharp"],"♭":["H","flat"],"♮":["J","natural"]};
+const H=s=>esc(s).replace(/([A-G]?)(𝄪|𝄫|[♯♭♮])/gu,(a,L,m)=>{ const f=c=>`<span class="mt" aria-hidden="true">${c}</span>`, w=(t,n)=>`<span role="img" aria-label="${n}">${t}</span>`, j=t=>L?`<span style="white-space:nowrap">${L}${t}</span>`:t;
+  if(m!=="𝄪"&&HASFONT) return j(m==="𝄫"?w(f("H")+f("H"),"double flat"):w(f(INL[m][0]),INL[m][1])); if(INL[m]) return L+m;
+  const g=GL[m==="𝄪"?"x":"bb"], b=g.b; return j(`<svg class="mu" role="img" aria-label="${m==="𝄪"?"double sharp":"double flat"}" viewBox="${b[0]} ${b[1]} ${b[2]} ${b[3]}" style="height:${m==="𝄪"?.55:.95}em;width:auto;display:inline-block;vertical-align:${m==="𝄪"?".1em":"-.02em"};margin-left:.06em"><path d="${g.d}" fill="currentColor"/></svg>`); });
 
 /* ---------- sound: made in the browser, so there is nothing to load ---------- */
 const SND={c:null,on:[]};
@@ -491,7 +512,7 @@ function game(d){ norm(d);
     qTimer=setInterval(()=>{ const f=Math.max(0,1-(Date.now()-s0)/lim), x=$("#qt i"); if(x) x.style.width=(100*f)+"%"; if(f<=0){ clearInterval(qTimer); if(!busy){ document.querySelectorAll("[data-k],#wIn,#wGo").forEach(e=>e.disabled=true); check("",true); } } },200);
   }
   function draw(){
-    const c=cfg(), n=need(), right=(hist[stage]||[]).slice(-n).filter(Boolean).length, long=opts&&opts.some(o=>plain(o).length>6), can=(b.play&&b.play.length)||b.beat;
+    const c=cfg(), n=need(), right=(hist[stage]||[]).slice(-n).filter(Boolean).length, long=opts&&opts.some(o=>plain(o).length>4), can=(b.play&&b.play.length)||b.beat;
     $("#card").innerHTML=`<p style="margin:0"><span class="chip">Stage ${stage} of ${ST.length} · ${H(c.name)}</span> <span class="note">Question ${asked} of ${MAXQ}</span></p>
       <div class="meter" title="Progress to the next stage"><i style="width:${Math.min(100,100*right/(n*0.8))}%"></i></div>
       <p class="q">${H(b.ask)}</p>${b.big?`<p class="bigw">${H(b.big)}</p>`:""}
