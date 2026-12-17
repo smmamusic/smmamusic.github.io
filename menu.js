@@ -31,7 +31,7 @@
     };
     if (m.lat || m.notes) out.push({ k: 'ks3', tab: 'Years 7 and 8', h: 'Years 7 and 8', d: 'Theory, listening and note reading', parts: [
       list('', [].concat(m.lat ? m.lat.games.map(function (x) { return tile(g(x.id), x.title, x.by, ''); }) : [],
-        m.notes ? [tile(g('notes'), m.notes.title, 'Treble clef note names, ' + m.notes.mins + ' minutes', '')] : [],
+        m.notes ? [tile(g('notes'), m.notes.title, 'This week’s notation, keys, chords or cadences, ' + m.notes.mins + ' minutes', '')] : [],
         [tile(g('dictation'), 'Dictation', 'Melodic and rhythmic dictation, with Kodály names.', '')]))] });   // 11 Dec 2026: dictation.html
     var gc = games.filter(function (x) { return x.level === 'gcse'; });
     if (gc.length || m.compose || m.vocab) out.push({ k: 'gcse', tab: 'GCSE', h: 'GCSE', d: 'Pearson Edexcel 1MU0', parts: [
