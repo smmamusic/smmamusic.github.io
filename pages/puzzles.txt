@@ -110,11 +110,13 @@ function menu(){
   const by=l=>M.sets.filter(s=>s.level===l);
   const card=s=>{ const done=Object.keys(NAMES).filter(g=>s.games[g]&&store.get(s.id+":"+g+":done")).length, n=Object.keys(NAMES).filter(g=>s.games[g]).length;
     return `<button class="set" data-set="${esc(s.id)}"><b>${esc(s.work)}</b><span class="dots">${n} puzzles${done?` · ${done} solved`:""}</span></button>`; };
+  // 17 Dec 2026: set works under area of study headings (SMMA_AOS in the app's config.js; a plain list without it)
+  const aos=l=>window.SMMA_AOS?SMMA_AOS.group(l,by(l)).map(a=>`<h3 style="margin:14px 0 8px;font-size:17px">${esc(a.h)}</h3><div class="sets">${a.items.map(card).join("")}</div>`).join(""):`<div class="sets">${by(l).map(card).join("")}</div>`;
   app.innerHTML=`<h1>Interactive Games</h1><p class="note">Crosswords, Connections, Wordle and word searches for every set work. All the clues come from your set-work questions. Puzzles are for practice: they do not count towards your grades or the leaderboards.</p>
     ${M.krillion?`<p class="lvl">A level</p><div class="sets"><a class="set" style="display:block;text-decoration:none;color:inherit" target="_top" href="${esc(M.krillion)}"><b>Music Krillion</b><span class="dots">Seven set-work questions a day. Type any correct answer: the rarer it is, the deeper you dive.</span></a></div>`:""}
     ${M.krillionGcse?`<p class="lvl">GCSE</p><div class="sets"><a class="set" style="display:block;text-decoration:none;color:inherit" target="_top" href="${esc(M.krillionGcse)}"><b>Music Krillion</b><span class="dots">Set-work listening and every term in the GCSE glossary. Type any correct answer: the rarer it is, the deeper you dive.</span></a></div>`:""}
-    ${by("gcse").length?`<p class="lvl">GCSE set works</p><div class="sets">${by("gcse").map(card).join("")}</div>`:""}
-    ${by("alevel").length?`<p class="lvl">A level set works</p><div class="sets">${by("alevel").map(card).join("")}</div>`:""}
+    ${by("gcse").length?`<p class="lvl">GCSE set works</p>${aos("gcse")}`:""}
+    ${by("alevel").length?`<p class="lvl">A level set works</p>${aos("alevel")}`:""}
     <p style="margin-top:22px"><a class="btn ghost" target="_top" href="${esc(HOME)}">Listening Games menu</a></p>`;
   app.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>openSet(b.dataset.set));
 }
