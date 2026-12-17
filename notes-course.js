@@ -1,5 +1,5 @@
 /* ================= Note Names course: the theory engine =================
-   One copy of this block runs on the server (NotesCourse.gs) and the same copy inside the pupil page, so both always agree.
+   Runs in the pupil page. NotesCourse.gs on the server works out every right answer again in a shorter form; change both together.
    NT.unit(week, year)  which unit a week plays        NT.make(unit, stage)  a new question (pupil page only)
    NT.build(q)          the question, its right answer, the options and the explanation, worked out from the notes themselves
    Positions: 0 = bottom line of whichever clef, 1 = first space … 8 = top line; below and above are ledger lines.
