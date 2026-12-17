@@ -20,6 +20,40 @@ window.SMMA_CONFIG = {
   start: 'portal'   // 'portal' = pupils land on the portal first (8 Dec 2026); 'menu' = land on the games menu drawn in the app
 };
 
+/* Set works by area of study (17 Dec 2026), in specification order. Used by every menu that lists set works:
+   menu.js (games menu), pages/puzzles.txt (Interactive Games) and game/main-2.txt (menu inside the game page).
+   SMMA_AOS.group(level, items) -> [{ h: area of study, items: [...] }]. An item is matched by its id, or else by the words in its
+   title or work. Anything not matched goes under "Other set works", so a new game is never lost from a menu. */
+window.SMMA_AOS = {
+  gcse: [
+    ['Instrumental Music 1700–1820', [['brandenburg', /brandenburg/i], ['pathetique', /path[eé]tique/i]]],
+    ['Vocal Music', [['purcell', /purcell|music for a while/i], ['killerqueen', /killer queen/i]]],
+    ['Music for Stage and Screen', [['defyinggravity', /defying gravity|wicked/i], ['starwars', /star wars/i]]],
+    ['Fusions', [['release', /\brelease\b|afro celt/i], ['samba', /samba em prel/i]]]
+  ],
+  alevel: [
+    ['Vocal Music', [['festeburg', /feste burg/i], ['wenlock', /wenlock/i]]],
+    ['Instrumental Music', [['claraschumann', /schumann/i], ['berlioz', /berlioz|fantastique/i]]],
+    ['Music for Film', [['batman', /batman/i], ['psycho', /psycho/i]]],
+    ['Popular Music and Jazz', [['pine', /courtney pine|back in the day/i], ['houndsoflove', /hounds of love|kate bush/i], ['revolver', /revolver|beatles/i]]],
+    ['Fusions', [['estampes', /estampes|debussy/i], ['breathing', /breathing under water|shankar/i]]],
+    ['New Directions', [['petals', /petals|saariaho/i], ['riteofspring', /rite of spring|stravinsky/i]]]
+  ],
+  group: function (level, items) {
+    var areas = this[level] || [], left = (items || []).slice(), out = [];
+    function take(test) { var hit = left.filter(test); left = left.filter(function (x) { return hit.indexOf(x) < 0; }); return hit; }
+    var byId = {};
+    areas.forEach(function (a) { a[1].forEach(function (w) { byId[w[0]] = take(function (x) { return x.id === w[0]; }); }); });
+    areas.forEach(function (a) {
+      var got = [];
+      a[1].forEach(function (w) { got = got.concat(byId[w[0]], take(function (x) { return w[1].test((x.title || '') + ' ' + (x.work || '')); })); });
+      if (got.length) out.push({ h: a[0], items: got });
+    });
+    if (left.length) out.push({ h: 'Other set works', items: left });
+    return out;
+  }
+};
+
 /* House font (14 Dec 2026, Ngoni): Arial, as on Pearson Edexcel exam papers, for headings and text; normal capitals (no all-caps).
    Arimo (metric-identical to Arial) is loaded for Chromebooks and Android, which have no Arial.
    Every page loads this file, so the fonts are added here once; pages the app shows in its frames get them too.
@@ -37,6 +71,8 @@ window.SMMA_CONFIG = {
     '#allBtn{display:none!important}@media (max-width:560px){.smma-bar .smma-t{display:none!important}.smma-bar .in{justify-content:space-between}.smma-bar a{padding:0 12px!important}}' +
     // games menu: Home and Hand in work at the top (menu.js)
     '#menu .top .tw{flex:1;min-width:0}.mnav{display:flex;gap:6px;flex:none}.mnav button{font-weight:600;font-size:.9rem;padding:9px 12px;border-radius:10px;border:1px solid rgba(244,241,232,.25);background:transparent;color:inherit;cursor:pointer;white-space:nowrap}.mnav button:hover{border-color:#d4af37}@media (max-width:420px){#menu .top img{width:40px!important;height:40px!important}.mnav button{padding:8px 10px}}' +
+    // 17 Dec 2026: area of study headings inside Listening games
+    '#menu h4{margin:14px auto 6px;font-size:1rem;color:#f4f1e8}#menu h3+h4{margin-top:4px}' +
     // 15 Dec 2026: the To do list lives on the home page, so the games menu no longer repeats it
     '#menu .todo{display:none!important}@media (max-width:420px){#menu .top h1{font-size:1.05rem!important}}' +
     // 15 Dec 2026: light mode contrast – a darker page behind white cards, borders and outlined buttons at 3:1, darker gold text, solid tags (game pages; the games menu stays navy)
