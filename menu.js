@@ -32,6 +32,9 @@
     // 18 Dec 2026 (Ngoni): Note Names is its own menu, first, not one tile among the Years 7 and 8 games
     if (m.notes) out.push({ k: 'notes', tab: 'Note Names', h: 'Note Names', d: 'Years 7 and 8 · one new challenge every Monday · ' + m.notes.mins + ' minutes', parts: [
       list('This week', [tile(g('notes'), m.notes.title, 'Read this week’s new ideas, then play for ' + m.notes.mins + ' minutes. Notes, rhythm, keys, chords and cadences.', '')])] });
+    // 18 Dec 2026 (Ngoni): GCSE Theory (Years 10 and 11) is its own menu too, like Note Names
+    if (m.gtheory) out.push({ k: 'gtheory', tab: 'GCSE Theory', h: 'GCSE Theory', d: 'Years 10 and 11 · Grade 5 theory and the GCSE word list · ' + m.gtheory.mins + ' minutes', parts: [
+      list('', [tile(g('gtheory'), m.gtheory.title, 'Read the new ideas, then play for ' + m.gtheory.mins + ' minutes: clefs, keys, intervals, chords, inversions, cadences and progressions. Year 11: every unit is open for revision.', '')])] });
     if (m.lat || m.notes) out.push({ k: 'ks3', tab: 'Years 7 and 8', h: 'Years 7 and 8', d: 'Listening and dictation', parts: [
       list('', [].concat(m.lat ? m.lat.games.map(function (x) { return tile(g(x.id), x.title, x.by, ''); }) : [],
         [tile(g('dictation'), 'Dictation', 'Melodic and rhythmic dictation, with Kodály names.', '')]))] });   // 11 Dec 2026: dictation.html
