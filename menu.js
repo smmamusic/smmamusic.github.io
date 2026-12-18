@@ -29,9 +29,11 @@
       var s = sets.filter(function (x) { return x.level === lvl; });
       return s.length ? [tile(g('puzzles'), 'Set-work puzzles', 'Crossword, Connections, Wordle and Word search for ' + s.map(function (x) { return x.work.split(' · ')[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ') + '. Practice only.', '')] : [];
     };
-    if (m.lat || m.notes) out.push({ k: 'ks3', tab: 'Years 7 and 8', h: 'Years 7 and 8', d: 'Theory, listening and note reading', parts: [
+    // 18 Dec 2026 (Ngoni): Note Names is its own menu, first, not one tile among the Years 7 and 8 games
+    if (m.notes) out.push({ k: 'notes', tab: 'Note Names', h: 'Note Names', d: 'Years 7 and 8 · one new challenge every Monday · ' + m.notes.mins + ' minutes', parts: [
+      list('This week', [tile(g('notes'), m.notes.title, 'Read this week’s new ideas, then play for ' + m.notes.mins + ' minutes. Notes, rhythm, keys, chords and cadences.', '')])] });
+    if (m.lat || m.notes) out.push({ k: 'ks3', tab: 'Years 7 and 8', h: 'Years 7 and 8', d: 'Listening and dictation', parts: [
       list('', [].concat(m.lat ? m.lat.games.map(function (x) { return tile(g(x.id), x.title, x.by, ''); }) : [],
-        m.notes ? [tile(g('notes'), m.notes.title, 'This week’s notation, keys, chords or cadences, ' + m.notes.mins + ' minutes', '')] : [],
         [tile(g('dictation'), 'Dictation', 'Melodic and rhythmic dictation, with Kodály names.', '')]))] });   // 11 Dec 2026: dictation.html
     var gc = games.filter(function (x) { return x.level === 'gcse'; });
     if (gc.length || m.compose || m.vocab) out.push({ k: 'gcse', tab: 'GCSE', h: 'GCSE', d: 'Pearson Edexcel 1MU0', parts: [
@@ -64,7 +66,7 @@
     el = el || document.getElementById('menu');
     if (!m) return;
     var L = levels(m, P, live);
-    var yr = (String(m.year || m.cls || '').match(/\d+/) || [])[0], mine = yr ? ({ 7: 'ks3', 8: 'ks3', 9: 'ks3', 10: 'gcse', 11: 'gcse', 12: 'alevel', 13: 'alevel' })[yr] : '';
+    var yr = (String(m.year || m.cls || '').match(/\d+/) || [])[0], mine = yr ? ({ 7: 'notes', 8: 'notes', 9: 'ks3', 10: 'gcse', 11: 'gcse', 12: 'alevel', 13: 'alevel' })[yr] : '';
     if (!pick) pick = ls('smma-menu-ks') || '';
     if (!L.some(function (l) { return l.k === pick; })) pick = ((L.filter(function (l) { return l.k === mine; })[0]) || L[0] || {}).k || '';
     var cur = L.filter(function (l) { return l.k === pick; })[0];
