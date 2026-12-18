@@ -376,14 +376,12 @@ function intro(d){ norm(d);
    ${ex?`<p class="note">Example: ${H(ex.ask)} <b>${H(ex.want)}</b></p><svg class="stave" id="demo"></svg>`:""}
    <p>You have <b>${d.mins} minutes</b> and up to <b>${d.maxQs||60} questions</b>. Each question has its own time limit: watch the orange bar. Get 8 out of 10 right and you move up a stage.</p>
    <p><button class="btn" id="go" type="button">${first?"See this week’s new ideas":`Start my ${d.mins} minutes`}</button> ${!first&&(pg.length||bk.length)?`<button class="btn ghost" id="pgs" type="button">${pg.length?"Read the new ideas again":"Look back at the ideas"}</button> `:""}<a class="btn ghost" href="${esc(HOME)}">Back to the games</a></p>${first?`<p class="note">${pg.length===1?"There is 1 page":`There are ${pg.length} pages`} to read first. Your ${d.mins} minutes start only when you press Start.</p>`:""}
-   ${d.isTest?`<div class="pv"><p class="q" style="font-size:20px">Try any week</p><p class="note">Only test accounts see this. Nothing is saved.</p><p><select id="pvW" aria-label="Week">${[1,2].map(y=>`<optgroup label="${y===1?"Year 7 course":"Year 8 course"}">${NT.plan(y).map(x=>{ const w=NT.when(y,x.n).map(dd); return `<option value="${y}:${x.n}"${d.unit&&d.unit.y===y&&d.unit.n===x.n?" selected":""}>${x.n}. ${esc(x.title)} (${w.join(", ")||"spare"})</option>`; }).join("")}</optgroup>`).join("")}</select>
-     <select id="pvS" aria-label="Stage">${[1,2,3,4,5].map(n=>`<option value="${n}">Stage ${n}</option>`).join("")}</select> <button class="btn ghost" id="pvG" type="button">Open</button> <button class="btn ghost" id="pvP" type="button">See the explanation pages</button></p></div>`:""}${boardsHtml(d.lb)}`;
+   ${d.isTest?pvHtml(d):""}${boardsHtml(d.lb)}`;
   boardsWire(d.lb);
   if(ex) render($("#demo"),ex.draw,{labels:!!(ex.draw.staves&&ex.draw.staves.length===1),col:ex.draw.staves?OKC:""});
   const begin=()=>{ ac(); $("#card").innerHTML='<p class="note">Starting…</p>'; run("startNotes").then(game).catch(fail)}, read=()=>NPG.show(pg.length?pg:bk,{chip:pg.length?"New idea":"Look back",label:`Start my ${d.mins} minutes`,note:"The clock starts when you press Start.",go:()=>{ NPG.mark(d); begin(); }},()=>intro(d));
   $("#go").onclick=first?read:begin; if($("#pgs")) $("#pgs").onclick=read;
-  if($("#pvP")) $("#pvP").onclick=()=>{ const [y,n]=$("#pvW").value.split(":").map(Number), un={y:y,n:n}, o=NPG.own(un), l=o.length?o:NPG.back(un); NPG.show(l,{chip:o.length?"New idea":"Look back",label:"Play this week",go:()=>game(Object.assign({},d,{preview:true,unit:{y:y,n:n,st:1},left:d.mins*60}))},()=>intro(d)); };
-  if($("#pvG")) $("#pvG").onclick=()=>{ ac(); const [y,n]=$("#pvW").value.split(":").map(Number), un={y:y,n:n,st:Number($("#pvS").value)}; game(Object.assign({},d,{preview:true,unit:un,left:d.mins*60})); };
+  pvWire(d);
 }
 
 function game(d){ norm(d);
@@ -402,7 +400,7 @@ function game(d){ norm(d);
   window.addEventListener("online",()=>{ flush(); });
   let ended=false;
   function stop(){ ended=true; hush(); clearInterval(tick); clearInterval(qTimer); clearInterval(fl); document.onkeydown=null; }
-  function done(){ if(ended) return; stop(); if(PV) return intro(N); $("#card").innerHTML='<p class="note">All done. Saving your score…</p>';
+  function done(){ if(ended) return; stop(); if(PV) return back(N); $("#card").innerHTML='<p class="note">All done. Saving your score…</p>';
     FINISHING=true;
     const finish=n=>{ const x=queue.splice(0,queue.length); OUT.stage=stage;
       run("finishNotes",x,stage).then(r=>{ FINISHING=false; outSave(); N=r; $("#stats").hidden=true;document.body.classList.remove("focus");$("#fbar").hidden=true;result(r)})
@@ -469,10 +467,16 @@ function game(d){ norm(d);
       stage++; OUT.stage=PV?OUT.stage:stage; setTimeout(()=>{ if(ended) return; window.lgChime&&lgChime("up"); $("#fb").className="fb up"; $("#fb").innerHTML=(up?"Stage up! ":"On to ")+`Stage ${stage}: ${H(ST[stage-1].name)}`; },ok?400:wait-600); setTimeout(next,ok?2000:wait+1200); return; }
     setTimeout(next,wait);
   }
-  if(PV) $("#fBack").onclick=e=>{ if(ended) return; e.preventDefault(); e.stopPropagation(); stop(); $("#fBack").onclick=null; intro(N); };
+  if(PV) $("#fBack").onclick=e=>{ if(ended) return; e.preventDefault(); e.stopPropagation(); stop(); $("#fBack").onclick=null; back(N); };
   stats(); next();
 }
 
+// test accounts: open any week, any stage, or its explanation pages, from the start screen and the results screen. Nothing is saved.
+const back=d=>d.finished?result(d):intro(d);
+function pvHtml(d){ const dd=t=>{const x=new Date(t);return String(x.getUTCDate()).padStart(2,"0")+"/"+String(x.getUTCMonth()+1).padStart(2,"0")+"/"+x.getUTCFullYear()}; return `<div class="pv"><p class="q" style="font-size:20px">Try any week</p><p class="note">Only test accounts see this. Nothing is saved.</p><p><select id="pvW" aria-label="Week">${[1,2].map(y=>`<optgroup label="${y===1?"Year 7 course":"Year 8 course"}">${NT.plan(y).map(x=>{ const w=NT.when(y,x.n).map(dd); return `<option value="${y}:${x.n}"${d.unit&&d.unit.y===y&&d.unit.n===x.n?" selected":""}>${x.n}. ${esc(x.title)} (${w.join(", ")||"spare"})</option>`; }).join("")}</optgroup>`).join("")}</select>
+     <select id="pvS" aria-label="Stage">${[1,2,3,4,5].map(n=>`<option value="${n}">Stage ${n}</option>`).join("")}</select> <button class="btn ghost" id="pvG" type="button">Open</button> <button class="btn ghost" id="pvP" type="button">See the explanation pages</button></p></div>`; }
+function pvWire(d){ if($("#pvP")) $("#pvP").onclick=()=>{ const [y,n]=$("#pvW").value.split(":").map(Number), un={y:y,n:n}, o=NPG.own(un), l=o.length?o:NPG.back(un); NPG.show(l,{chip:o.length?"New idea":"Look back",label:"Play this week",go:()=>game(Object.assign({},d,{preview:true,unit:{y:y,n:n,st:1},left:d.mins*60}))},()=>back(N||d)); };
+  if($("#pvG")) $("#pvG").onclick=()=>{ ac(); const [y,n]=$("#pvW").value.split(":").map(Number), un={y:y,n:n,st:Number($("#pvS").value)}; game(Object.assign({},d,{preview:true,unit:un,left:d.mins*60})); }; }
 function result(d){ norm(d);
   WHERE="Note Names – finished"; const r=Object.assign({points:0,pct:0,tries:0,stage:1,words:0},d.result), u=unitOf(d), pl=NPG.own(d.unit).length?NPG.own(d.unit):NPG.back(d.unit); $("#sub").textContent=u.title+" · "+d.mins+" minutes a week";
   const msg=r.pct>=0.8?"Superb work. Keep it up!":r.pct>=0.5?"Good work. You are getting stronger every week.":"Well done for sticking at it. Every week builds on the last.";
@@ -480,10 +484,10 @@ function result(d){ norm(d);
     <div class="mn"><div><b style="font-size:28px">${r.points}</b><br>points</div><div><b style="font-size:28px">${Math.round(r.pct*100)}%</b><br>right (${r.right||0} of ${r.tries})</div>
     <div><b style="font-size:28px">Stage ${r.stage}</b><br>${H((d.stages[r.stage-1]||{}).name||"")}</div><div><b style="font-size:28px">${r.words}</b><br>words spelled</div></div>
     ${d.history&&d.history.length?`<p class="q" style="font-size:20px">Your last few weeks</p><table><tr><th>Week of</th><th>Points</th><th>Right</th><th>Stage</th></tr>${d.history.map(h=>`<tr><td>${esc(h.week)}</td><td>${h.points}</td><td>${Math.round(h.pct*100)}%</td><td>${h.stage}</td></tr>`).join("")}</table>`:""}
-    ${boardsHtml(d.lb)}
+    ${boardsHtml(d.lb)}${d.isTest?pvHtml(d):""}
     <p class="note">A new Note Names opens every Monday. Your teacher can see your score.</p>
     <p><a class="btn" href="${esc(HOME)}">Back to the games</a> ${pl.length?'<button class="btn ghost" id="pgs" type="button">Read this week’s explanations</button>':""} ${d.isTest?'<button class="btn ghost" id="reset" type="button">Play again (test account)</button>':""}</p>`;
-  boardsWire(d.lb); if($("#pgs")) $("#pgs").onclick=()=>NPG.show(pl,{chip:"Page",label:"Done",go:()=>result(d)},()=>result(d));
+  boardsWire(d.lb); if(d.isTest) pvWire(d); if($("#pgs")) $("#pgs").onclick=()=>NPG.show(pl,{chip:"Page",label:"Done",go:()=>result(d)},()=>result(d));
   if($("#reset")) $("#reset").onclick=()=>{$("#card").innerHTML='<p class="note">Clearing…</p>'; run("resetNotes").then(x=>{N=x;intro(x)}).catch(fail)};
 }
 
