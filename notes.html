@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB">
 <head>
-<title>Note Names – weekly challenge</title>
+<title>KS3 Theory – weekly challenge</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Noto+Music&display=swap" rel="stylesheet">
@@ -279,12 +279,12 @@ html.dark .fb.up{color:#d4af37}
 <header class="smma-bar"><div class="in"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.classList.add('fail')"><span class="smma-word">SMMA</span><span class="smma-sep" aria-hidden="true"></span><div class="smma-t"><b>Music department</b><span>Note names</span></div></div></header>
 <div class="fbar" id="fbar" hidden><div class="fin">
   <a class="fback" id="fBack" href="#">← Games</a>
-  <div class="fwhere"><b>Note Names</b><span id="fSub"></span></div>
+  <div class="fwhere"><b>KS3 Theory</b><span id="fSub"></span></div>
   <div class="fscore" aria-live="polite"><div class="fnum"><b id="fNum">0/0</b><span>right</span></div><div class="fgrade" id="fGrade"><span>Grade</span><b id="fG">–</b></div></div>
 </div><div class="fprog"><i id="fProg" style="width:0"></i></div></div>
 <div class="wrap">
   <header class="hero">
-    <h1>Note Names<small id="sub">20 minutes a week</small></h1>
+    <h1>KS3 Theory<small id="sub">20 minutes a week</small></h1>
     <div class="stats" id="stats" hidden>
       <div class="stat"><b id="sTime">20:00</b><span>Time left</span></div>
       <div class="stat"><b id="sPts">0</b><span>Points</span></div>
@@ -300,6 +300,7 @@ html.dark .fb.up{color:#d4af37}
 <script src="gt-glyphs.js?v=20261219a"></script>
 <script src="notes-draw.js?v=20261219c"></script>
 <script src="notes-writeui.js?v=20261219b"></script>
+<script src="units-list.js?v=20261219a"></script>
 <script src="notes-pages.js?v=20261219a"></script>
 <script>
 /* Note Names (Years 7 and 8), rebuilt for the SMMA Music app (8 Dec 2026) from NotesPage.html in Apps Script.
@@ -312,7 +313,7 @@ const $=s=>document.querySelector(s), esc=t=>String(t==null?"":t).replace(/[&<>"
 let HOME="", HASFONT=window.HASFONT=false; window.$=$; window.esc=esc;
 const run=(fn,...a)=>window.SMMA_API_P.then(A=>A.call(fn,...a));
 const VIA=(()=>{try{const a=location.ancestorOrigins;if(a&&a.length){for(let k=0;k<a.length;k++){if(/\/\/sites\.google\.com$/.test(a[k]))return"Google Site"}return"Direct link"}}catch(e){}return""})();
-let WHERE="Note Names";
+let WHERE="KS3 Theory";
 const ping=()=>{if(document.visibilityState==="visible") run("ping","notes",WHERE,VIA).catch(()=>{})};
 setTimeout(ping,6000); setInterval(ping,60000);
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -370,17 +371,31 @@ const gensOf=s=>s.gens||(s.kind==="read"?[["word",{c:["t"],min:s.min,max:s.max}]
 const norm=d=>{ if(d&&d.unit){ const u={y:d.unit.y,n:d.unit.n,hol:d.unit.hol}; d.info=NT.info(u); d.stages=NT.stages(u); d.startStage=Math.min(d.stages.length,d.unit.st||1); } return d; };
 const unitOf=d=>d.info||{title:"Treble clef note names",learn:["Spaces from the bottom: FACE in the space.","Lines from the bottom: Every Good Boy Deserves Football."]};
 function exampleOf(d){ const st=d.stages[Math.min(1,d.stages.length-1)], g=gensOf(st).find(x=>!(window.WI&&WI.is(x[0])))||gensOf(st)[0]; if(window.WI&&WI.is(g[0])) return null; for(let i=0;i<20;i++){ const b=NT.build(NT.make(g)); if(b.draw) return b; } return null; }
+/* 19 Dec 2026 (Ngoni): every unit of the course is listed. It opens on its Monday (a padlock until then); a pupil with 80% or more
+   on the unit before it may try a locked one early. Early goes and goes at open units are saved as their own sittings. */
+function doneHtml(d){ const x=d.done; return x&&x.tries?`<div class="fb ok" style="margin:0 0 12px">Your last go: unit ${x.n}, ${NT.info({y:d.course||1,n:x.n}).title} · ${Math.round(x.pct*100)}% (${x.right} of ${x.tries})</div>`:""; }
+function allHtml(d){ return d.units&&d.units.length?`<p class="q" style="font-size:20px">Every unit</p><p class="note">Each unit opens on its Monday. Score 80% or more on a unit and you can try the next one early.</p>`+UL.html(d.units,{title:n=>NT.info({y:d.course||1,n:n}).title,now:d.unit&&!d.unit.hol?d.unit.n:0}):""; }
+function allWire(d){ UL.wire($("#card"),(n,e)=>kpick(d,n,e)); }
+function kpick(d,n,early){ norm(d); const u={y:d.course||1,n:n}, info=NT.info(u), x=(d.units||[]).find(z=>z.n===n)||{}, pg=NPG.own(u), P=pg.length?pg:NPG.back(u);
+  WHERE="KS3 Theory – unit "+n; document.body.classList.remove("focus"); $("#fbar").hidden=true;
+  $("#card").innerHTML=`<p class="q">Unit ${n}: ${H(info.title)}</p><div class="mn">${info.learn.map(t=>`<div>${H(t)}</div>`).join("")}</div>
+    ${early&&x.opens?`<p class="note">This unit opens on ${UL.day(x.opens)}. You scored 80% or more on the unit before it, so you can try it today.</p>`:""}
+    <p>You have <b>${d.mins} minutes</b> and up to <b>${d.maxQs||60} questions</b>. Get 8 out of 10 right and you move up a stage.</p>
+    <p><button class="btn" id="go" type="button">${early?"Attempt these questions today":`Start my ${d.mins} minutes`}</button> ${P.length?'<button class="btn ghost" id="pgs" type="button">Read the ideas first</button> ':""}<button class="btn ghost" id="bk" type="button">Choose another unit</button></p>`;
+  const go=()=>{ ac(); $("#card").innerHTML='<p class="note">Starting…</p>'; run("startNotesUnit",n).then(r=>{ N=r; norm(r); r.started&&!r.finished?game(r):r.finished?result(r):intro(r); }).catch(fail); };
+  $("#go").onclick=go; $("#bk").onclick=()=>{ const b=N||d; b.finished?result(b):intro(b); };
+  if($("#pgs")) $("#pgs").onclick=()=>NPG.show(P,{chip:pg.length?"New idea":"Look back",label:early?"Attempt these questions today":`Start my ${d.mins} minutes`,note:"The clock starts when you press Start.",go:go},()=>kpick(d,n,early)); }
 function intro(d){ norm(d);
-  WHERE="Note Names – start"; document.body.classList.remove("focus","staff-view"); $("#fbar").hidden=true; const u=unitOf(d), ex=exampleOf(d), pg=NPG.own(d.unit), bk=NPG.back(d.unit), first=pg.length>0&&!NPG.seen(d);
+  WHERE="KS3 Theory – start"; document.body.classList.remove("focus","staff-view"); $("#fbar").hidden=true; const u=unitOf(d), ex=exampleOf(d), pg=NPG.own(d.unit), bk=NPG.back(d.unit), first=pg.length>0&&!NPG.seen(d);
   const dd=t=>{const x=new Date(t);return String(x.getUTCDate()).padStart(2,"0")+"/"+String(x.getUTCMonth()+1).padStart(2,"0")+"/"+x.getUTCFullYear()};
   $("#sub").textContent=u.title+" · "+d.mins+" minutes a week";
-  $("#card").innerHTML=`<p class="q">Hello ${esc((d.name||"").split(" ")[0])}! This week: ${H(u.title)}</p>
+  $("#card").innerHTML=`${doneHtml(d)}<p class="q">Hello ${esc((d.name||"").split(" ")[0])}! This week: ${H(u.title)}</p>
    <div class="mn">${u.learn.map(x=>`<div>${H(x)}</div>`).join("")}</div>
    ${ex?`<p class="note">Example: ${H(ex.ask)} <b>${H(ex.want)}</b></p><svg class="stave" id="demo"></svg>`:""}
    <p>You have <b>${d.mins} minutes</b> and up to <b>${d.maxQs||60} questions</b>. Each question has its own time limit: watch the orange bar. Get 8 out of 10 right and you move up a stage.</p>
    <p><button class="btn" id="go" type="button">${first?"See this week’s new ideas":`Start my ${d.mins} minutes`}</button> ${!first&&(pg.length||bk.length)?`<button class="btn ghost" id="pgs" type="button">${pg.length?"Read the new ideas again":"Look back at the ideas"}</button> `:""}<a class="btn ghost" href="${esc(HOME)}">Back to the games</a></p>${first?`<p class="note">${pg.length===1?"There is 1 page":`There are ${pg.length} pages`} to read first. Your ${d.mins} minutes start only when you press Start.</p>`:""}
-   ${d.isTest?pvHtml(d):""}${boardsHtml(d.lb)}`;
-  boardsWire(d.lb);
+   ${allHtml(d)}${d.isTest?pvHtml(d):""}${boardsHtml(d.lb)}`;
+  boardsWire(d.lb); allWire(d);
   if(ex) render($("#demo"),ex.draw,{labels:!!(ex.draw.staves&&ex.draw.staves.length===1),col:ex.draw.staves?OKC:""});
   const begin=()=>{ ac(); $("#card").innerHTML='<p class="note">Starting…</p>'; run("startNotes").then(game).catch(fail)}, read=()=>NPG.show(pg.length?pg:bk,{chip:pg.length?"New idea":"Look back",label:`Start my ${d.mins} minutes`,note:"The clock starts when you press Start.",go:()=>{ NPG.mark(d); begin(); }},()=>intro(d));
   $("#go").onclick=first?read:begin; if($("#pgs")) $("#pgs").onclick=read;
@@ -388,7 +403,7 @@ function intro(d){ norm(d);
 }
 
 function game(d){ norm(d);
-  WHERE="Playing Note Names"; $("#stats").hidden=true; document.body.classList.add("focus"); $("#fbar").hidden=false; $("#fBack").href=HOME; let nR=0,nA=0; const SC=d.scale||null, PV=!!d.preview; document.body.classList.toggle("staff-view",PV);
+  WHERE="Playing KS3 Theory"; $("#stats").hidden=true; document.body.classList.add("focus"); $("#fbar").hidden=false; $("#fBack").href=HOME; let nR=0,nA=0; const SC=d.scale||null, PV=!!d.preview; document.body.classList.toggle("staff-view",PV);
   const ST=d.stages, MAXQ=d.maxQs||60; let stage=Math.min(ST.length,Math.max(1,d.startStage||1)), pts=0, streak=0, hist={}, Q=null, b=null, opts=null, WU=null, lastQ="", t0=0, busy=false, asked=0, qTimer=null;
   // queue = OUT.items: every answer is kept on this device until submitNotes confirms it
   const prev=PV?null:outLoad(); if(!PV) OUT={who:d.email,week:d.week,items:(prev&&prev.who===d.email&&prev.week===d.week?prev.items:[]),stage:stage}; const queue=PV?[]:OUT.items;
@@ -406,7 +421,7 @@ function game(d){ norm(d);
   function done(){ if(ended) return; stop(); if(PV) return back(N); $("#card").innerHTML='<p class="note">All done. Saving your score…</p>';
     FINISHING=true;
     const finish=n=>{ const x=queue.splice(0,queue.length); OUT.stage=stage;
-      run("finishNotes",x,stage).then(r=>{ FINISHING=false; outSave(); N=r; $("#stats").hidden=true;document.body.classList.remove("focus");$("#fbar").hidden=true;result(r)})
+      run("finishNotes",x,stage).then(r=>{ FINISHING=false; outSave(); N=r; $("#stats").hidden=true;document.body.classList.remove("focus");$("#fbar").hidden=true;r.finished?result(r):intro(r)})
         .catch(e=>{ queue.unshift(...x); outSave();
           if(n<4) return setTimeout(()=>finish(n+1),1500*(n+1));   // a dropped connection: try again on its own
           FINISHING=false;
@@ -493,16 +508,16 @@ function pvHtml(d){ const dd=t=>{const x=new Date(t);return String(x.getUTCDate(
 function pvWire(d){ if($("#pvP")) $("#pvP").onclick=()=>{ const [y,n]=$("#pvW").value.split(":").map(Number), un={y:y,n:n}, o=NPG.own(un), l=o.length?o:NPG.back(un); NPG.show(l,{chip:o.length?"New idea":"Look back",label:"Play this week",go:()=>game(Object.assign({},d,{preview:true,unit:{y:y,n:n,st:1},left:d.mins*60}))},()=>back(N||d)); };
   if($("#pvG")) $("#pvG").onclick=()=>{ ac(); const [y,n]=$("#pvW").value.split(":").map(Number), un={y:y,n:n,st:Number($("#pvS").value)}; game(Object.assign({},d,{preview:true,unit:un,left:d.mins*60})); }; }
 function result(d){ norm(d);
-  WHERE="Note Names – finished"; const r=Object.assign({points:0,pct:0,tries:0,stage:1,words:0},d.result), u=unitOf(d), pl=NPG.own(d.unit).length?NPG.own(d.unit):NPG.back(d.unit); $("#sub").textContent=u.title+" · "+d.mins+" minutes a week";
+  WHERE="KS3 Theory – finished"; const r=Object.assign({points:0,pct:0,tries:0,stage:1,words:0},d.result), u=unitOf(d), pl=NPG.own(d.unit).length?NPG.own(d.unit):NPG.back(d.unit); $("#sub").textContent=u.title+" · "+d.mins+" minutes a week";
   const msg=r.pct>=0.8?"Superb work. Keep it up!":r.pct>=0.5?"Good work. You are getting stronger every week.":"Well done for sticking at it. Every week builds on the last.";
-  $("#card").innerHTML=`<p class="q">Done for this week: ${H(u.title)}</p><p>${msg}</p>
+  $("#card").innerHTML=`${doneHtml(d)}<p class="q">Done for this week: ${H(u.title)}</p><p>${msg}</p>
     <div class="mn"><div><b style="font-size:28px">${r.points}</b><br>points</div><div><b style="font-size:28px">${Math.round(r.pct*100)}%</b><br>right (${r.right||0} of ${r.tries})</div>
     <div><b style="font-size:28px">Stage ${r.stage}</b><br>${H((d.stages[r.stage-1]||{}).name||"")}</div><div><b style="font-size:28px">${r.words}</b><br>words spelled</div></div>
     ${d.history&&d.history.length?`<p class="q" style="font-size:20px">Your last few weeks</p><table><tr><th>Week of</th><th>Points</th><th>Right</th><th>Stage</th></tr>${d.history.map(h=>`<tr><td>${esc(h.week)}</td><td>${h.points}</td><td>${Math.round(h.pct*100)}%</td><td>${h.stage}</td></tr>`).join("")}</table>`:""}
     ${boardsHtml(d.lb)}${d.isTest?pvHtml(d):""}
-    <p class="note">A new Note Names opens every Monday. Your teacher can see your score.</p>
-    <p><a class="btn" href="${esc(HOME)}">Back to the games</a> ${pl.length?'<button class="btn ghost" id="pgs" type="button">Read this week’s explanations</button>':""} ${d.isTest?'<button class="btn ghost" id="reset" type="button">Play again (test account)</button>':""}</p>`;
-  boardsWire(d.lb); if(d.isTest) pvWire(d); if($("#pgs")) $("#pgs").onclick=()=>NPG.show(pl,{chip:"Page",label:"Done",go:()=>result(d)},()=>result(d));
+    <p class="note">A new unit opens every Monday, and you can play any open unit again below. Your teacher can see your score.</p>
+    <p><a class="btn" href="${esc(HOME)}">Back to the games</a> ${pl.length?'<button class="btn ghost" id="pgs" type="button">Read this week’s explanations</button>':""} ${d.isTest?'<button class="btn ghost" id="reset" type="button">Play again (test account)</button>':""}</p>${allHtml(d)}`;
+  boardsWire(d.lb); allWire(d); if(d.isTest) pvWire(d); if($("#pgs")) $("#pgs").onclick=()=>NPG.show(pl,{chip:"Page",label:"Done",go:()=>result(d)},()=>result(d));
   if($("#reset")) $("#reset").onclick=()=>{$("#card").innerHTML='<p class="note">Clearing…</p>'; run("resetNotes").then(x=>{N=x;intro(x)}).catch(fail)};
 }
 

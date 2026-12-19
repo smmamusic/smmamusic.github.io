@@ -302,6 +302,7 @@ html.dark .fb.up{color:#d4af37}
 <script src="gt-glyphs.js?v=20261219a"></script>
 <script src="notes-draw.js?v=20261219c"></script>
 <script src="notes-writeui.js?v=20261219b"></script>
+<script src="units-list.js?v=20261219a"></script>
 <script src="notes-pages.js?v=20261219a"></script>
 <script src="gt-pages.js?v=20261219a"></script>
 <script>
@@ -365,8 +366,8 @@ function before(d){ shell(); const u={n:1};
   $("#sub").textContent="One new unit every week · "+d.mins+" minutes";
   $("#card").innerHTML=`<p class="q">Hello ${esc((d.name||"").split(" ")[0])}! Your GCSE Theory course starts on ${dd(d.before)}.</p>
     <p>Every week there is one new unit: read its new ideas, then play for ${d.mins} minutes. By study leave you will have covered Grade 5 theory and every word on the GCSE word list.</p>
-    <p><button class="btn" type="button" id="pgs">Read week 1’s new ideas</button> <a class="btn ghost" href="${esc(HOME)}">Back to the games</a></p>${d.isTest?pvHtml(d):""}`;
-  $("#pgs").onclick=()=>GTP.show(GTP.own(u),{chip:"New idea",label:"Done",go:()=>before(d)},()=>before(d)); pvWire(d); }
+    <p><button class="btn" type="button" id="pgs">Read week 1’s new ideas</button> <a class="btn ghost" href="${esc(HOME)}">Back to the games</a></p>${allHtml(d)}${d.isTest?pvHtml(d):""}`;
+  $("#pgs").onclick=()=>GTP.show(GTP.own(u),{chip:"New idea",label:"Done",go:()=>before(d)},()=>before(d)); allWire(d); pvWire(d); }
 
 // a teaching week: this week's unit
 function intro(d){ shell(); const u=d.unit, info=unitOf(u), ex=exampleOf(u), pg=GTP.own(u), first=pg.length>0&&!GTP.seen(d,u.n), P=pagesFor(u);
@@ -376,7 +377,8 @@ function intro(d){ shell(); const u=d.unit, info=unitOf(u), ex=exampleOf(u), pg=
    ${ex?`<p class="note">Example: ${H(ex.ask)} <b>${H(ex.want)}</b></p><svg class="stave" id="demo"></svg>`:""}
    <p>You have <b>${d.mins} minutes</b> and up to <b>${d.maxQs} questions</b>. Each question has its own time limit: watch the orange bar. Get 8 out of 10 right and you move up a stage.</p>
    <p><button class="btn" id="go" type="button">${first?"See this week’s new ideas":`Start my ${d.mins} minutes`}</button> ${!first&&P.list.length?`<button class="btn ghost" id="pgs" type="button">${pg.length?"Read the new ideas again":"Look back at the ideas"}</button> `:""}<a class="btn ghost" href="${esc(HOME)}">Back to the games</a></p>${first?`<p class="note">${pg.length===1?"There is 1 page":`There are ${pg.length} pages`} to read first. Your ${d.mins} minutes start only when you press Start.</p>`:""}
-   ${d.isTest?pvHtml(d):""}${histHtml(d)}`;
+   ${allHtml(d)}${d.isTest?pvHtml(d):""}${histHtml(d)}`;
+  allWire(d);
   if(ex) render($("#demo"),ex.draw,{labels:!!(ex.draw.staves&&ex.draw.staves.length===1&&!ex.draw.grand),col:ex.draw.staves?OKC:""});
   const begin=()=>start(d), read=()=>GTP.show(P.list,{chip:P.chip,label:`Start my ${d.mins} minutes`,note:"The clock starts when you press Start.",go:()=>{ GTP.mark(d,u.n); begin(); }},()=>intro(d));
   $("#go").onclick=first?read:begin; if($("#pgs")) $("#pgs").onclick=read; pvWire(d); }
@@ -389,14 +391,19 @@ function units(d){ shell(); WHERE="GCSE Theory – revision";
   const plan=GT.plan(), b=d.best||{}, row=p=>{ const x=b[p.n]; return `<button class="ub" type="button" data-u="${p.n}"><span class="un">${p.n}</span><span class="ut">${H(p.title)}</span><span class="us">${x?(d.isTest?x.plays+" played":"Best "+Math.round(x.best*100)+"% · "+x.plays+" played"):"Not played yet"}</span></button>`; };
   $("#card").innerHTML=`<p class="q">Hello ${esc((d.name||"").split(" ")[0])}! Choose any unit to revise.</p>
     <p>Every unit of the GCSE Theory course is open. Read its new ideas, then play for ${d.mins} minutes. Play as many as you like: every go is saved.</p>
-    <div class="ul">${TERMS.map((t,i)=>`<h3>${t[1]}</h3>`+plan.filter(p=>p.n>=t[0]&&p.n<(TERMS[i+1]||[99])[0]).map(row).join("")).join("")}</div>
+    ${UL.html(d.units||plan.map(p=>({n:p.n,open:true,best:(b[p.n]||{}).best,plays:(b[p.n]||{}).plays})),{title:n=>GT.info(n).title,groups:TERMS})}
     <p><a class="btn ghost" href="${esc(HOME)}">Back to the games</a></p>${d.isTest?pvHtml(d):""}${histHtml(d)}`;
-  document.querySelectorAll("[data-u]").forEach(x=>x.onclick=()=>unitPick(d,Number(x.dataset.u))); pvWire(d); }
-function unitPick(d,n){ shell(); const u={n:n}, info=unitOf(u), P=pagesFor(u);
+  UL.wire($("#card"),(n,e)=>unitPick(d,n,e)); pvWire(d); }
+/* 19 Dec 2026 (Ngoni): every unit is listed under the week's own one. It opens on its Monday (a padlock until then);
+   a pupil with 80% or more on the unit before it may try a locked one early. */
+function allHtml(d){ return d.units&&d.units.length?`<p class="q" style="font-size:20px">Every unit</p><p class="note">Each unit opens on its Monday. Score 80% or more on a unit and you can try the next one early.</p>`+UL.html(d.units,{title:n=>GT.info(n).title,now:d.unit&&!d.unit.hol?d.unit.n:0,groups:TERMS}):""; }
+function allWire(d){ UL.wire($("#card"),(n,e)=>unitPick(d,n,e)); }
+function unitPick(d,n,early){ shell(); const u={n:n}, info=unitOf(u), P=pagesFor(u), x=(d.units||[])[n-1]||{};
   $("#card").innerHTML=`<p class="q">Unit ${n}: ${H(info.title)}</p><div class="mn">${info.learn.map(x=>`<div>${H(x)}</div>`).join("")}</div>
+    ${early&&x.opens?`<p class="note">This unit opens on ${UL.day(x.opens)}. You scored 80% or more on unit ${n-1}, so you can try it today.</p>`:""}
     <p>You have <b>${d.mins} minutes</b> and up to <b>${d.maxQs} questions</b>. Get 8 out of 10 right and you move up a stage.</p>
-    <p><button class="btn" id="go" type="button">Start my ${d.mins} minutes</button> ${P.list.length?`<button class="btn ghost" id="pgs" type="button">Read the ideas first</button> `:""}<button class="btn ghost" id="bk" type="button">Choose another unit</button></p>`;
-  $("#go").onclick=()=>start(d,n); $("#bk").onclick=()=>units(d);
+    <p><button class="btn" id="go" type="button">${early?"Attempt these questions today":`Start my ${d.mins} minutes`}</button> ${P.list.length?`<button class="btn ghost" id="pgs" type="button">Read the ideas first</button> `:""}<button class="btn ghost" id="bk" type="button">Choose another unit</button></p>`;
+  $("#go").onclick=()=>start(d,n); $("#bk").onclick=()=>d.mode==="rev"?units(d):draw(N||d);
   if($("#pgs")) $("#pgs").onclick=()=>GTP.show(P.list,{chip:P.chip,label:`Start my ${d.mins} minutes`,note:"The clock starts when you press Start.",go:()=>start(d,n)},()=>unitPick(d,n)); }
 function histHtml(d){ const h=(d.history||[]).filter(x=>x.tries); if(!h.length||d.isTest) return "";
   return `<p class="q" style="font-size:20px">Your last few goes</p><table><tr><th>Unit</th><th>Right</th><th>Stage</th></tr>${h.slice(0,6).map(x=>`<tr><td>${x.unit}. ${H(GT.info(x.unit,x.hol).title)}</td><td>${Math.round(x.pct*100)}% (${x.right} of ${x.tries})</td><td>${x.stage}</td></tr>`).join("")}</table>`; }
@@ -501,10 +508,10 @@ function result(d,r){ shell(); WHERE="GCSE Theory – finished"; const info=GT.i
   $("#sub").textContent="Unit "+r.unit+" · "+d.mins+" minutes";
   $("#card").innerHTML=`<p class="q">Done: ${H(info.title)}</p>${d.isTest?'<p class="note">Your answers were saved to the test log.</p>':`<p>${msg}</p>
     <div class="mn"><div><b style="font-size:28px">${Math.round(r.pct*100)}%</b><br>right (${r.right} of ${r.tries})</div><div><b style="font-size:28px">Stage ${r.stage}</b><br>${H((st[r.stage-1]||{}).name||"")}</div></div>`}
-    <p class="note">${d.mode==="rev"?"Choose another unit whenever you like.":"A new unit opens every Monday."} Your teacher can see your score.</p>
+    <p class="note">${d.mode==="rev"?"Choose another unit whenever you like.":"A new unit opens every Monday, and you can play any open unit again below."} Your teacher can see your score.</p>
     <p>${d.mode==="rev"?'<button class="btn" id="more" type="button">Choose another unit</button> ':""}<a class="btn${d.mode==="rev"?" ghost":""}" href="${esc(HOME)}">Back to the games</a> ${P.list.length?'<button class="btn ghost" id="pgs" type="button">Read this unit’s explanations</button>':""} ${d.isTest?'<button class="btn ghost" id="reset" type="button">Start again (test account)</button>':""}</p>
-    ${d.isTest?pvHtml(d):""}${histHtml(d)}`;
-  if(d.isTest) pvWire(d); if($("#more")) $("#more").onclick=()=>units(d);
+    ${d.mode!=="rev"?allHtml(d):""}${d.isTest?pvHtml(d):""}${histHtml(d)}`;
+  if(d.mode!=="rev") allWire(d); if(d.isTest) pvWire(d); if($("#more")) $("#more").onclick=()=>units(d);
   if($("#pgs")) $("#pgs").onclick=()=>GTP.show(P.list,{chip:"Page",label:"Done",go:()=>result(d,r)},()=>result(d,r));
   if($("#reset")) $("#reset").onclick=()=>{$("#card").innerHTML='<p class="note">Clearing…</p>'; run("resetGcseTheory").then(draw).catch(fail)}; }
 
