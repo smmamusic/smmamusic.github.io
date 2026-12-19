@@ -167,7 +167,11 @@ const NT = (function () {
     const b = B[q.k](q); if (!b.want || /undefined|NaN/.test(b.want)) throw new Error('bad question');
     if (b.wrong) b.wrong = uniq(b.wrong.filter(x => x && x !== b.want && !/undefined|NaN/.test(x)));
     if (!b.desc) b.desc = ''; const d = b.draw; if (d && d.staves) b.desc = (b.desc ? b.desc + ': ' : CN[d.staves[0].c] + ': ') + d.staves.map(s => s.items.map(i => i.n.map(n => nm(n) + Math.floor(n.d / 7)).join('+')).join(' ')).filter(Boolean).join(' | ');
-    b.desc = b.desc.replace(/: $/, ''); return b;
+    b.desc = b.desc.replace(/: $/, '');
+    // 19 Dec 2026 (Ngoni): every question shows a clef. A question with nothing to draw gets a stave with its clef (treble unless it names one),
+    // and no key signature, so the picture never gives the answer away
+    if (!b.draw) b.draw = { staves: [{ c: ['t', 'b', 'a'].indexOf(q.c) >= 0 ? q.c : 't', f: 0, items: [] }] };
+    return b;
   }
 
   /* ---------- the course. Each unit: [title, learn (two short lines), three or so new stages [name, [kind, settings]…]] ----------
