@@ -168,9 +168,10 @@ const NT = (function () {
     if (b.wrong) b.wrong = uniq(b.wrong.filter(x => x && x !== b.want && !/undefined|NaN/.test(x)));
     if (!b.desc) b.desc = ''; const d = b.draw; if (d && d.staves) b.desc = (b.desc ? b.desc + ': ' : CN[d.staves[0].c] + ': ') + d.staves.map(s => s.items.map(i => i.n.map(n => nm(n) + Math.floor(n.d / 7)).join('+')).join(' ')).filter(Boolean).join(' | ');
     b.desc = b.desc.replace(/: $/, '');
-    // 19 Dec 2026 (Ngoni): every question shows a clef. A question with nothing to draw gets a stave with its clef (treble unless it names one),
-    // and no key signature, so the picture never gives the answer away
-    if (!b.draw) b.draw = { staves: [{ c: ['t', 'b', 'a'].indexOf(q.c) >= 0 ? q.c : 't', f: 0, items: [] }] };
+    // 19 Dec 2026 (Ngoni): a clef wherever it is relevant. A question about notes, keys or chords with nothing to draw gets a stave with its clef
+    // (treble unless it names one) and no key signature, so the picture never gives the answer away. Word questions, and cadences named by numerals, have none.
+    const NOCLEF = ['term', 'word'];
+    if (!b.draw && NOCLEF.indexOf(q.k) < 0 && q.w !== 'rn') b.draw = { staves: [{ c: ['t', 'b', 'a'].indexOf(q.c) >= 0 ? q.c : 't', f: 0, items: [] }] };
     return b;
   }
 
