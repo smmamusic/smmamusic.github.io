@@ -15,6 +15,8 @@ const WI = (function () {
   const oct = n => nm(n) + Math.floor(n.d / 7), cap = s => s[0].toUpperCase() + s.slice(1);
   const tonic = (f, m) => { const l = mod(4 * f + (m === 'min' ? 5 : 0), 7); return { d: 28 + l, a: ks(l, f) }; };
   const keyN = (f, m) => nm(tonic(f, m)) + (m === 'min' ? ' minor' : ' major');
+  const keyOf = (r, m) => { for (let f = -6; f <= 6; f++) { const t = tonic(f, m); if (mod(t.d, 7) === mod(r.d, 7) && t.a === r.a) return f; } return null; };
+  const KSN = [0, 1, -1], ksWords = 'The key signature is already written.';
   const step = (r, s, h) => { const n = { d: r.d + s, a: 0 }; n.a = midi(r) + h - midi(n); return n; };
   const odd = ns => ns.some(n => (n.a === 1 && (mod(n.d, 7) === 2 || mod(n.d, 7) === 6)) || (n.a === -1 && (mod(n.d, 7) === 0 || mod(n.d, 7) === 3)));
   const wild = (ns, lim) => ns.some(n => Math.abs(n.a) > (lim || 1));
@@ -57,13 +59,13 @@ const WI = (function () {
 
   /* ---------- making a question: the facts only ---------- */
   const GEN = {
-    wnote: p => ({ c: rnd(p.c), l: ri(0, 6), a: rnd(p.acc && p.acc.length ? p.acc.concat([0]) : [0]) }),
+    wnote: p => { const o = { c: rnd(p.c), l: ri(0, 6), a: rnd(p.acc && p.acc.length ? p.acc.concat([0]) : [0]) }; if (p.ksig && Math.abs(o.a) <= 1 && Math.random() < 0.5) o.f = rnd([1, 2, 3, 4, -1, -2, -3, -4]); return o; },
     wacc: p => ({ c: rnd(p.c), p: ri(0, 8), a: rnd(p.acc.filter(a => a)) }),
     wst: p => tries(() => { const c = rnd(p.c), x = ri(-1, 7), a = rnd(p.acc || [0]), s = rnd([1, 2]), n2 = step({ d: BASE[c] + x, a: a }, 1, s); return Math.abs(n2.a) <= 1 && !odd([n2, { d: BASE[c] + x, a: a }]) ? { c: c, p: x, a: a, s: s } : null; }),
     wenh: p => tries(() => { const c = rnd(p.c), x = ri(0, 8), a = rnd(p.dbl ? [-2, 2, -1, 1] : [-1, 1]), n = { d: BASE[c] + x, a: a }; return enh(n).length ? { c: c, p: x, a: a } : null; }),
     wsame: p => tries(() => { const cs = rnd(p.cs), x = ri(-2, 10), d = BASE[cs[0]] + x, p2 = d - BASE[cs[1]]; return p2 >= -3 && p2 <= 11 ? { c: cs[0], p: x, c2: cs[1] } : null; }),
     wkey: p => tries(() => { const f = ri(p.lo, p.hi); return f ? { c: rnd(p.c), f: f, m: rnd(p.m || ['maj']) } : null; }),
-    wdeg: p => tries(() => { const f = ri(p.lo, p.hi), m = rnd(p.m || ['maj']), g = p.g ? rnd(p.g) : ri(1, 6), n = kn(tonic(f, m), g, f, m, 1); return Math.abs(n.a) <= 1 && Math.abs(f) <= 6 ? { c: rnd(p.c), f: f, m: m, g: g } : null; }),
+    wdeg: p => tries(() => { const f = ri(p.lo, p.hi), m = rnd(p.m || ['maj']), g = p.g ? rnd(p.g) : ri(1, 6), n = kn(tonic(f, m), g, f, m, 1); return Math.abs(n.a) <= 1 && Math.abs(f) <= 6 ? { c: rnd(p.c), f: f, m: m, g: g, s: Math.random() < 0.5 ? 1 : 0 } : null; }),
     wint: p => tries(() => { const c = rnd(p.c), x = ri(-2, p.n.some(k => k > 7) ? 2 : 5), k = rnd(p.n), a = rnd(p.acc || [0]), b = rnd(p.acc || [0]), n1 = { d: BASE[c] + x, a: a }, n2 = { d: n1.d + k, a: b }, s = midi(n2) - midi(n1);
       const w = k > 7 ? iq(k - 7, s - 12) : iq(k, s); return w && !odd([n1, n2]) && x + k <= 13 && (!p.q || p.q.map(z => z.toLowerCase()).indexOf(w) >= 0) ? { c: c, p: x, a: a, n: k, a2: b } : null; }),
     wchord: p => tries(() => { const c = rnd(p.c), t = rnd(p.t.filter(x => CH[x])), r = { d: 28 + ri(0, 6), a: rnd([0, 0, 0, 1, -1]) }, ns = up3(r, t), i = p.inv ? ri(0, Math.min(p.inv, ns.length - 1)) : 0;
@@ -79,7 +81,8 @@ const WI = (function () {
       const mode = SC[t][1].length === 8 && Math.random() < 0.55 ? 'acc' : 'miss';
       if (wild(ns) || odd(ns) || ns.reduce((s, n) => s + Math.abs(n.a), 0) > (p.lim || 5) || P(c, ns[ns.length - 1]) > 11) return null;
       const inner = ns.map((n, i) => i).slice(1, -1), miss = []; while (miss.length < (ns.length > 6 ? 3 : 2)) { const i = rnd(inner); if (miss.indexOf(i) < 0) miss.push(i); }
-      return { c: c, r: r.d - BASE[c], ra: r.a, t: t, m: mode, x: mode === 'miss' ? miss.sort((a, b) => a - b) : [] }; }),
+      const kf = mode === 'miss' && /^(maj|nat|harm|mel)$/.test(t) && Math.random() < 0.5 ? keyOf(r, t === 'maj' ? 'maj' : 'min') : null;
+      return Object.assign({ c: c, r: r.d - BASE[c], ra: r.a, t: t, m: mode, x: mode === 'miss' ? miss.sort((a, b) => a - b) : [] }, kf ? { f: kf } : {}); }),
     wrhy: p => tries(() => { if (p.comp) { const n = rnd([2, 3, 4]), give = []; for (let i = 0; i < n - 1; i++) give.push(rnd(GIVENC)); const part = rnd(['', '', 'q', 'e']); if (part) give.push(part);
         return { ts: n * 3 + '/8', g: give.join(' '), need: part === 'q' ? 0.5 : part === 'e' ? 1 : 1.5 }; }
       const n = rnd(p.n || [2, 3, 4]), need = rnd(p.lv >= 2 ? [1, 1.5, 2, 0.5, 1] : [1, 2, 1]), give = []; let b = n - need; if (b <= 0) return null;
@@ -95,9 +98,10 @@ const WI = (function () {
   const pcs = ns => uniq(ns.map(n => nm(n)));
   const T1 = [1, -1], T2 = [1, -1, 2, -2];
   const B = {
-    wnote: q => { const n = into(q.c, { d: 28 + q.l, a: q.a }, 0, 7), w = nm(n), sg = q.a ? ' ' + AS[q.a] : '';
-      return { task: 'Write the note', ask: 'Write ' + w + ' in the ' + clefW(q.c) + '.', big: w, cols: [[n]], mk: 'pc', draw: { staves: [st(q.c, 0, [{ n: [] }])] }, write: { mode: 'notes', st: 0, cols: [0], max: 1, lo: -3, hi: 11, tools: q.a ? (Math.abs(q.a) === 2 ? T2 : T1) : T1 }, secs: 22,
-        why: w + ' in the ' + clefW(q.c) + ' is ' + where(q.c, n) + (q.a ? ', with a ' + AS[q.a] + ' sign just before the note' : '') + '. Any ' + w + ' counts, in any octave.', desc: clefW(q.c) + ': write ' + w }; },
+    wnote: q => { const n = into(q.c, { d: 28 + q.l, a: q.a }, 0, 7), w = nm(n), f = q.f || 0, k = ks(mod(n.d, 7), f);
+      const sign = f ? (k === q.a ? '. The key signature already makes it ' + w + ', so it needs no sign of its own' : ', with a ' + AS[q.a] + ' sign just before the note, because the key signature would otherwise make it ' + nm({ d: n.d, a: k })) : q.a ? ', with a ' + AS[q.a] + ' sign just before the note' : '';
+      return { task: 'Write the note', ask: 'Write ' + w + ' in the ' + clefW(q.c) + '.' + (f ? ' ' + ksWords : ''), big: w, cols: [[n]], mk: 'pc', draw: { staves: [st(q.c, f, [{ n: [] }])] }, write: { mode: 'notes', st: 0, cols: [0], max: 1, lo: -3, hi: 11, tools: f ? KSN : q.a ? (Math.abs(q.a) === 2 ? T2 : T1) : T1 }, secs: f ? 26 : 22,
+        why: w + ' in the ' + clefW(q.c) + ' is ' + where(q.c, n) + sign + '. Any ' + w + ' counts, in any octave.', desc: clefW(q.c) + (f ? ' (key signature ' + Math.abs(f) + (f > 0 ? '♯' : '♭') + ')' : '') + ': write ' + w }; },
     wacc: q => { const n = { d: BASE[q.c] + q.p, a: q.a }, w = nm(n);
       return { task: 'Add the accidental', ask: 'Add a sign to make this note ' + w + '.', big: w, cols: [[n]], mk: 'acc', draw: { staves: [st(q.c, 0, [{ n: [{ d: n.d, a: 0 }] }])] }, write: { mode: 'acc', st: 0, cols: [0], tools: Math.abs(q.a) === 2 ? T2 : T1 }, secs: 16,
         why: 'This note is ' + L[mod(n.d, 7)] + '. A ' + AS[q.a] + ' sign before it makes it ' + w + '.', desc: clefW(q.c) + ': make ' + w }; },
@@ -115,8 +119,8 @@ const WI = (function () {
         write: { mode: 'ks', st: 0, lo: -2, hi: 10, tools: [1, -1] }, secs: 36 + 3 * ns.length, say: ns.map(nm).join(' '),
         why: k + ' has ' + ns.length + (sh ? ' sharp' : ' flat') + (ns.length > 1 ? 's' : '') + ': ' + ns.map(nm).join(' ') + (ns.length > 1 ? ', always written in that order and in those places on the stave' : ', written in that place on the stave') + (q.m === 'min' ? ' (the same as ' + keyN(q.f, 'maj') + ')' : '') + '.', desc: clefW(q.c) + ': ' + k }; },
     wdeg: q => { const t = tonic(q.f, q.m), n = into(q.c, kn(t, q.g, q.f, q.m, 1), 0, 7), K = keyN(q.f, q.m), dn = DEGN[q.g] + (q.m === 'min' && q.g === 6 ? ' (raised 7th)' : '');
-      return { task: 'Scale degrees', ask: 'Write the ' + dn + ' of ' + K + ' in the ' + clefW(q.c) + '. There is no key signature, so add any sign the note needs.', cols: [[n]], mk: 'pc', draw: { staves: [st(q.c, 0, [{ n: [] }])] },
-        write: { mode: 'notes', st: 0, cols: [0], max: 1, lo: -3, hi: 11, tools: T1 }, secs: 28, why: 'Count up from ' + nm(t) + ': the ' + DEGN[q.g] + ' (' + ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th'][q.g] + ' note) of ' + K + ' is ' + nm(n) + (q.m === 'min' && q.g === 6 ? ', raised so that it leads to ' + nm(t) : '') + '.', desc: K + ': ' + DEGN[q.g] }; },
+      return { task: 'Scale degrees', ask: 'Write the ' + dn + ' of ' + K + ' in the ' + clefW(q.c) + '. ' + (q.s ? ksWords + ' Add a sign only if the note needs one.' : 'There is no key signature, so add any sign the note needs.'), cols: [[n]], mk: 'pc', draw: { staves: [st(q.c, q.s ? q.f : 0, [{ n: [] }])] },
+        write: { mode: 'notes', st: 0, cols: [0], max: 1, lo: -3, hi: 11, tools: q.s ? KSN : T1 }, secs: 28, why: 'Count up from ' + nm(t) + ': the ' + DEGN[q.g] + ' (' + ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th'][q.g] + ' note) of ' + K + ' is ' + nm(n) + (q.m === 'min' && q.g === 6 ? ', raised so that it leads to ' + nm(t) : '') + '.', desc: K + ': ' + DEGN[q.g] }; },
     wint: q => { const n1 = { d: BASE[q.c] + q.p, a: q.a }, n2 = { d: n1.d + q.n, a: q.a2 }, s = midi(n2) - midi(n1), w = (q.n > 7 ? iq(q.n - 7, s - 12) : iq(q.n, s)) + ' ' + INN[q.n];
       return { task: 'Intervals', ask: 'Write a note a ' + w + ' above this one.', cols: [[n2]], mk: 'pitch', draw: { staves: [st(q.c, 0, [{ n: [n1], min: 1 }, { n: [], min: 1 }])] }, play: [[n1]],
         write: { mode: 'notes', st: 0, cols: [1], max: 1, lo: Math.max(-3, q.p), hi: Math.min(14, q.p + q.n + 3), tools: Math.abs(q.a) === 2 || Math.abs(q.a2) === 2 ? T2 : T1 }, secs: 30,
@@ -144,8 +148,8 @@ const WI = (function () {
     wscale: q => { const s = SC[q.t], r = { d: BASE[q.c] + q.r, a: q.ra }, ns = up(r, s[1], s[2]), name = nm(r) + ' ' + s[0];
       if (q.m === 'acc') return { task: 'Scales', ask: 'Add the accidentals to make this the scale of ' + name + '. There is no key signature.', cols: ns.map(n => [n]), mk: 'acc', draw: { staves: [st(q.c, 0, ns.map(n => ({ n: [{ d: n.d, a: 0 }] })))] }, play: null,
         write: { mode: 'acc', st: 0, cols: ns.map((x, i) => i), tools: [1, -1].concat(ns.some(n => Math.abs(n.a) === 2) ? [2, -2] : []) }, secs: 44, say: ns.map(nm).join(' '), why: name + ': ' + ns.map(nm).join(' ') + ' (' + SCX[q.t] + ').', desc: clefW(q.c) + ': ' + name };
-      return { task: 'Scales', ask: 'Write the missing notes of ' + name + ', going up.', cols: q.x.map(i => [ns[i]]), mk: 'pitch', draw: { staves: [st(q.c, 0, ns.map((n, i) => ({ n: q.x.indexOf(i) >= 0 ? [] : [n] })))] },
-        write: { mode: 'notes', st: 0, cols: q.x.slice(), max: 1, lo: -3, hi: 12, tools: T1 }, secs: 30 + 10 * q.x.length, why: name + ': ' + ns.map(nm).join(' ') + ' (' + SCX[q.t] + ').', desc: clefW(q.c) + ': ' + name + ', missing ' + q.x.map(i => i + 1).join(', ') }; },
+      return { task: 'Scales', ask: 'Write the missing notes of ' + name + ', going up.' + (q.f != null ? ' ' + ksWords : ''), cols: q.x.map(i => [ns[i]]), mk: 'pitch', draw: { staves: [st(q.c, q.f || 0, ns.map((n, i) => ({ n: q.x.indexOf(i) >= 0 ? [] : [n] })))] },
+        write: { mode: 'notes', st: 0, cols: q.x.slice(), max: 1, lo: -3, hi: 12, tools: q.f != null ? KSN : T1 }, secs: 30 + 10 * q.x.length, why: name + ': ' + ns.map(nm).join(' ') + ' (' + SCX[q.t] + ').', desc: clefW(q.c) + ': ' + name + ', missing ' + q.x.map(i => i + 1).join(', ') }; },
     wrhy: q => { const want = q.need === 1.5 ? ['q.'] : q.need === 3 ? ['q.', 'q.'] : q.need === 2 ? ['h'] : q.need === 0.5 ? ['e'] : ['q'], comp = /\/8$/.test(q.ts);
       const vals = (comp ? ['q.', 'q', 'e', 's', 're'] : ['h', 'q.', 'q', 'e', 's', 'rq', 're']).filter(v => RV[v] <= q.need + 0.01);
       return { task: 'Completing a bar', ask: 'This bar is in ' + q.ts + '. Add notes or rests to complete it.', cols: [], rh: want, need: q.need, mk: 'rhy', draw: { rh: q.g, tsig: q.ts }, beat: q.g,
@@ -188,7 +192,7 @@ const WI = (function () {
   const has = (p, k) => p && p[k] != null;
   function derive(g) { const k = g[0], p = g[1] || {}, C = a => { const o = (a || ['t']).filter(c => BASE[c] != null); return o.length ? o : ['t', 'b']; };
     switch (k) {
-      case 'note': { const acc = (p.acc || []).filter(a => a); return [['wnote', { c: C(p.c), acc: acc }]].concat(acc.length ? [['wacc', { c: C(p.c), acc: acc }]] : []); }
+      case 'note': { const acc = (p.acc || []).filter(a => a); return [['wnote', { c: C(p.c), acc: acc, ksig: acc.length ? 1 : 0 }]].concat(acc.length ? [['wacc', { c: C(p.c), acc: acc }]] : []); }
       case 'step': return [['wst', { c: C(p.c), acc: (p.acc || [0]).filter(a => Math.abs(a) <= 1) }]];
       case 'same': return [['wenh', { c: C(p.c), dbl: p.dbl ? 1 : 0 }]];
       case 'key': case 'count': return [['wkey', { c: has(p, 'c') ? C(p.c) : ['t', 'b'], lo: p.lo, hi: p.hi, m: p.m || ['maj'] }]];

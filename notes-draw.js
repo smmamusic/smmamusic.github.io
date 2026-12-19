@@ -42,28 +42,33 @@ const KSP={s:[8,5,9,6,3,7,4],f:[4,7,3,6,2,5,1]}, KSO={t:0,b:-2,a:-1,n:1}, KGAP=.
 function keysig(svg,c,f,x,yOf){ const n=Math.abs(f), w=accW(f>0?1:-1); for(let i=0;i<n;i++){ const p=(f>0?KSP.s:KSP.f)[i]+KSO[c]; accid(svg,f>0?1:-1,x+i*KG(f)+w/2,yOf(p)); } return n*KG(f); }
 /* accidentals in a chord (Ngoni, 19 Dec 2026): every accidental of a chord in ONE column, right-aligned, never staggered.
    Where they would touch, all of that chord's accidentals are made smaller together until each stands clear of the next. */
-function accSet(ns,s){ const acc=ns.filter(n=>n.a!==NT.ks(((n.d%7)+7)%7,s.f)).sort((a,b)=>a.d-b.d); let z=1;
-  for(let i=1;i<acc.length;i++){ const lo=acc[i-1], hi=acc[i], gap=(hi.d-lo.d)/2, need=accExt(hi.a)[0]+accExt(lo.a)[1]; if(need>0) z=Math.min(z,(gap-.08)/need); }
-  z=Math.max(.2,z); return { acc:acc, z:z, w:acc.length?Math.max(...acc.map(n=>accW(n.a,z))):0 }; }
+function accSet(ns,s){ const acc=ns.filter(n=>n.a!==NT.ks(((n.d%7)+7)%7,s.f)).sort((a,b)=>b.d-a.d), cols=[], off=[];
+  // 19 Dec 2026 (Ngoni: "you can slightly stagger accidentals"): full size always. Working down from the top note, each accidental goes in the
+  // column nearest the chord where it touches nothing already there; a column further out starts just clear of the widest sign before it.
+  const clear=(n,m)=>Math.abs(n.d-m.d)/2-(n.d>m.d?accExt(n.a)[0]+accExt(m.a)[1]:accExt(m.a)[0]+accExt(n.a)[1])>=.08;
+  acc.forEach(n=>{ let k=0; while(cols[k]&&cols[k].some(m=>!clear(n,m))) k++; (cols[k]=cols[k]||[]).push(n); off.push(k); });
+  const cw=cols.map(c=>Math.max(...c.map(n=>accW(n.a)))), at=[]; let x=0; cw.forEach((w,k)=>{ at.push(x); x+=w+AGAP*.6; });
+  return { acc:acc.map((n,i)=>Object.assign({},n,{x:at[off[i]]})), z:1, w:x?x-AGAP*.6:0, cw:cw, off:off }; }
 const accLeft=(ns,s)=>{ const a=accSet(ns,s); return a.acc.length?S*.68+AGAP+a.w:S*.68; };   // from the middle of the chord to the left edge of its accidentals
-function drawStaves(svg,D,o){
-  const pOf=(c,n)=>n.d-NT.BASE[c], cols=Math.max(1,...D.staves.map(s=>s.items.length)), kw=Math.max(...D.staves.map(s=>Math.abs(s.f)*KG(s.f||1))), one=D.staves.every(s=>s.items.every(it=>it.n.length===1)), W0=cols>13?1120:cols>9?1000:cols>6?800:640, X0=CLX+CLW+12+kw+(kw?14:0); let y=0; const ys=[];
+function drawStaves(svg,D,o){ svg.__g=null;
+  const pOf=(c,n)=>n.d-NT.BASE[c], cols=Math.max(1,...D.staves.map(s=>s.items.length)), kw=Math.max(...D.staves.map(s=>Math.max(Math.abs(s.f)*KG(s.f||1),(s.kres||0)*KG(1)))), one=D.staves.every(s=>s.items.every(it=>it.n.length===1)), W0=cols>13?1120:cols>9?1000:cols>6?800:640, X0=CLX+CLW+12+kw+(kw?14:0); let y=0; const ys=[];
   // where each chord goes: evenly spread, but never closer than its accidentals need (the widest stave in that column decides)
   const XS=(()=>{ const L=[], R=S*1.6; for(let j=0;j<cols;j++){ let l=S*.68; D.staves.forEach(s=>{ const it=s.items[j]; if(it) l=Math.max(l,accLeft(it.n.slice().sort((a,b)=>a.d-b.d),s)+(it.n.some((n,i,a)=>a.some(m=>Math.abs(m.d-n.d)===1))?0:0)); }); L.push(l); }
     const room=W0-X0-30, gap=Math.min(120,room/cols), xs=[]; let x=0;
     for(let j=0;j<cols;j++){ x=j?Math.max(x+gap,x+R+L[j]+S*.5):Math.max(gap/2,L[0]); xs.push(x); }
     const used=xs[cols-1]+gap/2, sh=used<room?(cols===1?(room-gap)/2:cols<4?(room-gap*cols)/2:0):0; return xs.map(v=>X0+v+Math.max(0,sh)); })(), W=Math.max(W0,Math.ceil(XS[XS.length-1]+S*1.6+30));
-  D.staves.forEach((s,i)=>{ const P=[].concat(...s.items.map(it=>[].concat(...it.n.map(n=>{ const p=pOf(s.c,n), k=n.a!==NT.ks(((n.d%7)+7)%7,s.f); return k?[p,p+(n.a===2?1:n.a<0?4:2.6),p-(n.a===2?1:n.a<0?1:2.6)]:[p]; })))), hi=Math.max(11,...P), lo=Math.min(-2,...P); const top=y+(hi-8)*S/2+24, bot=top+4*S, yOf=p=>bot-p*S/2; ys.push([top,bot]); y=bot+(-lo)*S/2+22+(o.labels?30:0); const ly=y-8;
+  D.staves.forEach((s,i)=>{ const P=[].concat(...s.items.map(it=>[].concat(...it.n.map(n=>{ const p=pOf(s.c,n), k=n.a!==NT.ks(((n.d%7)+7)%7,s.f); return k?[p,p+(n.a===2?1:n.a<0?4:2.6),p-(n.a===2?1:n.a<0?1:2.6)]:[p]; })))), hi=Math.max(11,s.rhi==null?11:s.rhi,...P), lo=Math.min(-2,s.rlo==null?-2:s.rlo,...P); const top=y+(hi-8)*S/2+24, bot=top+4*S, yOf=p=>bot-p*S/2; ys.push([top,bot]); (svg.__g=svg.__g||{st:[],xs:XS,kx:CLX+CLW+14}).st.push({top:top,bot:bot,c:s.c,f:s.f||0}); y=bot+(-lo)*S/2+22+(o.labels?30:0); const ly=y-8;
     stave(svg,top,W,s.c); line(svg,W-10,top,W-10,bot,2);
     if(s.f) keysig(svg,s.c,s.f,CLX+CLW+14,yOf);
+    if(s.kacc){ let kx=CLX+CLW+14; s.kacc.forEach(n=>{ const w=accW(n.a); accid(svg,n.a,kx+w/2,yOf(pOf(s.c,n)),n.col||o.col||INKC); kx+=KG(n.a); }); }
     s.items.forEach((it,j)=>{ const x=XS[j], ns=it.n.slice().sort((a,b)=>a.d-b.d), col=o.col||INKC; let shift=false, last=null; const used=[];
       // ledger lines a third of a space wider than the notehead each side; a second's upper note sits just clear of the lower one
       const mn=!!(it.min||one), HWd=mn?S*.68:gw("w")/2, LH=HWd+S*.32;
-      ns.forEach(n=>{ const p=pOf(s.c,n); shift=last!==null&&n.d-last===1?!shift:false; last=n.d; const nx=x+(shift?HWd*2-1:0);
+      ns.forEach(n=>{ const p=pOf(s.c,n); shift=last!==null&&n.d-last===1?!shift:false; last=n.d; const nx=x+(shift?HWd*2-1:0), col=n.col||o.col||INKC;
         for(let q=-2;q>=p;q-=2) line(svg,nx-LH,yOf(q),nx+LH,yOf(q),2); for(let q=10;q<=p;q+=2) line(svg,nx-LH,yOf(q),nx+LH,yOf(q),2);
         if(it.min||one) minim(svg,nx,yOf(p),p>=4,col); else mid(svg,"w",nx,yOf(p),col); });
-      // every accidental of the chord in one right-aligned column (see accSet)
-      { const r=x-S*.68-AGAP, A=accSet(ns,s); A.acc.forEach(n=>{ const w=accW(n.a,A.z); accid(svg,n.a,r-w/2,yOf(pOf(s.c,n)),col,A.z); }); }
+      // the chord's accidentals, right-aligned, staggered only where they would touch (see accSet)
+      { const r=x-S*.68-AGAP, A=accSet(ns,s); A.acc.forEach(n=>{ const w=accW(n.a); accid(svg,n.a,r-n.x-w/2,yOf(pOf(s.c,n)),n.col||col); }); }
       if(o.labels) label(svg,x,ly,ns.map(n=>plain(NT.nm(n))).join(" "),cols>9?20:24,col); }); });
   if(D.grand&&ys.length>1){ const a=ys[0][0], b=ys[1][1], m=(a+b)/2; line(svg,14,a,14,b,2); line(svg,W-10,a,W-10,b,2); { const g=GL.brace, z=(b-a)/g.b[3], L=Math.min(-10,Math.floor(11-g.b[2]*z-4)); el("path",{d:g.d,fill:INKC,transform:`translate(${11-(g.b[0]+g.b[2])*z},${b-(g.b[1]+g.b[3])*z}) scale(${z})`},svg); svg.setAttribute("viewBox",`${L} 0 ${W-L} ${y}`); } }
   else svg.setAttribute("viewBox",`0 0 ${W} ${y}`); }
@@ -87,11 +92,12 @@ function beamAt(svg,t,x,y){ const b=y+HC*EM, xs=[]; let p=x;
 const base=(svg,W,H)=>{ svg.setAttribute("viewBox",`0 0 ${W} ${H}`); const top=52; stave(svg,top,W,"t"); line(svg,W-10,top,W-10,top+4*S,2); return top; };
 function drawOne(svg,q){ const top=base(svg,640,170), x=340, y=top+4*S-NP*S/2; if(q.rest) restAt(svg,4/q.v,x,top); else noteAt(svg,{1:"w",2:"h",4:"q",8:"e",16:"s"}[q.v],x,y); if(q.dot) dot(svg,x+S*(q.rest?1.2:q.v>=8?2:1.3),top+2.5*S); }
 function drawSign(svg,a){ const top=base(svg,640,170), y=top+4*S-NP*S/2; accid(svg,a,340-S*.68-AGAP-accW(a)/2,y); minim(svg,340,y,false,INKC); }
-function drawRhythm(svg,r){ const T=r.split(" ").map(NT.rtok), wOf=t=>t.n.length>1&&!t.n[0].rest?(MDOK()?BMW(beamed(t)):t.n.reduce((a,n)=>a+2.4*S+(n.dot?.8*S:0),0))+16:t.n.reduce((b,n)=>b+34+26*Math.sqrt(n.len),0)+10, tot=T.reduce((a,t)=>a+wOf(t),0), X=CLX+CLW+26, W=Math.max(640,X+tot+24); let x=X+(W-X-24-tot)/2;
-  const top=base(svg,W,170), y=top+4*S-NP*S/2;
+function drawRhythm(svg,r,ts){ const T=String(r).split(" ").filter(Boolean).map(NT.rtok), wOf=t=>t.n.length>1&&!t.n[0].rest?(MDOK()?BMW(beamed(t)):t.n.reduce((a,n)=>a+2.4*S+(n.dot?.8*S:0),0))+16:t.n.reduce((b,n)=>b+34+26*Math.sqrt(n.len),0)+10, tot=T.reduce((a,t)=>a+wOf(t),0), X=CLX+CLW+26+(ts?44:0), W=Math.max(640,X+tot+24); let x=X+(W-X-24-tot)/2;
+  const top=base(svg,W,170), y=top+4*S-NP*S/2; if(ts) tsAt(svg,ts,CLX+CLW+30,top);
   T.forEach(t=>{ const x0=x; x+=wOf(t); if(t.n.length>1&&!t.n[0].rest) return beamAt(svg,t,x0,y); let u=x0; t.n.forEach(n=>{ const cx=u+16; if(n.rest) restAt(svg,n.v==="w"?4:n.v==="h"?2:n.v==="q"?1:n.v==="e"?.5:.25,cx,top); else noteAt(svg,n.v,cx,y); if(n.dot) dot(svg,cx+S*(n.rest?1.2:n.v==="e"||n.v==="s"?2:1.3),top+2.5*S); u+=34+26*Math.sqrt(n.len); }); }); }
+function tsAt(svg,ts,cx,top){ ts.split("/").forEach((n,i)=>{ const D=[...n].map(d=>"ts"+d); let x=cx-D.reduce((a,k)=>a+gw(k)+2,-2)/2; D.forEach(k=>{ out(svg,k,x,top+(i?3:1)*S); x+=gw(k)+2; }); }); }
 function drawTS(svg,ts){ const top=base(svg,640,170), cx=CLX+CLW+44; ts.split("/").forEach((n,i)=>{ const D=[...n].map(d=>"ts"+d); let x=cx-D.reduce((a,k)=>a+gw(k)+2,-2)/2; D.forEach(k=>{ out(svg,k,x,top+(i?3:1)*S); x+=gw(k)+2; }); }); }
-function render(svg,D,o){ svg.innerHTML=""; o=o||{}; if(D.staves) drawStaves(svg,D,o); else if(D.rh) drawRhythm(svg,D.rh,D.bar); else if(D.one) drawOne(svg,D.one); else if(D.ts) drawTS(svg,D.ts); else drawSign(svg,D.sign); }
+function render(svg,D,o){ svg.innerHTML=""; o=o||{}; if(D.staves) drawStaves(svg,D,o); else if(D.rh) drawRhythm(svg,D.rh,D.tsig); else if(D.one) drawOne(svg,D.one); else if(D.ts) drawTS(svg,D.ts); else drawSign(svg,D.sign); }
 // double sharps and flats as small drawings, because many phones and Chromebooks have no letter for them
 // sharps, flats and naturals in the words are MetDemo too; the rest are small drawings
 const INL={"♯":["G","sharp"],"♭":["H","flat"],"♮":["J","natural"]};

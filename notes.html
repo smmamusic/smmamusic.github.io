@@ -295,9 +295,11 @@ html.dark .fb.up{color:#d4af37}
   <section class="panel" id="card" aria-live="polite"><p class="note">Loading…</p></section>
 </div>
 <script src="notes-course.js?v=20261219d"></script>
+<script src="notes-write.js?v=20261219a"></script>
 <script src="metdemo-glyphs.js?v=20261219a"></script>
 <script src="gt-glyphs.js?v=20261219a"></script>
-<script src="notes-draw.js?v=20261219b"></script>
+<script src="notes-draw.js?v=20261219c"></script>
+<script src="notes-writeui.js?v=20261219a"></script>
 <script src="notes-pages.js?v=20261219a"></script>
 <script>
 /* Note Names (Years 7 and 8), rebuilt for the SMMA Music app (8 Dec 2026) from NotesPage.html in Apps Script.
@@ -367,7 +369,7 @@ const gensOf=s=>s.gens||(s.kind==="read"?[["word",{c:["t"],min:s.min,max:s.max}]
 // A course week: the server says which unit; its stages and wording come from notes-course.js
 const norm=d=>{ if(d&&d.unit){ const u={y:d.unit.y,n:d.unit.n,hol:d.unit.hol}; d.info=NT.info(u); d.stages=NT.stages(u); d.startStage=Math.min(d.stages.length,d.unit.st||1); } return d; };
 const unitOf=d=>d.info||{title:"Treble clef note names",learn:["Spaces from the bottom: FACE in the space.","Lines from the bottom: Every Good Boy Deserves Football."]};
-function exampleOf(d){ const st=d.stages[Math.min(1,d.stages.length-1)], g=gensOf(st)[0]; for(let i=0;i<20;i++){ const b=NT.build(NT.make(g)); if(b.draw) return b; } return null; }
+function exampleOf(d){ const st=d.stages[Math.min(1,d.stages.length-1)], g=gensOf(st).find(x=>!(window.WI&&WI.is(x[0])))||gensOf(st)[0]; if(window.WI&&WI.is(g[0])) return null; for(let i=0;i<20;i++){ const b=NT.build(NT.make(g)); if(b.draw) return b; } return null; }
 function intro(d){ norm(d);
   WHERE="Note Names – start"; document.body.classList.remove("focus","staff-view"); $("#fbar").hidden=true; const u=unitOf(d), ex=exampleOf(d), pg=NPG.own(d.unit), bk=NPG.back(d.unit), first=pg.length>0&&!NPG.seen(d);
   const dd=t=>{const x=new Date(t);return String(x.getUTCDate()).padStart(2,"0")+"/"+String(x.getUTCMonth()+1).padStart(2,"0")+"/"+x.getUTCFullYear()};
@@ -387,7 +389,7 @@ function intro(d){ norm(d);
 
 function game(d){ norm(d);
   WHERE="Playing Note Names"; $("#stats").hidden=true; document.body.classList.add("focus"); $("#fbar").hidden=false; $("#fBack").href=HOME; let nR=0,nA=0; const SC=d.scale||null, PV=!!d.preview; document.body.classList.toggle("staff-view",PV);
-  const ST=d.stages, MAXQ=d.maxQs||60; let stage=Math.min(ST.length,Math.max(1,d.startStage||1)), pts=0, streak=0, hist={}, Q=null, b=null, opts=null, lastQ="", t0=0, busy=false, asked=0, qTimer=null;
+  const ST=d.stages, MAXQ=d.maxQs||60; let stage=Math.min(ST.length,Math.max(1,d.startStage||1)), pts=0, streak=0, hist={}, Q=null, b=null, opts=null, WU=null, lastQ="", t0=0, busy=false, asked=0, qTimer=null;
   // queue = OUT.items: every answer is kept on this device until submitNotes confirms it
   const prev=PV?null:outLoad(); if(!PV) OUT={who:d.email,week:d.week,items:(prev&&prev.who===d.email&&prev.week===d.week?prev.items:[]),stage:stage}; const queue=PV?[]:OUT.items;
   let flushing=false; const end=Date.now()+d.left*1000;
@@ -432,25 +434,26 @@ function game(d){ norm(d);
   function next(){
     if(ended) return; hush();
     if(asked>=MAXQ) return done();   // capped at MAXQ questions a sitting
-    [Q,b]=fresh(); lastQ=JSON.stringify(Q); opts=b.typed?null:NT.options(b);
+    [Q,b]=fresh(); lastQ=JSON.stringify(Q); opts=b.write||b.typed?null:NT.options(b);
     busy=false; t0=Date.now(); asked++; draw(); startQTimer();
   }
   function startQTimer(){ clearInterval(qTimer); const lim=b.secs*1000, s0=Date.now();
-    qTimer=setInterval(()=>{ const f=Math.max(0,1-(Date.now()-s0)/lim), x=$("#qt i"); if(x) x.style.width=(100*f)+"%"; if(f<=0){ clearInterval(qTimer); if(!busy){ document.querySelectorAll("[data-k],#wIn,#wGo").forEach(e=>e.disabled=true); check("",true); } } },200);
+    qTimer=setInterval(()=>{ const f=Math.max(0,1-(Date.now()-s0)/lim), x=$("#qt i"); if(x) x.style.width=(100*f)+"%"; if(f<=0){ clearInterval(qTimer); if(!busy){ document.querySelectorAll("[data-k],#wIn,#wGo").forEach(e=>e.disabled=true); check(WU?WU.value():"",true); } } },200);
   }
   function draw(){
-    const c=cfg(), n=need(), right=(hist[stage]||[]).slice(-n).filter(Boolean).length, long=opts&&opts.some(o=>plain(o).length>4), can=(b.play&&b.play.length)||b.beat;
+    const c=cfg(), n=need(), right=(hist[stage]||[]).slice(-n).filter(Boolean).length, long=opts&&opts.some(o=>plain(o).length>4), WR=!!b.write, can=!WR&&((b.play&&b.play.length)||b.beat); WU=null;
     $("#card").innerHTML=`<p style="margin:0"><span class="chip">Stage ${stage} of ${ST.length} · ${H(c.name)}</span> <span class="note">Question ${asked} of ${MAXQ}</span></p>
       <div class="meter" title="Progress to the next stage"><i style="width:${Math.min(100,100*right/(n*0.8))}%"></i></div>
       <p class="q">${H(b.ask)}</p>${b.big?`<p class="bigw">${H(b.big)}</p>`:""}
-      ${b.draw?`<svg class="stave" id="st" role="img" aria-label="Music notation"${b.ear?" hidden":""}></svg>`:""}
+      ${b.draw&&!WR?`<svg class="stave" id="st" role="img" aria-label="Music notation"${b.ear?" hidden":""}></svg>`:""}
       ${can?`<p class="hear"><button class="btn ghost" type="button" id="hear">▶ ${b.ear?"Play again":"Hear it"}</button>${b.ear&&b.draw?' <button class="btn ghost" type="button" id="show">Show the notes</button>':""}</p>`:""}
       <div class="qt" id="qt" title="Time left for this question"><i style="width:100%"></i></div>
-      ${opts?`<div class="keys${long?" long":""}">${opts.map((o,i)=>`<button class="key" type="button" data-i="${i}" data-k="${esc(o)}"><span class="kn">${i+1}</span>${H(o)}</button>`).join("")}</div>`
+      ${WR?`<div id="wi"></div>`:opts?`<div class="keys${long?" long":""}">${opts.map((o,i)=>`<button class="key" type="button" data-i="${i}" data-k="${esc(o)}"><span class="kn">${i+1}</span>${H(o)}</button>`).join("")}</div>`
         :`<form class="word" id="wForm" autocomplete="off"><input id="wIn" maxlength="${b.want.length}" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Type the word"><button class="btn" id="wGo" type="submit">Check</button></form>`}
       <div class="fb" id="fb"></div>
-      <p class="note">${opts?"Tap an answer, or press 1–"+opts.length+".":"Type one letter for each note, then press Enter."}</p>`;
-    if(b.draw) render($("#st"),b.draw);
+      ${WR?"":`<p class="note">${opts?"Tap an answer, or press 1–"+opts.length+".":"Type one letter for each note, then press Enter."}</p>`}`;
+    if(WR) WU=WIU.mount($("#wi"),b,{onCheck:a=>{ if(!busy) check(a); }});
+    else if(b.draw) render($("#st"),b.draw);
     if($("#hear")) $("#hear").onclick=()=>sound(b);
     if($("#show")) $("#show").onclick=()=>{ const s=$("#st"); s.hidden=false; s.removeAttribute("hidden"); $("#show").remove(); };
     if(b.ear&&soundOn()) sound(b);
@@ -459,21 +462,22 @@ function game(d){ norm(d);
     stats();
   }
   function key(v){ if(busy) return; document.querySelectorAll("[data-k]").forEach(e=>{e.disabled=true; if(e.dataset.k===v) e.style.borderColor="var(--accent)"}); check(v); }
-  document.onkeydown=e=>{ const n=Number(e.key); if(opts&&n>=1&&n<=opts.length&&!busy&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();key(opts[n-1])} };
+  document.onkeydown=e=>{ if(WU&&e.key==="Enter"&&!busy){ e.preventDefault(); check(WU.value()); return; } if(WU) return; const n=Number(e.key); if(opts&&n>=1&&n<=opts.length&&!busy&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();key(opts[n-1])} };
   function item(ans,secs){ if(d.unit) return {stage:stage,q:Q,t:b.task,d:b.desc,ans:ans,secs:secs};
     const a=Q.a===1?"#":Q.a===-1?"b":""; return Q.k==="word"?{stage:stage,task:"read",pos:Q.pos,acc:[],word:b.want,ans:ans,secs:secs}:{stage:stage,task:a?"acc":"note",pos:[Q.p],acc:[a],word:"",ans:ans,secs:secs}; }
   function check(ans,timeUp){
     if(ended) return;
-    busy=true; clearInterval(qTimer); const want=b.want, ok=!timeUp&&ans===want, secs=Math.round((Date.now()-t0)/100)/10;
+    busy=true; clearInterval(qTimer); const want=b.want, ok=WU?WI.ok(b,ans):!timeUp&&ans===want, secs=Math.round((Date.now()-t0)/100)/10; if(WU) WU.lock();
     if(!PV){ queue.push(item(ans,secs)); OUT.stage=stage; outSave(); if(queue.length>=6) flush(); }
     (hist[stage]=hist[stage]||[]).push(ok); nA++; if(ok) nR++;
     if(ok){ streak++; pts+=b.typed?want.length:1; } else streak=0;
     hush(); window.lgChime&&lgChime(ok); const fb=$("#fb"), svg=$("#st");
     if(ok){ fb.className="fb ok"; fb.textContent=rnd(["Brilliant!","Yes, spot on!","Great work!","Nailed it!","Superb!"])+(streak>=5?` ${streak} in a row.`:""); }
     else { fb.className="fb no"; fb.innerHTML=(timeUp?"⏱ Time’s up. ":"Nearly! ")+H(b.why); if(svg){ svg.hidden=false; svg.removeAttribute("hidden"); if(b.draw.staves) render(svg,b.draw,{labels:true,col:OKC}); } }
+    if(WU) WU.reveal({ok:ok,marks:WI.marks(b,ans),cols:b.cols,rh:b.rh});
     document.querySelectorAll("[data-k]").forEach(e=>{ if(e.dataset.k===want){e.style.background="var(--good-soft)";e.style.borderColor="var(--good)"} });
     stats();
-    const h=hist[stage], n=need(), up=h.length>=n&&h.slice(-n).filter(Boolean).length>=Math.ceil(n*0.8), wait=ok?650:Math.min(6500,2200+28*b.why.length);
+    const h=hist[stage], n=need(), up=h.length>=n&&h.slice(-n).filter(Boolean).length>=Math.ceil(n*0.8), wait=(ok?650:Math.min(6500,2200+28*b.why.length))+(WU?(ok?700:1800):0);
     if(stage<ST.length&&(up||(d.unit&&h.length>=most()))){
       stage++; OUT.stage=PV?OUT.stage:stage; setTimeout(()=>{ if(ended) return; window.lgChime&&lgChime("up"); $("#fb").className="fb up"; $("#fb").innerHTML=(up?"Stage up! ":"On to ")+`Stage ${stage}: ${H(ST[stage-1].name)}`; },ok?400:wait-600); setTimeout(next,ok?2000:wait+1200); return; }
     setTimeout(next,wait);

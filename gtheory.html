@@ -297,9 +297,11 @@ html.dark .fb.up{color:#d4af37}
 </div>
 <script src="notes-course.js?v=20261219d"></script>
 <script src="gt-engine.js?v=20261219d"></script>
+<script src="notes-write.js?v=20261219a"></script>
 <script src="metdemo-glyphs.js?v=20261219a"></script>
 <script src="gt-glyphs.js?v=20261219a"></script>
-<script src="notes-draw.js?v=20261219b"></script>
+<script src="notes-draw.js?v=20261219c"></script>
+<script src="notes-writeui.js?v=20261219a"></script>
 <script src="notes-pages.js?v=20261219a"></script>
 <script src="gt-pages.js?v=20261219a"></script>
 <script>
@@ -343,7 +345,7 @@ function fontReady(){
 
 let N=null;
 const unitOf=u=>GT.info(u.n,u.hol), dd=s=>esc(s);
-function exampleOf(u){ const st=GT.stages(u.n,u.hol), s=st[Math.min(1,st.length-1)]; for(let i=0;i<20;i++){ try{ const b=GT.build(GT.make(rnd(s.gens))); if(b.draw) return b; }catch(e){} } return null; }
+function exampleOf(u){ const st=GT.stages(u.n,u.hol), s=st[Math.min(1,st.length-1)]; for(let i=0;i<20;i++){ try{ const g=rnd(s.gens); if(window.WI&&WI.is(g[0])) continue; const b=GT.build(GT.make(g)); if(b.draw) return b; }catch(e){} } return null; }
 function load(){
   run("getGcseTheory").then(st=>{ document.body.classList.remove("syncing"); resend(st); draw(st); }).catch(e=>{ document.body.classList.remove("syncing"); fail(e); }); }
 function draw(d){ N=d; document.body.classList.toggle("staff-view",!!d.isTest);
@@ -403,7 +405,7 @@ function histHtml(d){ const h=(d.history||[]).filter(x=>x.tries); if(!h.length||
 function game(d){
   WHERE="Playing GCSE Theory"; $("#stats").hidden=true; document.body.classList.add("focus"); $("#fbar").hidden=false; $("#fBack").href=HOME;
   const PV=!!d.preview, SID=PV?"P|"+d.unit.n+"|"+(d.unit.hol?1:0)+"|"+Date.now():d.sid, SC=d.scale||null, ST=GT.stages(d.unit.n,d.unit.hol), MAXQ=d.maxQs||40;
-  let stage=Math.min(ST.length,Math.max(1,d.stage||1)), nR=0, nA=0, hist={}, Q=null, opts=null, t0=0, busy=false, asked=0, qTimer=null, ended=false;
+  let stage=Math.min(ST.length,Math.max(1,d.stage||1)), nR=0, nA=0, hist={}, Q=null, opts=null, WU=null, t0=0, busy=false, asked=0, qTimer=null, ended=false;
   const prev=PV?null:outLoad(); if(!PV) OUT={who:d.email,sid:SID,items:(prev&&prev.who===d.email&&prev.sid===SID?prev.items:[]),stage:stage}; const queue=PV?[]:OUT.items;
   const end=Date.now()+d.left*1000; let flushing=false;
   const flush=()=>{ if(PV||flushing||!queue.length) return Promise.resolve(); flushing=true; SENDING++; const x=queue.splice(0,queue.length); OUT.stage=stage;
@@ -442,28 +444,29 @@ function game(d){
     Q=q; opts=q.opts; busy=false; t0=Date.now(); asked++; show(); startQTimer();
     const h=hist[stage]||[]; if(stage<ST.length&&h.slice(-need()).filter(Boolean).length>=6) fetchQ(stage+1).catch(()=>{}); }
   function startQTimer(){ clearInterval(qTimer); const lim=Q.secs*1000, s0=Date.now();
-    qTimer=setInterval(()=>{ const f=Math.max(0,1-(Date.now()-s0)/lim), x=$("#qt i"); if(x) x.style.width=(100*f)+"%"; if(f<=0){ clearInterval(qTimer); if(!busy){ document.querySelectorAll("[data-k]").forEach(e=>e.disabled=true); check("",true); } } },200); }
+    qTimer=setInterval(()=>{ const f=Math.max(0,1-(Date.now()-s0)/lim), x=$("#qt i"); if(x) x.style.width=(100*f)+"%"; if(f<=0){ clearInterval(qTimer); if(!busy){ document.querySelectorAll("[data-k]").forEach(e=>e.disabled=true); check(WU?WU.value():"",true); } } },200); }
   function show(){
-    const n=need(), right=(hist[stage]||[]).slice(-n).filter(Boolean).length, long=Q.long||opts.some(o=>plain(o).length>4), can=(Q.play&&Q.play.length)||Q.beat;
+    const n=need(), right=(hist[stage]||[]).slice(-n).filter(Boolean).length, WR=!!Q.write, long=Q.long||opts.some(o=>plain(o).length>4), can=!WR&&((Q.play&&Q.play.length)||Q.beat); WU=null;
     $("#card").innerHTML=`<p style="margin:0"><span class="chip">Stage ${stage} of ${ST.length} · ${H(ST[stage-1].name)}</span> <span class="note">Question ${asked} of ${MAXQ}</span></p>
       <div class="meter" title="Progress to the next stage"><i style="width:${Math.min(100,100*right/(n*0.8))}%"></i></div>
       <p class="q">${H(Q.ask)}</p>${Q.big?`<p class="bigw">${H(Q.big)}</p>`:""}
-      ${Q.draw?`<svg class="stave" id="st" role="img" aria-label="Music notation"${Q.ear?" hidden":""}></svg>`:""}
+      ${Q.draw&&!WR?`<svg class="stave" id="st" role="img" aria-label="Music notation"${Q.ear?" hidden":""}></svg>`:""}
       ${can?`<p class="hear"><button class="btn ghost" type="button" id="hear">▶ ${Q.ear?"Play again":"Hear it"}</button>${Q.ear&&Q.draw?' <button class="btn ghost" type="button" id="show">Show the notes</button>':""}</p>`:""}
       <div class="qt" id="qt" title="Time left for this question"><i style="width:100%"></i></div>
-      <div class="keys${long?" long":""}">${opts.map((o,i)=>`<button class="key" type="button" data-i="${i}" data-k="${esc(o)}"><span class="kn">${i+1}</span>${H(o)}</button>`).join("")}</div>
+      ${WR?`<div id="wi"></div>`:`<div class="keys${long?" long":""}">${opts.map((o,i)=>`<button class="key" type="button" data-i="${i}" data-k="${esc(o)}"><span class="kn">${i+1}</span>${H(o)}</button>`).join("")}</div>`}
       <div class="fb" id="fb"></div>
-      <p class="note">Tap an answer, or press 1–${opts.length}.</p>`;
-    if(Q.draw) render($("#st"),Q.draw);
+      ${WR?"":`<p class="note">Tap an answer, or press 1–${opts.length}.</p>`}`;
+    if(WR) WU=WIU.mount($("#wi"),Q,{onCheck:a=>{ if(!busy) check(a); }});
+    else if(Q.draw) render($("#st"),Q.draw);
     if($("#hear")) $("#hear").onclick=()=>sound(Q);
     if($("#show")) $("#show").onclick=()=>{ const s=$("#st"); s.hidden=false; s.removeAttribute("hidden"); $("#show").remove(); };
     if(Q.ear&&soundOn()) sound(Q);
     document.querySelectorAll("[data-k]").forEach(e=>e.onclick=()=>key(e.dataset.k));
     stats(); }
   function key(v){ if(busy) return; document.querySelectorAll("[data-k]").forEach(e=>{e.disabled=true; if(e.dataset.k===v) e.style.borderColor="var(--accent)"}); check(v); }
-  document.onkeydown=e=>{ const k=Number(e.key); if(opts&&k>=1&&k<=opts.length&&!busy&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();key(opts[k-1])} };
+  document.onkeydown=e=>{ if(WU&&e.key==="Enter"&&!busy){ e.preventDefault(); check(WU.value()); return; } if(WU) return; const k=Number(e.key); if(opts&&k>=1&&k<=opts.length&&!busy&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();key(opts[k-1])} };
   function check(ans,timeUp){
-    if(ended) return; busy=true; clearInterval(qTimer); const q=Q, secs=Math.round((Date.now()-t0)/100)/10;
+    if(ended) return; busy=true; clearInterval(qTimer); const q=Q, secs=Math.round((Date.now()-t0)/100)/10; if(WU) WU.lock();
     if(!PV){ queue.push({tok:q.tok,ans:ans,secs:secs}); OUT.stage=stage; outSave(); if(queue.length>=6) flush(); }
     const fb=$("#fb"); fb.className="fb"; fb.textContent="Checking…";
     run("gtCheck",q.tok,ans).then(r=>{ if(ended||Q!==q) return; verdict(r,timeUp); },()=>{ if(ended||Q!==q) return;
@@ -472,10 +475,11 @@ function game(d){
     (hist[stage]=hist[stage]||[]).push(ok); nA++; if(ok) nR++;
     hush(); window.lgChime&&lgChime(ok);
     if(ok){ fb.className="fb ok"; fb.textContent=rnd(["Brilliant!","Yes, spot on!","Great work!","Nailed it!","Superb!"]); }
-    else { fb.className="fb no"; fb.innerHTML=(timeUp?"⏱ Time’s up. ":"Nearly! ")+"The answer is <b>"+H(r.want)+"</b>. "+H(r.why||""); if(svg){ svg.hidden=false; svg.removeAttribute("hidden"); } }
+    else { fb.className="fb no"; fb.innerHTML=(timeUp?"⏱ Time’s up. ":"Nearly! ")+(WU?"":"The answer is <b>"+H(r.want)+"</b>. ")+H(r.why||""); if(svg){ svg.hidden=false; svg.removeAttribute("hidden"); } }
+    if(WU) WU.reveal(r);
     document.querySelectorAll("[data-k]").forEach(e=>{ if(e.dataset.k===r.want){e.style.background="var(--good-soft)";e.style.borderColor="var(--good)"} });
     stats();
-    const h=hist[stage], n=need(), up=h.length>=n&&h.slice(-n).filter(Boolean).length>=Math.ceil(n*0.8), wait=ok?650:Math.min(7500,2600+28*String(r.why||"").length);
+    const h=hist[stage], n=need(), up=h.length>=n&&h.slice(-n).filter(Boolean).length>=Math.ceil(n*0.8), wait=(ok?650:Math.min(7500,2600+28*String(r.why||"").length))+(WU?(ok?700:1800):0);
     if(stage<ST.length&&(up||h.length>=most())){
       stage++; if(!PV) OUT.stage=stage; setTimeout(()=>{ if(ended) return; window.lgChime&&lgChime("up"); $("#fb").className="fb up"; $("#fb").innerHTML=(up?"Stage up! ":"On to ")+`Stage ${stage}: ${H(ST[stage-1].name)}`; },ok?400:wait-600); setTimeout(next,ok?2000:wait+1200); return; }
     setTimeout(next,wait); }
