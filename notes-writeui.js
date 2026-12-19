@@ -15,7 +15,7 @@ const WIU = (function () {
   let styled = false;
   function style() { if (styled) return; styled = true; const e = document.createElement("style");
     e.textContent = ".wiw{display:grid;gap:10px}.wiw .stave{cursor:crosshair;touch-action:none;max-height:none;user-select:none;-webkit-user-select:none}.wiw.done .stave{cursor:default}" +
-      ".witools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.witools .wt{font:inherit;font-size:17px;font-weight:700;min-width:52px;min-height:48px;padding:6px 12px;border:2px solid var(--line);border-radius:12px;background:var(--card,#fff);color:inherit;cursor:pointer}" +
+      ".witools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.witools .wt{font:inherit;font-size:17px;font-weight:700;min-width:52px;min-height:48px;padding:6px 12px;border:2px solid var(--line);border-radius:12px;background:transparent;color:var(--ink,#1b2130);cursor:pointer}" +
       ".witools .wt[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft,rgba(232,119,34,.14))}.witools .wt:disabled{opacity:.45;cursor:default}.witools .wt .mt{font-size:1.5em}" +
       ".wiact{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.wians{display:grid;gap:4px;justify-items:center}.wians .note{margin:0}.wihelp{margin:0;text-align:center}";
     document.head.appendChild(e); }
