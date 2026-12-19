@@ -31,10 +31,10 @@
     };
     // 18 Dec 2026 (Ngoni): its own menu, first. 19 Dec 2026: called KS3 Theory (it was Note Names)
     if (m.notes) out.push({ k: 'notes', tab: 'KS3 Theory', h: 'KS3 Theory', d: 'Years 7 and 8 · one new unit every Monday · ' + m.notes.mins + ' minutes', parts: [
-      list('', [tile(g('notes'), m.notes.title, 'Read this week’s new ideas, then play for ' + m.notes.mins + ' minutes: notes, rhythm, keys, chords and cadences. Every unit is listed; score 80% on a unit to try the next one early.', '')])] });
+      list('', [tile(g('notes'), m.notes.title, 'Read this week’s new ideas, then play for ' + m.notes.mins + ' minutes: notes, rhythm, keys, chords and cadences.', '')])] });
     // 18 Dec 2026 (Ngoni): GCSE Theory (Years 10 and 11) is its own menu too, like KS3 Theory
     if (m.gtheory) out.push({ k: 'gtheory', tab: 'GCSE Theory', h: 'GCSE Theory', d: 'Years 10 and 11 · Grade 5 theory and the GCSE word list · ' + m.gtheory.mins + ' minutes', parts: [
-      list('', [tile(g('gtheory'), m.gtheory.title, 'Read the new ideas, then play for ' + m.gtheory.mins + ' minutes: clefs, keys, intervals, chords, inversions, cadences and progressions. Every unit is listed; score 80% on a unit to try the next one early. Year 11: every unit is open for revision.', '')])] });
+      list('', [tile(g('gtheory'), m.gtheory.title, 'Read the new ideas, then play for ' + m.gtheory.mins + ' minutes: clefs, keys, intervals, chords, inversions, cadences and progressions. Year 11: every unit is open for revision.', '')])] });
     if (m.lat || m.notes) out.push({ k: 'ks3', tab: 'Years 7 and 8', h: 'Years 7 and 8', d: 'Listening and dictation', parts: [
       list('', [].concat(m.lat ? m.lat.games.map(function (x) { return tile(g(x.id), x.title, x.by, ''); }) : [],
         [tile(g('dictation'), 'Dictation', 'Melodic and rhythmic dictation, with Kodály names.', '')]))] });   // 11 Dec 2026: dictation.html
@@ -59,7 +59,7 @@
         m.live ? [tile(g('live'), 'Live Quiz', 'Play live in class with a PIN, or take on a challenge your teacher has set. Practice only.', '')] : [])),
       list('Timed papers and tests', [].concat(
         m.oola !== false ? [tile(g('oola'), 'Y13 OOLA', 'Seven A level set works in 50 minutes. One sitting.', '')] : [],
-        m.oola13t ? [tile(g('oola13t'), 'Y13 OOLA – Cadences and Intervals', 'Theory only. Typed answers, you mark your own. One hour, one sitting.', '')] : [],
+        m.oola13t ? [tile(g('oola13t'), 'Y13 OOLA – Cadences and Intervals', 'Theory only. Typed answers; you mark your own. One hour, one sitting.', '')] : [],
         m.oola12 ? [tile(g('oola12'), 'Y12 OOLA', 'On Wenlock Edge and Psycho. Written answers, 55 minutes, one sitting.', '')] : [],
         m.theory ? [tile(g('theory'), 'Harmony and Tonality tests', 'Cadences, chords, keys and modes. Typed answers, 14 timed tests.', '')] : []))] });
     return out;

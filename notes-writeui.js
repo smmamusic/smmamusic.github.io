@@ -29,7 +29,7 @@ const WIU = (function () {
     const tools = mode === "notes" || mode === "acc" ? (W.tools || []) : mode === "ks" ? [1, -1] : [];
     if (mode === "ks") tool = 1;
     box.innerHTML = `<div class="wiw">
-      ${mode === "rhy" ? "" : `<p class="note wihelp">${mode === "acc" ? "Choose a sign, then tap the note it belongs to." : mode === "ks" ? "Choose sharp or flat, then tap the stave for each one, in order." : W.max > 1 ? "Tap the stave to write each note. Drag a note to move it; tap it again to take it away." : "Tap the stave to write the note. Drag it to move it; tap it again to take it away."}</p>`}
+      ${mode === "rhy" ? "" : `<p class="note wihelp">${mode === "acc" ? "Choose a sign, then tap the note it belongs to." : mode === "ks" ? "Choose sharp or flat, then tap the stave for each, in order." : W.max > 1 ? "Tap the stave to write a note. Drag to move it; tap it to remove it." : "Tap the stave to write the note. Drag to move it; tap it to remove it."}</p>`}
       <svg class="stave" id="wiSt" role="img" aria-label="Stave to write on"></svg>
       ${tools.length || mode === "rhy" ? `<div class="witools" role="group" aria-label="${mode === "rhy" ? "Note values" : "Signs"}">${mode === "rhy"
         ? W.vals.map(v => `<button class="wt" type="button" data-v="${v}">${RNAME[v]}</button>`).join("") + `<button class="wt" type="button" data-undo="1">Undo</button>`

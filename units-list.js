@@ -21,7 +21,7 @@ const UL = (function () {
     const when = x.opens ? 'Opens ' + day(x.opens) : 'Opens soon';
     if (x.early) return '<div class="ub lockd"><span class="un">' + LOCK + '<span class="sr">Locked</span></span><span class="ut">' + x.n + '. ' + t + '<small>' + when + '</small></span>' +
       '<button class="btn ghost ue" type="button" data-e="' + x.n + '">Attempt these questions today</button></div>';
-    return '<div class="ub lockd off"><span class="un">' + LOCK + '<span class="sr">Locked</span></span><span class="ut">' + x.n + '. ' + t + '<small>' + when + (prev ? ' · score 80% on unit ' + prev + ' to try it early' : '') + '</small></span></div>';
+    return '<div class="ub lockd off"><span class="un">' + LOCK + '<span class="sr">Locked</span></span><span class="ut">' + x.n + '. ' + t + '<small>' + when + (prev ? ' · or score 80% on unit ' + prev : '') + '</small></span></div>';
   }
   function html(units, o) {
     if (!units || !units.length) return ''; style(); let out = '', gi = -1;
