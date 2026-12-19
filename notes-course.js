@@ -30,7 +30,7 @@ const NT = (function () {
     dor: ['Dorian', O8, [0, 2, 3, 5, 7, 9, 10, 12], 'minor with a raised 6th'], mix: ['Mixolydian', O8, [0, 2, 4, 5, 7, 9, 10, 12], 'major with a flat 7th'], lyd: ['Lydian', O8, [0, 2, 4, 6, 7, 9, 11, 12], 'major with a raised 4th'],
     phr: ['Phrygian', O8, [0, 1, 3, 5, 7, 8, 10, 12], 'minor with a flat 2nd'], pent: ['Major pentatonic', [0, 1, 2, 4, 5, 7], [0, 2, 4, 7, 9, 12], 'five notes, with no 4th and no 7th'],
     blu: ['Blues scale', [0, 2, 3, 4, 4, 6, 7], [0, 3, 5, 6, 7, 10, 12], 'blue notes: flat 3rd, flat 5th and flat 7th'], who: ['Whole tone', [0, 1, 2, 3, 4, 5, 7], [0, 2, 4, 6, 8, 10, 12], 'every step is a tone'],
-    chr: ['Chromatic', [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6, 7], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 'every step is a semitone'] };
+    chr: ['Chromatic', [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 'every step is a semitone'] };   // 19 Dec 2026: the harmonic chromatic scale (tonic and dominant once, every other letter twice), as written in ABRSM theory
   const CH = { maj: ['Major triad', [0, 2, 4], [0, 4, 7], '', ' major', 'major 3rd, then minor 3rd'], min: ['Minor triad', [0, 2, 4], [0, 3, 7], 'm', ' minor', 'minor 3rd, then major 3rd'],
     dim: ['Diminished triad', [0, 2, 4], [0, 3, 6], 'dim', ' diminished', 'two minor 3rds'], aug: ['Augmented triad', [0, 2, 4], [0, 4, 8], 'aug', ' augmented', 'two major 3rds'],
     dom: ['Dominant seventh', [0, 2, 4, 6], [0, 4, 7, 10], '7', ' dominant seventh', 'a major triad plus a minor 7th'], ma7: ['Major seventh', [0, 2, 4, 6], [0, 4, 7, 11], 'maj7', ' major seventh', 'a major triad plus a major 7th'],
