@@ -295,14 +295,13 @@ html.dark .fb.up{color:#d4af37}
   </header>
   <section class="panel" id="card" aria-live="polite"><p class="note">Loading…</p></section>
 </div>
-<script src="notes-course.js?v=20261218g"></script>
-<script src="gt-engine.js?v=20261218g"></script>
-<script src="gt-glyphs.js?v=20261218g"></script>
-<script src="notes-draw.js?v=20261218g"></script>
-<script>/* Finale Maestro's brace is wider than Leland's: widen the picture so all of it shows (the outline itself is untouched) */
-(function(){ const R0=window.render; window.render=function(svg,D,o){ R0(svg,D,o); if(!D||!D.grand) return; try{ const vb=svg.viewBox.baseVal; const mn=Math.min(vb.x,svg.getBBox().x-4); if(mn<vb.x) svg.setAttribute("viewBox",mn+" "+vb.y+" "+(vb.width+vb.x-mn)+" "+vb.height); }catch(e){} }; })();</script>
-<script src="notes-pages.js?v=20261218g"></script>
-<script src="gt-pages.js?v=20261218g"></script>
+<script src="notes-course.js?v=20261219a"></script>
+<script src="gt-engine.js?v=20261219a"></script>
+<script src="metdemo-glyphs.js?v=20261219a"></script>
+<script src="gt-glyphs.js?v=20261219a"></script>
+<script src="notes-draw.js?v=20261219b"></script>
+<script src="notes-pages.js?v=20261219a"></script>
+<script src="gt-pages.js?v=20261219a"></script>
 <script>
 /* GCSE Theory (Years 10 and 11), 18 Dec 2026. Same look and flow as Note Names, with one difference: the SERVER makes every question.
    The page gets a question, its options and a signed token, never the right answer; gtCheck gives the verdict after each answer.
@@ -403,7 +402,7 @@ function histHtml(d){ const h=(d.history||[]).filter(x=>x.tries); if(!h.length||
 /* ---------- playing ---------- */
 function game(d){
   WHERE="Playing GCSE Theory"; $("#stats").hidden=true; document.body.classList.add("focus"); $("#fbar").hidden=false; $("#fBack").href=HOME;
-  const PV=!!d.preview, SID=PV?"P|"+d.unit.n+"|"+(d.unit.hol?1:0):d.sid, SC=d.scale||null, ST=GT.stages(d.unit.n,d.unit.hol), MAXQ=d.maxQs||40;
+  const PV=!!d.preview, SID=PV?"P|"+d.unit.n+"|"+(d.unit.hol?1:0)+"|"+Date.now():d.sid, SC=d.scale||null, ST=GT.stages(d.unit.n,d.unit.hol), MAXQ=d.maxQs||40;
   let stage=Math.min(ST.length,Math.max(1,d.stage||1)), nR=0, nA=0, hist={}, Q=null, opts=null, t0=0, busy=false, asked=0, qTimer=null, ended=false;
   const prev=PV?null:outLoad(); if(!PV) OUT={who:d.email,sid:SID,items:(prev&&prev.who===d.email&&prev.sid===SID?prev.items:[]),stage:stage}; const queue=PV?[]:OUT.items;
   const end=Date.now()+d.left*1000; let flushing=false;
@@ -416,8 +415,8 @@ function game(d){
   window.addEventListener("pagehide",()=>{ if(!PV) outSave(); flush(); });
   window.addEventListener("online",()=>{ flush(); });
   // questions come from the server, a few at a time, so the next one is always ready
-  const BUF={}, WANT={};
-  const fetchQ=s=>{ if(WANT[s]) return WANT[s]; WANT[s]=run("gtNext",SID,s,4).then(r=>{ WANT[s]=null; if(r&&r.over&&!PV) done(); (BUF[s]=BUF[s]||[]).push(...((r&&r.qs)||[])); },e=>{ WANT[s]=null; throw e; }); return WANT[s]; };
+  const BUF={}, WANT={}; let NONE=false;   // NONE: every possible question of this unit has been asked
+  const fetchQ=s=>{ if(WANT[s]) return WANT[s]; WANT[s]=run("gtNext",SID,s,4).then(r=>{ WANT[s]=null; if(r&&r.over&&!PV) done(); if(r&&r.none&&!(BUF[s]||[]).length) NONE=true; (BUF[s]=BUF[s]||[]).push(...((r&&r.qs)||[])); },e=>{ WANT[s]=null; throw e; }); return WANT[s]; };
   const take=()=>{ const b=BUF[stage]||[]; if(b.length<3) fetchQ(stage).catch(()=>{}); return b.shift()||null; };
   function stop(){ ended=true; hush(); clearInterval(tick); clearInterval(qTimer); clearInterval(fl); document.onkeydown=null; }
   function done(){ if(ended) return; stop(); if(PV) return back(N); $("#card").innerHTML='<p class="note">All done. Saving your score…</p>';
@@ -439,7 +438,7 @@ function game(d){
     $("#fSub").textContent="Stage "+stage+" of "+ST.length+" · Question "+asked+" of "+MAXQ+" · "+fmt((end-Date.now())/1000)+" left";
     if(was!==nb.textContent){ gb.classList.remove("fbump"); void gb.offsetWidth; gb.classList.add("fbump"); } }
   function next(){ if(ended) return; hush(); if(asked>=MAXQ) return done();
-    const q=take(); if(!q){ $("#card").innerHTML='<p class="note loading">Getting your next question…</p>'; fetchQ(stage).then(()=>next(),()=>setTimeout(next,2500)); return; }
+    const q=take(); if(!q){ if(NONE) return done(); $("#card").innerHTML='<p class="note loading">Getting your next question…</p>'; fetchQ(stage).then(()=>next(),()=>setTimeout(next,2500)); return; }
     Q=q; opts=q.opts; busy=false; t0=Date.now(); asked++; show(); startQTimer();
     const h=hist[stage]||[]; if(stage<ST.length&&h.slice(-need()).filter(Boolean).length>=6) fetchQ(stage+1).catch(()=>{}); }
   function startQTimer(){ clearInterval(qTimer); const lim=Q.secs*1000, s0=Date.now();
