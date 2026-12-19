@@ -294,10 +294,11 @@ html.dark .fb.up{color:#d4af37}
   </header>
   <section class="panel" id="card" aria-live="polite"><p class="note">Loading…</p></section>
 </div>
-<script src="notes-course.js?v=20261217f"></script>
-<script src="notes-glyphs.js?v=20261217f"></script>
-<script src="notes-draw.js?v=20261217f"></script>
-<script src="notes-pages.js?v=20261217f"></script>
+<script src="notes-course.js?v=20261219a"></script>
+<script src="metdemo-glyphs.js?v=20261219a"></script>
+<script src="gt-glyphs.js?v=20261219a"></script>
+<script src="notes-draw.js?v=20261219a"></script>
+<script src="notes-pages.js?v=20261219a"></script>
 <script>
 /* Note Names (Years 7 and 8), rebuilt for the SMMA Music app (8 Dec 2026) from NotesPage.html in Apps Script.
    Same server functions, same arguments, same order: getNotes, startNotes, submitNotes(items, stage), finishNotes(items, stage),
@@ -418,10 +419,20 @@ function game(d){ norm(d);
     gb.className="fgrade"+(p===null||!SC?"":(w>=SC.greenPct?" rG":w>=SC.amberPct?" rA":" rR")); $("#fProg").style.width=Math.min(100,Math.round(100*asked/MAXQ))+"%";
     $("#fSub").textContent="Stage "+stage+" of "+ST.length+" · Question "+asked+" of "+MAXQ+" · "+fmt((end-Date.now())/1000)+" left";
     if(was!==nb.textContent){ gb.classList.remove("fbump"); void gb.offsetWidth; gb.classList.add("fbump"); } }
+  /* 19 Dec 2026 (Ngoni): no question is ever repeated in a sitting. Every question asked is remembered on this device for the sitting
+     (what it asks and exactly what it shows), so leaving and coming back keeps the record. If a stage has no new question left,
+     a new one comes from the week's other stages instead. */
+  const SEENK="nnSeen:"+(d.email||"")+":"+(d.week||"")+(PV?":preview:"+Date.now():"");
+  const SEEN=new Set((()=>{ try{ return PV?[]:JSON.parse(localStorage.getItem(SEENK)||"[]"); }catch(e){ return []; } })());
+  const sigOf=x=>[x.ask,x.big||"",x.desc||"",x.draw?JSON.stringify(x.draw):"",x.beat||"",x.ear?1:0].join("|");
+  function fresh(){ const pools=[gensOf(cfg())].concat(ST.map(gensOf));
+    for(const pool of pools) for(let i=0;i<120;i++){ const q=NT.make(rnd(pool),lastQ); let x; try{ x=NT.build(q); }catch(e){ continue; } const k=sigOf(x); if(SEEN.has(k)) continue;
+      SEEN.add(k); if(!PV){ try{ localStorage.setItem(SEENK,JSON.stringify([...SEEN])); for(let j=localStorage.length-1;j>=0;j--){ const kk=localStorage.key(j); if(kk&&kk.indexOf("nnSeen:")===0&&kk!==SEENK) localStorage.removeItem(kk); } }catch(e){} } return [q,x]; }
+    const q=NT.make(rnd(gensOf(cfg())),lastQ); return [q,NT.build(q)]; }
   function next(){
     if(ended) return; hush();
     if(asked>=MAXQ) return done();   // capped at MAXQ questions a sitting
-    Q=NT.make(rnd(gensOf(cfg())),lastQ); lastQ=JSON.stringify(Q); b=NT.build(Q); opts=b.typed?null:NT.options(b);
+    [Q,b]=fresh(); lastQ=JSON.stringify(Q); opts=b.typed?null:NT.options(b);
     busy=false; t0=Date.now(); asked++; draw(); startQTimer();
   }
   function startQTimer(){ clearInterval(qTimer); const lim=b.secs*1000, s0=Date.now();
