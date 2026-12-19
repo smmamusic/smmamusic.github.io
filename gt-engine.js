@@ -156,6 +156,7 @@ const GT = (function () {
   function build(q) { if (!mine(q.k)) return NT.build(q); const b = B[q.k](q); if (!b.want || /undefined|NaN/.test(b.want)) throw new Error('bad question');
     b.wrong = uniq((b.wrong || []).filter(x => x && x !== b.want && !/undefined|NaN/.test(x))); if (!b.desc) b.desc = '';
     const d = b.draw; if (d && d.staves) b.desc = (b.desc ? b.desc + ': ' : '') + d.staves.map(s => s.items.map(i => i.n.map(n => nm(n) + Math.floor(n.d / 7)).join('+')).join(' ')).filter(Boolean).join(' | ');
+    if (!b.draw) b.draw = { staves: [{ c: ['t', 'b', 'a'].indexOf(q.c) >= 0 ? q.c : 't', f: 0, items: [] }] };   // every question shows a clef (19 Dec 2026)
     return b; }
   function make(g, last) { for (let i = 0; i < 30; i++) { const q = mine(g[0]) ? Object.assign({ k: g[0] }, GEN[g[0]](g[1])) : NT.make(g); if (JSON.stringify(q) !== last || i === 29) return q; } }
 
