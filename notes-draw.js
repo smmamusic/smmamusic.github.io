@@ -25,12 +25,13 @@ function clef(svg,c,bot){ const yOf=p=>bot-p*S/2;
   else if(c==="b"){ MDOK()?met(svg,"$",CLX,bot-.105*EM):out(svg,"F",CLX,yOf(6)); }
   else out(svg,"C",CLX,yOf(c==="a"?4:6)); }
 function stave(svg,top,W,c){ for(let k=0;k<5;k++) line(svg,14,top+k*S,W-10,top+k*S,2); clef(svg,c,top+4*S); }
-// AC: MetDemo's sharp, flat and natural drawn at engraving size (scaled only); double sharps and flats at their own font's size
-const ACK={"-2":"bb","-1":"b","0":"n","1":"#","2":"x"}, AC=.76, AGAP=.22*S;
-const accW=a=>{ const k=ACK[a]; if(!MDOK()||Math.abs(a)===2) return gw(k); const m=MB[MET[k]]; return (m[2]-m[0])*EM*AC; };   // width of the accidental's ink
+// AC: MetDemo's sharp, flat and natural at the compact size of a Henle edition (scaled only); ZD: double sharps and flats to match.
+// z: a further shrink, used only in chords, so that every accidental of a chord can stand in one column without touching
+const ACK={"-2":"bb","-1":"b","0":"n","1":"#","2":"x"}, AC=.64, ZD=.84, AGAP=.22*S;
+const accW=(a,z)=>{ z=z||1; const k=ACK[a]; if(!MDOK()||Math.abs(a)===2) return gw(k,ZD*z); const m=MB[MET[k]]; return (m[2]-m[0])*EM*AC*z; };   // width of the accidental's ink
 // how far an accidental reaches below and above its note, in stave spaces: [below, above]
-const accExt=a=>{ const k=ACK[a]; if(!MDOK()||Math.abs(a)===2){ const b=GL[k].b; return [(b[1]+b[3])/250,-b[1]/250]; } const m=MB[MET[k]], off=a<0?FB:a==0?.379:.3725, z=EM*AC/S; return [(off-m[1])*z,(m[3]-off)*z]; };
-function accid(svg,a,x,y,col){ const k=ACK[a], w=accW(a); if(!MDOK()||Math.abs(a)===2) return mid(svg,k,x,y,col); return met(svg,MET[k],x-w/2,y+(a<0?FB:a==0?.379:.3725)*EM*AC,col,null,AC); }
+const accExt=(a,zz)=>{ zz=zz||1; const k=ACK[a]; if(!MDOK()||Math.abs(a)===2){ const b=GL[k].b, f=ZD*zz; return [(b[1]+b[3])/250*f,-b[1]/250*f]; } const m=MB[MET[k]], off=a<0?FB:a==0?.379:.3725, z=EM*AC*zz/S; return [(off-m[1])*z,(m[3]-off)*z]; };
+function accid(svg,a,x,y,col,z){ z=z||1; const k=ACK[a], w=accW(a,z); if(!MDOK()||Math.abs(a)===2) return mid(svg,k,x,y,col,ZD*z); return met(svg,MET[k],x-w/2,y+(a<0?FB:a==0?.379:.3725)*EM*AC*z,col,null,AC*z); }
 const line=(svg,x1,y1,x2,y2,w,c)=>el("line",{x1:x1,y1:y1,x2:x2,y2:y2,stroke:c||INKC,"stroke-width":w||2},svg);
 const label=(svg,x,y,t,size,col,anchor)=>{const e=el("text",{x:x,y:y,"text-anchor":anchor||"middle","font-size":size||26,"font-weight":700,style:"font-family:Arial,Arimo,sans-serif",fill:col||INKC},svg); String(t).split(/([♯♭♮])/).forEach(c=>{ const m={"♯":"G","♭":"H","♮":"J"}[c]; if(m&&HASFONT) el("tspan",{style:"font-family:MetDemo;font-weight:400"},e).textContent=m; else if(c) e.appendChild(document.createTextNode(c)); }); return e};
 const plain=s=>String(s).replace(/𝄪/g,"x").replace(/𝄫/g,"♭♭");
@@ -39,12 +40,12 @@ function minim(svg,x,y,down,col){ const at=down?{transform:`rotate(180 ${x} ${y}
 // key signatures: the usual positions for each clef, each accidental a fifth of a space clear of the one before
 const KSP={s:[8,5,9,6,3,7,4],f:[4,7,3,6,2,5,1]}, KSO={t:0,b:-2,a:-1,n:1}, KGAP=.2*S, KG=f=>accW(f>0?1:-1)+KGAP;
 function keysig(svg,c,f,x,yOf){ const n=Math.abs(f), w=accW(f>0?1:-1); for(let i=0;i<n;i++){ const p=(f>0?KSP.s:KSP.f)[i]+KSO[c]; accid(svg,f>0?1:-1,x+i*KG(f)+w/2,yOf(p)); } return n*KG(f); }
-/* accidentals in a chord, as engravers set them (Gould, Behind Bars): the top note's nearest the chord, then the bottom note's, then inwards, alternating;
-   each goes in the nearest column where it clears the others there (from the signs' own heights), so accidentals that do not clash line up in one column */
-function accCols(ns,s){ const acc=ns.filter(n=>n.a!==NT.ks(((n.d%7)+7)%7,s.f)).sort((a,b)=>b.d-a.d), ord=[]; let lo=0, hi=acc.length-1, top=true; while(lo<=hi){ ord.push(top?acc[lo++]:acc[hi--]); top=!top; }
-  const cols=[]; ord.forEach(n=>{ const e=accExt(n.a), c0=(n.d-NT.BASE[s.c])/2, u=c0+e[1], d=c0-e[0]; let k=0; while(cols[k]&&cols[k].some(o=>!(d>=o.u+.2||u<=o.d-.2))) k++; (cols[k]=cols[k]||[]).push({n:n,u:u,d:d,w:accW(n.a)}); });
-  return cols; }
-const accLeft=(ns,s)=>{ const c=accCols(ns,s); return c.length?S*.68+AGAP+c.reduce((a,cl)=>a+Math.max(...cl.map(o=>o.w))+.12*S,0)-.12*S:S*.68; };   // from the middle of the chord to the left edge of its accidentals
+/* accidentals in a chord (Ngoni, 19 Dec 2026): every accidental of a chord in ONE column, right-aligned, never staggered.
+   Where they would touch, all of that chord's accidentals are made smaller together until each stands clear of the next. */
+function accSet(ns,s){ const acc=ns.filter(n=>n.a!==NT.ks(((n.d%7)+7)%7,s.f)).sort((a,b)=>a.d-b.d); let z=1;
+  for(let i=1;i<acc.length;i++){ const lo=acc[i-1], hi=acc[i], gap=(hi.d-lo.d)/2, need=accExt(hi.a)[0]+accExt(lo.a)[1]; if(need>0) z=Math.min(z,(gap-.08)/need); }
+  z=Math.max(.2,z); return { acc:acc, z:z, w:acc.length?Math.max(...acc.map(n=>accW(n.a,z))):0 }; }
+const accLeft=(ns,s)=>{ const a=accSet(ns,s); return a.acc.length?S*.68+AGAP+a.w:S*.68; };   // from the middle of the chord to the left edge of its accidentals
 function drawStaves(svg,D,o){
   const pOf=(c,n)=>n.d-NT.BASE[c], cols=Math.max(1,...D.staves.map(s=>s.items.length)), kw=Math.max(...D.staves.map(s=>Math.abs(s.f)*KG(s.f||1))), one=D.staves.every(s=>s.items.every(it=>it.n.length===1)), W0=cols>13?1120:cols>9?1000:cols>6?800:640, X0=CLX+CLW+12+kw+(kw?14:0); let y=0; const ys=[];
   // where each chord goes: evenly spread, but never closer than its accidentals need (the widest stave in that column decides)
@@ -61,8 +62,8 @@ function drawStaves(svg,D,o){
       ns.forEach(n=>{ const p=pOf(s.c,n); shift=last!==null&&n.d-last===1?!shift:false; last=n.d; const nx=x+(shift?HWd*2-1:0);
         for(let q=-2;q>=p;q-=2) line(svg,nx-LH,yOf(q),nx+LH,yOf(q),2); for(let q=10;q<=p;q+=2) line(svg,nx-LH,yOf(q),nx+LH,yOf(q),2);
         if(it.min||one) minim(svg,nx,yOf(p),p>=4,col); else mid(svg,"w",nx,yOf(p),col); });
-      // accidentals in a chord, as engravers set them (see accCols)
-      { let r=x-S*.68-AGAP; accCols(ns,s).forEach(cl=>{ const cw=Math.max(...cl.map(o=>o.w)); cl.forEach(o=>accid(svg,o.n.a,r-o.w/2,yOf(pOf(s.c,o.n)),col)); r-=cw+.12*S; }); }
+      // every accidental of the chord in one right-aligned column (see accSet)
+      { const r=x-S*.68-AGAP, A=accSet(ns,s); A.acc.forEach(n=>{ const w=accW(n.a,A.z); accid(svg,n.a,r-w/2,yOf(pOf(s.c,n)),col,A.z); }); }
       if(o.labels) label(svg,x,ly,ns.map(n=>plain(NT.nm(n))).join(" "),cols>9?20:24,col); }); });
   if(D.grand&&ys.length>1){ const a=ys[0][0], b=ys[1][1], m=(a+b)/2; line(svg,14,a,14,b,2); line(svg,W-10,a,W-10,b,2); { const g=GL.brace, z=(b-a)/g.b[3], L=Math.min(-10,Math.floor(11-g.b[2]*z-4)); el("path",{d:g.d,fill:INKC,transform:`translate(${11-(g.b[0]+g.b[2])*z},${b-(g.b[1]+g.b[3])*z}) scale(${z})`},svg); svg.setAttribute("viewBox",`${L} 0 ${W-L} ${y}`); } }
   else svg.setAttribute("viewBox",`0 0 ${W} ${y}`); }

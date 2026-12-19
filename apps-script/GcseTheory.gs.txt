@@ -83,19 +83,33 @@ function gtSitting_(email, sid) {
   if (/^P\|/.test(String(sid))) { if (!isTest_(email)) throw new Error('Only test accounts can preview.'); const p = String(sid).split('|'); const n = Math.round(Number(p[1])); if (!(n >= 1 && n <= GT.total)) throw new Error('No such unit.'); return { preview: true, unit: n, hol: p[2] === '1', sid: String(sid) }; }
   const s = gtSittings_(email).filter(x => x.sid === String(sid)).pop(); if (!s) throw new Error('Press Start first.'); return s;
 }
+/* 19 Dec 2026 (Ngoni): no question is ever repeated in a sitting. Every question given out is remembered for the sitting (what it asks and
+   exactly what it shows); if a stage has no new question left, the next one comes from the unit's other stages instead. */
+function gtSig_(b) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_1, [b.ask, b.big || '', b.desc || '', b.draw ? JSON.stringify(b.draw) : '', b.beat || '', b.ear ? 1 : 0].join('|'), Utilities.Charset.UTF_8)).slice(0, 14); }
 /* k new questions for a stage. Each: what to show, the options, and a signed token (the facts, sitting and stage). No answer. */
 function gtNext(sid, stage, k) {
   ksGate_('gcse');
   const who = pupil_('', ''), s = gtSitting_(who.email, sid); if (!s.preview && gtOver_(s)) return { over: true, qs: [] };
-  const st = GT.stages(s.unit, s.hol), n = Math.max(1, Math.min(st.length, Math.round(Number(stage) || 1))), gens = st[n - 1].gens, out = [];
-  let last = '';
-  for (let i = 0; i < Math.max(1, Math.min(6, Number(k) || 3)); i++) {
-    let q, b; for (let t = 0; t < 5; t++) { try { q = GT.make(gens[Math.floor(Math.random() * gens.length)], last); b = GT.build(q); break; } catch (e) { q = null; } }
-    if (!q) continue; last = JSON.stringify(q);
-    const o = GT.options(b);
-    out.push({ tok: gtSign_({ q: q, s: s.sid, u: s.unit, st: n, t: Date.now() }), task: b.task, ask: b.ask, big: b.big || '', draw: b.draw || null, play: b.play || null, beat: b.beat || '', ear: b.ear || 0, long: b.long || 0, secs: b.secs, opts: o, stage: n });
-  }
-  return { qs: out, stages: st.map(x => x.name) };
+  const st = GT.stages(s.unit, s.hol), n = Math.max(1, Math.min(st.length, Math.round(Number(stage) || 1))), out = [];
+  const pools = [st[n - 1].gens].concat(st.map(x => x.gens)), C = CacheService.getScriptCache();
+  const key = 'gtasked:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_1, who.email + '|' + s.sid));
+  const lock = ulock_(20000);
+  try {
+    let asked = []; try { asked = JSON.parse(C.get(key) || '[]'); } catch (e) { asked = []; }
+    const seen = new Set(asked);
+    for (let i = 0; i < Math.max(1, Math.min(6, Number(k) || 3)); i++) {
+      let got = null;
+      for (let p = 0; p < pools.length && !got; p++) for (let t = 0; t < 150 && !got; t++) {
+        let q, b; try { const g = pools[p][Math.floor(Math.random() * pools[p].length)]; q = GT.make(g); b = GT.build(q); } catch (e) { continue; }
+        const sg = gtSig_(b); if (seen.has(sg)) continue; seen.add(sg); asked.push(sg); got = { q: q, b: b };
+      }
+      if (!got) break;
+      const q = got.q, b = got.b, o = GT.options(b);
+      out.push({ tok: gtSign_({ q: q, s: s.sid, u: s.unit, st: n, t: Date.now() }), task: b.task, ask: b.ask, big: b.big || '', draw: b.draw || null, play: b.play || null, beat: b.beat || '', ear: b.ear || 0, long: b.long || 0, secs: b.secs, opts: o, stage: n });
+    }
+    C.put(key, JSON.stringify(asked), 21600);
+  } finally { lock.releaseLock(); }
+  return { qs: out, none: !out.length, stages: st.map(x => x.name) };
 }
 function gtMark_(tok, ans) {   // → { q, x (token), want, why, ok } or null
   const x = gtOpen_(tok); if (!x || !x.q || GT.kinds.concat(Object.keys(NT.gens)).indexOf(x.q.k) < 0) return null;
