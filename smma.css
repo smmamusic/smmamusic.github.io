@@ -35,6 +35,9 @@ html.dark {
   --good: #22c55e !important; --good-soft: #0f2a1a !important; --bad: #f43f5e !important; --bad-soft: #3a1420 !important;
   --hot: #f59e0b !important; --hot-soft: #33270c !important; --fb: #d4af37 !important; --fb-soft: #2a2410 !important;
 }
+/* the pages Apps Script draws (portal, Teacher home, Staff area, Assessment) name a few colours their own way */
+html:not(.dark) { --panel: #fff !important; --mute: #4b5563 !important; --cyan: #7a5f0a !important; --red: #be123c !important; }
+html.dark { --panel: #111725 !important; --mute: #94a3b8 !important; --cyan: #d4af37 !important; --red: #f43f5e !important; }
 html.dark body { background: var(--bg) !important; color: var(--ink); }
 html.dark :is(h1, h2, h3, .question, .q) { color: #fff; }
 html:not(.dark) :is(h1, h2, h3, .question, .q) { color: #0e1b33; }
