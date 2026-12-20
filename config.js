@@ -51,11 +51,17 @@ window.SMMA_CONFIG = {
   // ?style=old goes back to the styles above in this browser, ?style=new returns to smma.css.
   var SHEET = new URL('smma.css?v=3', (document.currentScript && document.currentScript.src) || location.href).href, NEW = true;
   try { var q = /[?&]style=(new|old)\b/.exec(location.search); if (q) localStorage.setItem('smma-style', q[1]); NEW = localStorage.getItem('smma-style') !== 'old'; } catch (e) {}
+  // the file's text is put in each page as a <style>, so it can be kept last without being fetched again
+  var TEXT = '';
+  if (NEW && window.fetch) fetch(SHEET).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { if (!t) return; TEXT = t;
+    var docs = [document]; var f = document.querySelectorAll('iframe'); for (var i = 0; i < f.length; i++) { try { if (f[i].contentDocument) docs.push(f[i].contentDocument); } catch (e) {} }
+    docs.forEach(function (d) { var k = d.getElementById('smma-font'); if (k && k.tagName === 'STYLE') k.textContent = TEXT; });
+  }).catch(function () {});
   function add(doc) {
     try {
       if (!doc || !doc.head || doc.getElementById('smma-font')) return;
       var l = doc.createElement('link'); l.rel = 'stylesheet'; l.href = FONT; doc.head.appendChild(l);
-      if (NEW) { var k = doc.createElement('link'); k.id = 'smma-font'; k.rel = 'stylesheet'; k.href = SHEET; doc.head.appendChild(k); return; }
+      if (NEW) { var k = doc.createElement('style'); k.id = 'smma-font'; k.textContent = TEXT || ('@import url("' + SHEET + '");'); (doc.body || doc.head).appendChild(k); return; }
       var s = doc.createElement('style'); s.id = 'smma-font'; s.textContent = CSS; doc.head.appendChild(s);
     } catch (e) {}
   }
@@ -63,7 +69,13 @@ window.SMMA_CONFIG = {
     var f = document.querySelectorAll('iframe');
     for (var i = 0; i < f.length; i++) { try { add(f[i].contentDocument); } catch (e) {} }   // same-site frames only
   }
-  function go() { add(document); frames(); }
+  // smma.css must stay the last style sheet, so the home's colours win over a page's own (pages add their styles after it)
+  function last(doc) {
+    try { var k = doc && doc.getElementById('smma-font'); if (!k || !NEW) return;
+      if (TEXT && k.textContent !== TEXT) k.textContent = TEXT;
+      var all = doc.querySelectorAll('style, link[rel=stylesheet]'); if (all[all.length - 1] !== k) (doc.body || doc.head).appendChild(k); } catch (e) {}
+  }
+  function go() { add(document); frames(); last(document); var f = document.querySelectorAll('iframe'); for (var i = 0; i < f.length; i++) { try { last(f[i].contentDocument); } catch (e) {} } }
   if (document.head) go(); else document.addEventListener('DOMContentLoaded', go);
   document.addEventListener('DOMContentLoaded', go);
   document.addEventListener('load', function (e) { if (e.target && e.target.tagName === 'IFRAME') { try { add(e.target.contentDocument); } catch (x) {} } }, true);
