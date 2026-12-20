@@ -59,7 +59,7 @@ html.dark .btn.ghost.on, html.dark .lbtabs button.on, html.dark .tab.on, html.da
 .smma-bar a:hover, .fbar .fback:hover { border-color: #d4af37 !important; color: #fff !important; }
 /* the school logo without its written name: only the "st MM" mark (the left 84 of the logo's 238 x 44 pixels), on the home and every page bar */
 #menu .brand img:not(.ic), .smma-bar img.smma-logo, img[src$="smmacademy.org/images/logo.png"] { width: auto !important; aspect-ratio: 84 / 44; object-fit: cover; object-position: left center; }
-#menu .bt { display: none !important; }   /* no written school name beside the logo on the home, on any screen */
+#menu .bt, .smma-bar .smma-t { display: none !important; }   /* no written school name beside the logo, on any screen */
 
 /* ---------- Dark mode: the old navy and blue surfaces become the home's dark panels ---------- */
 html.dark .panel { border-color: var(--line) !important; }
