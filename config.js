@@ -59,11 +59,18 @@ window.SMMA_CONFIG = {
     var docs = [document]; var f = document.querySelectorAll('iframe'); for (var i = 0; i < f.length; i++) { try { if (f[i].contentDocument) docs.push(f[i].contentDocument); } catch (e) {} }
     docs.forEach(function (d) { var k = d.getElementById('smma-font'); if (k && k.tagName === 'STYLE') k.textContent = TEXT; });
   }).catch(function () {});
+  // A page that does not say light or dark but is drawn dark (Staff area, Assessment) is marked dark before smma.css goes in,
+  // so it keeps its dark colours instead of being given the light ones
+  function mark(doc) {
+    try { var d = doc.documentElement, w = doc.defaultView, c = null; if (d.classList.contains('dark') || d.classList.contains('light')) return;
+      [doc.body, d].some(function (x) { if (!x) return false; var m = w.getComputedStyle(x).backgroundColor.match(/[\d.]+/g); if (m && m.length >= 3 && (m.length < 4 || +m[3] > 0)) { c = m; return true; } return false; });
+      if (c && (.299 * c[0] + .587 * c[1] + .114 * c[2]) < 110) d.classList.add('dark'); } catch (e) {}
+  }
   function add(doc) {
     try {
-      if (!doc || !doc.head || doc.getElementById('smma-font')) return;
+      if (!doc || !doc.head || !doc.body || doc.getElementById('smma-font')) return;   // once the page has a body, so its own colours can be read first
       var l = doc.createElement('link'); l.rel = 'stylesheet'; l.href = FONT; doc.head.appendChild(l);
-      if (NEW) { var k = doc.createElement('style'); k.id = 'smma-font'; k.textContent = TEXT || ('@import url("' + SHEET + '");'); (doc.body || doc.head).appendChild(k); return; }
+      if (NEW) { mark(doc); var k = doc.createElement('style'); k.id = 'smma-font'; k.textContent = TEXT || ('@import url("' + SHEET + '");'); (doc.body || doc.head).appendChild(k); return; }
       var s = doc.createElement('style'); s.id = 'smma-font'; s.textContent = CSS; doc.head.appendChild(s);
     } catch (e) {}
   }
