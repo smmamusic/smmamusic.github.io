@@ -57,7 +57,7 @@ window.SMMA_CONFIG = {
   var TEXT = '';
   if (NEW && window.fetch) fetch(SHEET).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { if (!t) return; TEXT = t;
     var docs = [document]; var f = document.querySelectorAll('iframe'); for (var i = 0; i < f.length; i++) { try { if (f[i].contentDocument) docs.push(f[i].contentDocument); } catch (e) {} }
-    docs.forEach(function (d) { var k = d.getElementById('smma-font'); if (k && k.tagName === 'STYLE') k.textContent = TEXT; });
+    docs.forEach(function (d) { var k = d.getElementById('smma-font'); if (k && k.hasAttribute('data-smma')) k.textContent = TEXT; });
   }).catch(function () {});
   // A page that does not say light or dark but is drawn dark (Staff area, Assessment) is marked dark before smma.css goes in,
   // so it keeps its dark colours instead of being given the light ones
@@ -68,9 +68,13 @@ window.SMMA_CONFIG = {
   }
   function add(doc) {
     try {
-      if (!doc || !doc.head || !doc.body || doc.getElementById('smma-font')) return;   // once the page has a body, so its own colours can be read first
+      if (!doc || !doc.head || !doc.body) return;   // once the page has a body, so its own colours can be read first
+      var had = doc.getElementById('smma-font');
+      if (had && had.hasAttribute('data-smma')) return;   // already done
+      if (had && !NEW) return;
+      if (had) had.remove();   // an older copy of these styles written into the page itself (some Apps Script pages carry one): smma.css replaces it
       var l = doc.createElement('link'); l.rel = 'stylesheet'; l.href = FONT; doc.head.appendChild(l);
-      if (NEW) { mark(doc); var k = doc.createElement('style'); k.id = 'smma-font'; k.textContent = TEXT || ('@import url("' + SHEET + '");'); (doc.body || doc.head).appendChild(k); return; }
+      if (NEW) { mark(doc); var k = doc.createElement('style'); k.id = 'smma-font'; k.setAttribute('data-smma', '1'); k.textContent = TEXT || ('@import url("' + SHEET + '");'); (doc.body || doc.head).appendChild(k); return; }
       var s = doc.createElement('style'); s.id = 'smma-font'; s.textContent = CSS; doc.head.appendChild(s);
     } catch (e) {}
   }
@@ -80,7 +84,7 @@ window.SMMA_CONFIG = {
   }
   // smma.css must stay the last style sheet, so the home's colours win over a page's own (pages add their styles after it)
   function last(doc) {
-    try { var k = doc && doc.getElementById('smma-font'); if (!k || !NEW) return;
+    try { var k = doc && doc.getElementById('smma-font'); if (!k || !NEW || !k.hasAttribute('data-smma')) return;
       if (TEXT && k.textContent !== TEXT) k.textContent = TEXT;
       var all = doc.querySelectorAll('style, link[rel=stylesheet]'); if (all[all.length - 1] !== k) (doc.body || doc.head).appendChild(k); } catch (e) {}
   }
