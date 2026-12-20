@@ -1,5 +1,5 @@
-const CACHE = 'smma-shell-v16';
-const SHELL = ['./', 'index.html', 'config.js', 'api.js', 'menu.js', 'lat.html', 'page.html', 'app.html', 'manifest.webmanifest', 'icon.svg',
+const CACHE = 'smma-shell-v17';
+const SHELL = ['./', 'index.html', 'config.js', 'smma.css', 'api.js', 'menu.js', 'lat.html', 'page.html', 'app.html', 'manifest.webmanifest', 'icon.svg',
   'icon-192.png', 'icon-512.png', 'favicon.png',
   'xmas.js', 'xmas/garland.webp', 'xmas/side-left.webp', 'xmas/side-right.webp', 'xmas/corner-left.webp', 'xmas/corner-right.webp'];
 
