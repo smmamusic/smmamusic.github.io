@@ -1,7 +1,7 @@
 /* SMMA Music – one style file for every page (20 Dec 2026, UI overhaul step 4)
    config.js adds this file to every page of the app, and to the pages it shows in its frames, so the set-work games,
    KS3 and GCSE Theory, Dictation, the OOLAs, puzzles and composing pages all look like the home (menu.js):
-   the portal's near-black and gold in dark mode, white cards on grey with dark gold text in light mode, Arial throughout.
+   the portal's near-black and gold in dark mode, and the home's light colours for anyone who picks light mode, Arial throughout.
    Every page already names its colours the same way (--bg, --surface, --ink, --accent …), so this file sets those
    names once; a page's own layout is left alone. Change a colour here and every page follows. */
 
@@ -18,7 +18,7 @@ button, input, select, textarea, .btn { font-family: var(--body) !important; }
 body *:not(svg):not(svg *) { text-transform: none !important; }
 h1, h2, h3, h4, h5, h6, button, .btn, a, label, small, span, p, li, div { letter-spacing: normal !important; }
 
-/* ---------- Colours (the same values as the home) ---------- */
+/* ---------- Colours: exactly the home's (menu.js): bg, panel, line, text, headings, gold, ok / mid / low ---------- */
 html:not(.dark) {
   color-scheme: light;
   --bg: #e8ebf1 !important; --surface: #fff !important; --ink: #1f2937 !important; --muted: #4b5563 !important; --line: #aab3c2 !important;
@@ -29,7 +29,7 @@ html:not(.dark) {
 }
 html.dark {
   color-scheme: dark;
-  --bg: #0b0f19 !important; --surface: #111725 !important; --ink: #e2e8f0 !important; --muted: #94a3b8 !important; --line: #273244 !important;
+  --bg: #0b0f19 !important; --surface: #111725 !important; --ink: #e2e8f0 !important; --muted: #94a3b8 !important; --line: #1f2937 !important;
   --accent: #d4af37 !important; --accent-soft: #2a2410 !important; --accent-ink: #d4af37 !important; --on-accent: #0b0f19;
   --brand: #d4af37 !important; --brand-pale: #2a2410 !important; --gold: #d4af37 !important; --navy: #0b0f19 !important;
   --good: #22c55e !important; --good-soft: #0f2a1a !important; --bad: #f43f5e !important; --bad-soft: #3a1420 !important;
@@ -37,19 +37,19 @@ html.dark {
 }
 html.dark body { background: var(--bg) !important; color: var(--ink); }
 html.dark :is(h1, h2, h3, .question, .q) { color: #fff; }
+html:not(.dark) :is(h1, h2, h3, .question, .q) { color: #0e1b33; }
 
-/* ---------- Buttons: the brand gold with near-black text in both modes (as the pages already had), normal capitals, 44px tall ---------- */
+/* ---------- Buttons: the home's gold buttons (dark: #d4af37 with near-black text; light: #7a5f0a with white), 44px tall ---------- */
 .btn:not(.ghost), html.dark .btn:not(.ghost) {
-  background: #d4af37 !important; color: #0b0f19 !important; border: 1px solid #b8962a !important;
+  background: var(--accent) !important; color: var(--on-accent) !important; border: 1px solid var(--accent) !important;
   box-shadow: none !important; border-radius: 10px !important; font-weight: 700 !important; font-size: 15px !important; min-height: 44px;
 }
 .btn:not(.ghost):hover:not([disabled]):not(:disabled) { filter: brightness(1.1); }
 .btn.ghost, html.dark .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 10px !important; font-size: 15px !important; min-height: 44px; }
-html:not(.dark) .btn.ghost { border-color: #8b95a7 !important; }
 .btn.ghost:hover:not([disabled]):not(:disabled), html.dark .btn.ghost:hover:not([disabled]):not(:disabled) { background: var(--accent-soft) !important; border-color: var(--accent) !important; color: var(--ink) !important; }
 .btn.ghost.on, .lbtabs button.on, .tab.on, .medal, .lg-theme button[aria-pressed=true],
 html.dark .btn.ghost.on, html.dark .lbtabs button.on, html.dark .tab.on, html.dark .medal {
-  background: #d4af37 !important; border-color: #b8962a !important; color: #0b0f19 !important;
+  background: var(--accent) !important; border-color: var(--accent) !important; color: var(--on-accent) !important;
 }
 :focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px; }
 
@@ -61,13 +61,13 @@ html.dark .btn.ghost.on, html.dark .lbtabs button.on, html.dark .tab.on, html.da
 /* ---------- Dark mode: the old navy and blue surfaces become the home's dark panels ---------- */
 html.dark .panel { border-color: var(--line) !important; }
 html.dark .round.active { border-color: var(--accent); }
-html.dark .chip { background: var(--accent-soft); border-color: #4a3d14; }
+html.dark .chip { background: var(--surface); border-color: var(--accent); color: var(--accent); }
 html.dark :is(.seg button, .qtile, .pad button) { background: var(--surface); color: var(--ink); border-color: var(--line); }
-:where(html.dark) :is(.key, .tile, .aud, .ms, .hint, .slots, .qtimer) { background: #161d2d; }
-html.dark :is(input, textarea, select) { background: #0b0f19; color: var(--ink); border-color: #334155; }
+:where(html.dark) :is(.key, .tile, .aud, .ms, .hint, .slots, .qtimer) { background: var(--surface); }
+html.dark :is(input, textarea, select) { background: var(--bg); color: var(--ink); border-color: var(--line); }
 
-/* ---------- Light mode: cards lift off the grey page; outlined controls at 3:1 ---------- */
-html:not(.dark) :is(.opt, button.ghost, .ghost, input, select, textarea, .tyBox, .lg-theme) { border-color: #8b95a7 !important; }
+/* ---------- Light mode: cards lift off the grey page, outlines in the home's line colour ---------- */
+html:not(.dark) :is(.opt, button.ghost, .ghost, input, select, textarea, .tyBox, .lg-theme) { border-color: var(--line) !important; }
 html:not(.dark) :is(.card, .panel, .item, .row, .tile, #card, .empty) { box-shadow: 0 1px 3px rgba(14, 27, 51, .12); }
 html:not(.dark) :is(.opt, button):disabled { opacity: .85 !important; }
 html:not(.dark) .chip:not(.hot) { background: #f1e4b8 !important; color: #3a2c04 !important; border: 1px solid #a8862a !important; }

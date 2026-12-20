@@ -47,10 +47,10 @@ window.SMMA_CONFIG = {
       var t = document.getElementById('tyB'), tp = t && t.closest('p'); if (tp && tp.hidden !== done) tp.hidden = done; };
     new MutationObserver(tidy).observe(document.body, { childList: true, subtree: true });
   });
-  // 20 Dec 2026 (UI overhaul step 4): smma.css is the one style file for every page. Preview first: ?style=new turns it on
-  // for this browser, ?style=old turns it off again; everyone else keeps the styles above until it goes live for all.
-  var SHEET = new URL('smma.css?v=1', (document.currentScript && document.currentScript.src) || location.href).href, NEW = false;
-  try { var q = /[?&]style=(new|old)\b/.exec(location.search); if (q) localStorage.setItem('smma-style', q[1]); NEW = localStorage.getItem('smma-style') === 'new'; } catch (e) {}
+  // 20 Dec 2026 (UI overhaul step 4): smma.css is the one style file for every page, in the home's colours (on for everyone).
+  // ?style=old goes back to the styles above in this browser, ?style=new returns to smma.css.
+  var SHEET = new URL('smma.css?v=3', (document.currentScript && document.currentScript.src) || location.href).href, NEW = true;
+  try { var q = /[?&]style=(new|old)\b/.exec(location.search); if (q) localStorage.setItem('smma-style', q[1]); NEW = localStorage.getItem('smma-style') !== 'old'; } catch (e) {}
   function add(doc) {
     try {
       if (!doc || !doc.head || doc.getElementById('smma-font')) return;
@@ -67,5 +67,5 @@ window.SMMA_CONFIG = {
   if (document.head) go(); else document.addEventListener('DOMContentLoaded', go);
   document.addEventListener('DOMContentLoaded', go);
   document.addEventListener('load', function (e) { if (e.target && e.target.tagName === 'IFRAME') { try { add(e.target.contentDocument); } catch (x) {} } }, true);
-  setInterval(frames, 1500);
+  setInterval(go, 600);   // 20 Dec 2026: the page itself too, so it is restyled within a moment – pages drawn by port.js (OOLAs, Theory, puzzles) replace their document after loading
 })();
