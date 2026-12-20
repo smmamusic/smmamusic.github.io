@@ -16,7 +16,9 @@ window.SMMA_CONFIG = {
     riteofspring: 'game.html?g=riteofspring', petals: 'game.html?g=petals', oola: 'game.html?g=oola',
     oola13t: 'oola13t.html', oola12: 'oola12.html', theory: 'theory.html', puzzles: 'puzzles.html',   // 8 Dec 2026 (hardening): the ports that keep unsent answers on the device
     live: 'app.html?g=live', vocab: 'app.html?g=vocab', compose: 'compose.html',
-    dictation: 'dictation-go.html', gtheory: 'gtheory.html' },   // 18 Dec 2026: GCSE Theory (Years 10 and 11)   // 14 Dec 2026: Dictation opens the Apps Script page (…/exec?g=dictation) full window, so it works on every device
+    dictation: 'dictation-go.html', gtheory: 'gtheory.html',
+    staff: 'page.html?g=staff', assess: 'page.html?g=assess', portal: 'page.html?g=portal', home: 'page.html?p=home' },   // 20 Dec 2026 (UI overhaul step 5): Staff area, Assessment, Hand in work and Teacher home (…/exec?p=home) open inside the app: page.html asks the server for the page (smmaAppPage) and draws it here, so it is always the server's latest
+  nativeArgs: { staff: ['cls'] },   // the other address values these pages take with them (Staff area: the class to open)   // 18 Dec 2026: GCSE Theory (Years 10 and 11)   // 14 Dec 2026: Dictation opens the Apps Script page (…/exec?g=dictation) full window, so it works on every device
   start: 'menu'   // 20 Dec 2026 (UI overhaul): everyone lands on the home drawn in the app (to do, grades, every resource for their key stage). 'portal' = the old Apps Script portal home first
 };
 
@@ -79,5 +81,22 @@ window.SMMA_CONFIG = {
   if (document.head) go(); else document.addEventListener('DOMContentLoaded', go);
   document.addEventListener('DOMContentLoaded', go);
   document.addEventListener('load', function (e) { if (e.target && e.target.tagName === 'IFRAME') { try { add(e.target.contentDocument); } catch (x) {} } }, true);
+  // 20 Dec 2026 (UI overhaul step 5): Teacher home (…/exec?p=home) and a class in the Staff area (…/exec?g=staff&cls=…) open inside
+  // the app too, through page.html (config.native), like the pages with one address value
+  function inApp(u) {
+    try { var x = new URL(u, location.href), n = window.SMMA_CONFIG.native || {}, keys = [];
+      if (x.origin !== 'https://script.google.com' || !/\/(exec|dev)$/.test(x.pathname)) return null;
+      x.searchParams.forEach(function (v, k) { if (k !== 'shell') keys.push(k); });
+      if (keys.length === 1 && x.searchParams.get('p') === 'home' && n.home) return n.home;
+      var g = x.searchParams.get('g'), ok = (window.SMMA_CONFIG.nativeArgs || {})[g];
+      if (g && n[g] && ok && keys.length > 1 && keys.every(function (k) { return k === 'g' || ok.indexOf(k) >= 0; }))
+        return n[g] + (n[g].indexOf('?') < 0 ? '?' : '&') + keys.filter(function (k) { return k !== 'g'; }).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(x.searchParams.get(k)); }).join('&');
+    } catch (e) {} return null;
+  }
+  if (/\/(index\.html)?$/.test(location.pathname)) (function wrap() {   // the app window only (index.html draws SMMA_OPEN)
+    if (typeof window.SMMA_OPEN !== 'function') return setTimeout(wrap, 50);
+    if (window.SMMA_OPEN.wrapped) return;
+    var open = window.SMMA_OPEN; window.SMMA_OPEN = function (u) { return open(inApp(u) || u); }; window.SMMA_OPEN.wrapped = true;
+  })();
   setInterval(go, 600);   // 20 Dec 2026: the page itself too, so it is restyled within a moment – pages drawn by port.js (OOLAs, Theory, puzzles) replace their document after loading
 })();
