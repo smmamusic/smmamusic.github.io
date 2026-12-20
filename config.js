@@ -17,7 +17,7 @@ window.SMMA_CONFIG = {
     oola13t: 'oola13t.html', oola12: 'oola12.html', theory: 'theory.html', puzzles: 'puzzles.html',   // 8 Dec 2026 (hardening): the ports that keep unsent answers on the device
     live: 'app.html?g=live', vocab: 'app.html?g=vocab', compose: 'compose.html',
     dictation: 'dictation-go.html', gtheory: 'gtheory.html' },   // 18 Dec 2026: GCSE Theory (Years 10 and 11)   // 14 Dec 2026: Dictation opens the Apps Script page (…/exec?g=dictation) full window, so it works on every device
-  start: 'portal'   // 'portal' = pupils land on the portal first (8 Dec 2026); 'menu' = land on the games menu drawn in the app
+  start: 'menu'   // 20 Dec 2026 (UI overhaul): everyone lands on the home drawn in the app (to do, grades, every resource for their key stage). 'portal' = the old Apps Script portal home first
 };
 
 /* House font (14 Dec 2026, Ngoni): Arial, as on Pearson Edexcel exam papers, for headings and text; normal capitals (no all-caps).
@@ -35,11 +35,8 @@ window.SMMA_CONFIG = {
     'h1,h2,h3,h4,h5,h6,button,.btn,a,label,small,span,p,li,div{letter-spacing:normal!important}' +
     // 14 Dec 2026 (UI review): game pages – "All games" went to the same place as Home, so it is hidden; on a phone the bar is logo + Home + Hand in work, with no sideways scrolling
     '#allBtn{display:none!important}@media (max-width:560px){.smma-bar .smma-t{display:none!important}.smma-bar .in{justify-content:space-between}.smma-bar a{padding:0 12px!important}}' +
-    // games menu: Home and Hand in work at the top (menu.js)
-    '#menu .top .tw{flex:1;min-width:0}.mnav{display:flex;gap:6px;flex:none}.mnav button{font-weight:600;font-size:.9rem;padding:9px 12px;border-radius:10px;border:1px solid rgba(244,241,232,.25);background:transparent;color:inherit;cursor:pointer;white-space:nowrap}.mnav button:hover{border-color:#d4af37}@media (max-width:420px){#menu .top img{width:40px!important;height:40px!important}.mnav button{padding:8px 10px}}' +
-    // 15 Dec 2026: the To do list lives on the home page, so the games menu no longer repeats it
-    '#menu .todo{display:none!important}@media (max-width:420px){#menu .top h1{font-size:1.05rem!important}}' +
-    // 15 Dec 2026: light mode contrast – a darker page behind white cards, borders and outlined buttons at 3:1, darker gold text, solid tags (game pages; the games menu stays navy)
+    // 20 Dec 2026: the home (menu.js) brings its own styles; the old games-menu fixes that were here are no longer needed
+    // 15 Dec 2026: light mode contrast – a darker page behind white cards, borders and outlined buttons at 3:1, darker gold text, solid tags (game pages)
     'html:not(.dark){--bg:#e8ebf1!important;--line:#aab3c2!important;--muted:#4b5563!important;--accent:#7a5f0a!important}html:not(.dark) :is(.opt,.btn.ghost,button.ghost,.ghost,input,select,textarea,.tyBox,.lg-theme){border-color:#8b95a7!important}html:not(.dark) :is(.card,.panel,.item,.row,.tile,#card,.empty){box-shadow:0 1px 3px rgba(14,27,51,.12)}html:not(.dark) :is(.opt,button):disabled{opacity:.85!important}html:not(.dark) .chip:not(.hot){background:#f1e4b8!important;color:#3a2c04!important;border:1px solid #a8862a!important}html:not(.dark) .chip.hot{border:1px solid currentColor!important}';
   // 15 Dec 2026 (UI review): with no colour chosen yet, pages follow the device setting; Chromebooks start in light mode
   try { if (!localStorage.getItem('lg-theme')) localStorage.setItem('lg-theme', /CrOS/.test(navigator.userAgent) ? 'light' : 'system'); } catch (e) {}
