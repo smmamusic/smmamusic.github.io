@@ -47,10 +47,15 @@ window.SMMA_CONFIG = {
       var t = document.getElementById('tyB'), tp = t && t.closest('p'); if (tp && tp.hidden !== done) tp.hidden = done; };
     new MutationObserver(tidy).observe(document.body, { childList: true, subtree: true });
   });
+  // 20 Dec 2026 (UI overhaul step 4): smma.css is the one style file for every page. Preview first: ?style=new turns it on
+  // for this browser, ?style=old turns it off again; everyone else keeps the styles above until it goes live for all.
+  var SHEET = new URL('smma.css?v=1', (document.currentScript && document.currentScript.src) || location.href).href, NEW = false;
+  try { var q = /[?&]style=(new|old)\b/.exec(location.search); if (q) localStorage.setItem('smma-style', q[1]); NEW = localStorage.getItem('smma-style') === 'new'; } catch (e) {}
   function add(doc) {
     try {
       if (!doc || !doc.head || doc.getElementById('smma-font')) return;
       var l = doc.createElement('link'); l.rel = 'stylesheet'; l.href = FONT; doc.head.appendChild(l);
+      if (NEW) { var k = doc.createElement('link'); k.id = 'smma-font'; k.rel = 'stylesheet'; k.href = SHEET; doc.head.appendChild(k); return; }
       var s = doc.createElement('style'); s.id = 'smma-font'; s.textContent = CSS; doc.head.appendChild(s);
     } catch (e) {}
   }
