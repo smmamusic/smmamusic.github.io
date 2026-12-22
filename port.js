@@ -15,7 +15,7 @@
    After the Theme block comes the app look: Montserrat, uppercase headings, gold #d4af37 on navy #0e1b33, Light / Dark / System kept.
    After a change to one of these pages in Apps Script, copy it into pages/<g>.txt again and raise V. */
 (function () {
-  var V = '20261222p2';
+  var V = '20261222p3';
   var THEME_START = '<script>/* Light / Dark / System colour setting', THEME_END = '.lg-theme .lg-snd[aria-pressed=false]{color:var(--bad)}</style>\n';
 
   function bridge(O) {
