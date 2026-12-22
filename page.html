@@ -40,7 +40,19 @@ html.light,html.light body{background:#e8ebf1;color:#1f2937}</style>
   var SHIM = '<script>(' + function (Q) {
     var P = window.parent, API = P.SMMA_API, WO = window.open;
     var RX = /^https:\/\/script\.google\.com\/.*\/(exec|dev)(\?|#|$)/;
-    window.SMMA_IN_APP = true;
+    // Dictation sets these two itself for use outside the app; inside it they always mean the app
+    function fix(k, v) { try { Object.defineProperty(window, k, { configurable: true, get: function () { return v; }, set: function () {} }); } catch (e) { window[k] = v; } }
+    function home() { P.SMMA_OPEN(P.SMMA_CONFIG.execUrl); }
+    fix('SMMA_IN_APP', true); fix('smmaGo', function (u) { if (!u || u === 'index.html') home(); else P.SMMA_OPEN(u); });
+    // Saves on their way: the app keeps a closed page alive until they have reached the server
+    var W = 0; window.smmaBusy = function () { return W > 0; };
+    window.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target : null; if (!t || e.button) return;
+      var a = t.closest('a[href]'), b = t.closest('#fBack'), n = 0;
+      if (a && /^https:\/\/smmamusic\.github\.io\/(index\.html)?(\?menu=1)?$/.test(a.href)) { e.preventDefault(); e.stopImmediatePropagation(); return home(); }
+      // Years 7 and 8 games: the way back is the home, not the old list of games; it waits for the last answer to be saved
+      if (b && /^k3/.test(Q.g || '')) { e.preventDefault(); e.stopImmediatePropagation(); b.disabled = true; (function go() { if (W > 0 && n++ < 40) return setTimeout(go, 200); home(); })(); }
+    }, true);
     function runner(ok, fail, uo) {
       return new Proxy({}, { get: function (_, k) {
         if (k === 'withSuccessHandler') return function (f) { return runner(f, fail, uo); };
@@ -49,8 +61,9 @@ html.light,html.light body{background:#e8ebf1;color:#1f2937}</style>
         if (typeof k !== 'string' || k === 'then') return undefined;
         return function () {
           var a = Array.prototype.slice.call(arguments);
-          API.call.apply(null, [k].concat(a)).then(function (v) { if (ok) ok(v, uo); },
-            function (e) { if (fail) fail(e, uo); else if (window.console) console.error(e); });
+          var w = !/^(get[A-Z]|ping$|drainInbox$)/.test(k); if (w) W++;
+          API.call.apply(null, [k].concat(a)).then(function (v) { if (w) W--; if (ok) ok(v, uo); },
+            function (e) { if (w) W--; if (fail) fail(e, uo); else if (window.console) console.error(e); });
         };
       } });
     }

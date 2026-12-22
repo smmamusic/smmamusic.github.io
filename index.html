@@ -214,8 +214,9 @@ window.SMMA_HOST=function(slug){try{localStorage.setItem('smma-host','1')}catch(
     if (SETWORK_.some(function (k) { return n[k]; })) todo.push('games');   // 8 Dec 2026: set-work games and Y13 OOLA moved to game.html
     if (m.notes && n.notes) todo.push('notes');                             // 8 Dec 2026: Note game moved to notes.html
     ['oola13t', 'oola12', 'theory', 'compose', 'vocab'].forEach(function (g) { if (n[g]) todo.push(g); });   // 8 Dec 2026: moved to app.html (pages that keep unsent work on the device)
+    if (m.lat) todo.push('lat:2'); if (!m.staff) todo.push('dictation:2');   // 22 Dec 2026: the KS3 games and Dictation moved into the app
     todo.forEach(function (g) {
-      var k = 'smma-flushed-' + g; try { if (localStorage.getItem(k)) return; localStorage.setItem(k, String(Date.now())); } catch (e) { return; }
+      var k = 'smma-flushed-' + g; g = g.split(':')[0]; try { if (localStorage.getItem(k)) return; localStorage.setItem(k, String(Date.now())); } catch (e) { return; }
       var f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden';
       f.src = url + '?g=' + g; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 25000);
     });
@@ -252,6 +253,13 @@ window.SMMA_HOST=function(slug){try{localStorage.setItem('smma-host','1')}catch(
       if (m.staff && !m.mirror) [{ p: 'home' }, { g: 'staff' }, { g: 'assess' }, { g: 'portal' }].reduce(function (p, q) { return p.then(function () { return PAGES.get(q); }).catch(function () {}); }, Promise.resolve());
     }); }, 2500);
   }
+  // Pointing at a resource the server draws starts fetching it, so it is on its way before the press
+  var hoverT = 0;
+  document.addEventListener('pointerover', function (e) {
+    clearTimeout(hoverT); var t = e.target.closest && e.target.closest('#menu [data-go]'); if (!t || !SMMA_API.ready()) return;
+    var m = /^(?:page|lat)\.html\?g=(\w+)$/.exec(resolve(t.getAttribute('data-go'))); if (!m) return;
+    hoverT = setTimeout(function () { PAGES.get({ g: m[1] }).catch(function () {}); }, e.pointerType === 'mouse' ? 150 : 0);
+  });
   function showMenu() {
     if (location.hash) try { history.replaceState(null, '', addr('')); } catch (x) {}
     clearTimeout(timer); pending = null; busy(false);

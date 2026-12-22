@@ -7,7 +7,7 @@ window.SMMA_CONFIG = {
   readyTimeoutMs: 9000,
   // games rebuilt on GitHub, switched on one at a time (8 Dec 2026: set-work games, Y13 OOLA and Note game added;
   // then Y13 Theory OOLA, Y12 OOLA, Harmony and Tonality, Interactive Games, Live Quiz, Vocabulary Games and Composition Planner, through app.html)
-  native: { k3values: 'lat.html?g=k3values', k3sums: 'lat.html?g=k3sums', notes: 'notes.html',
+  native: { k3values: 'lat.html?g=k3values', k3sums: 'lat.html?g=k3sums', k3stave: 'lat.html?g=k3stave', k3time: 'lat.html?g=k3time', k3tempo: 'lat.html?g=k3tempo', k3inst: 'lat.html?g=k3inst', k3rhythm: 'lat.html?g=k3rhythm', notes: 'notes.html',
     pathetique: 'game.html?g=pathetique', brandenburg: 'game.html?g=brandenburg', purcell: 'game.html?g=purcell', wenlock: 'game.html?g=wenlock',
     festeburg: 'game.html?g=festeburg', psycho: 'game.html?g=psycho', killerqueen: 'game.html?g=killerqueen', starwars: 'game.html?g=starwars',
     defyinggravity: 'game.html?g=defyinggravity', houndsoflove: 'game.html?g=houndsoflove', claraschumann: 'game.html?g=claraschumann',
@@ -16,7 +16,7 @@ window.SMMA_CONFIG = {
     riteofspring: 'game.html?g=riteofspring', petals: 'game.html?g=petals', oola: 'game.html?g=oola',
     oola13t: 'oola13t.html', oola12: 'oola12.html', theory: 'theory.html', puzzles: 'puzzles.html',   // 8 Dec 2026 (hardening): the ports that keep unsent answers on the device
     live: 'app.html?g=live', vocab: 'app.html?g=vocab', compose: 'compose.html',
-    dictation: 'dictation-go.html', gtheory: 'gtheory.html',
+    dictation: 'page.html?g=dictation', gtheory: 'gtheory.html',
     staff: 'page.html?g=staff', assess: 'page.html?g=assess', portal: 'page.html?g=portal', home: 'page.html?p=home' },   // 20 Dec 2026 (UI overhaul step 5): Staff area, Assessment, Hand in work and Teacher home (…/exec?p=home) open inside the app: page.html asks the server for the page (smmaAppPage) and draws it here, so it is always the server's latest
   nativeArgs: (function () { var o = { staff: ['cls'] }; 'pathetique brandenburg purcell wenlock festeburg psycho killerqueen starwars defyinggravity houndsoflove claraschumann revolver pine berlioz batman release breathing samba estampes riteofspring petals'.split(' ').forEach(function (g) { o[g] = ['rv']; }); return o; })(),   // 22 Dec 2026: Practise now (?rv=topic) opens the app's own copy of the game
   // nativeArgs: the other address values these pages take with them (Staff area: the class to open)   // 18 Dec 2026: GCSE Theory (Years 10 and 11)   // 14 Dec 2026: Dictation opens the Apps Script page (…/exec?g=dictation) full window, so it works on every device
@@ -52,7 +52,7 @@ window.SMMA_CONFIG = {
   });
   // 20 Dec 2026 (UI overhaul step 4): smma.css is the one style file for every page, in the home's colours (on for everyone).
   // ?style=old goes back to the styles above in this browser, ?style=new returns to smma.css.
-  var SHEET = new URL('smma.css?v=4', (document.currentScript && document.currentScript.src) || location.href).href, NEW = true;
+  var SHEET = new URL('smma.css?v=5', (document.currentScript && document.currentScript.src) || location.href).href, NEW = true;
   try { var q = /[?&]style=(new|old)\b/.exec(location.search); if (q) localStorage.setItem('smma-style', q[1]); NEW = localStorage.getItem('smma-style') !== 'old'; } catch (e) {}
   // the file's text is put in each page as a <style>, so it can be kept last without being fetched again
   // A page inside the app takes the copy the app window already has, so it is never drawn in its old colours first (22 Dec 2026).
@@ -103,9 +103,9 @@ window.SMMA_CONFIG = {
     try {
       if (typeof window.SMMA_OPEN !== 'function' || !doc.body) return;
       var b = doc.querySelector('.smma-bar .in, body > .top, header.bar .in'), a, i, home = null, t;
-      a = doc.querySelectorAll('.smma-bar a, body > .top a, header.bar a, .fbar a.fback');
+      a = doc.querySelectorAll('.smma-bar a, body > .top a, header.bar a, .fbar .fback');
       for (i = 0; i < a.length; i++) { t = a[i].textContent.trim();
-        if (a[i].className === 'fback') { if (t === '← Games') a[i].textContent = '← Home'; continue; }
+        if (a[i].className === 'fback') { if (t === '← Games' || t === '← KS3 games') a[i].textContent = '← Home'; continue; }
         if (a[i].id === 'allBtn') continue;
         if (t === 'Set works' && home) { a[i].style.display = 'none'; continue; }
         if (/^(← )?(Games menu|Main menu|All games)$/.test(t)) a[i].textContent = t = 'Home';
