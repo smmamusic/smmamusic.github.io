@@ -3,6 +3,9 @@
    the Monday it opens; if the pupil has scored 80% or more on the unit before it, it also offers "Attempt these questions today".
    UL.html(units, { title: n => text, now: this week's unit, groups: [[first unit, heading], …] })   UL.wire(root, (n, early) => …) */
 const UL = (function () {
+  // 22 Dec 2026 (Ngoni): test accounts have no padlocks, and tester.js gives them skip, go to and end. Never in the mirror view of a pupil.
+  function tester() { try { const L = window.parent !== window && window.parent.SMMA_MENU && window.parent.SMMA_MENU.last, m = L && L[0]; return !!(m && (m.isTest || m.staff) && !m.mirror); } catch (e) { return false; } }
+  window.addEventListener('DOMContentLoaded', () => { if (!tester()) return; window.SMMA_TESTER = 'units'; const x = document.createElement('script'); x.src = 'tester.js'; document.head.appendChild(x); });
   const LOCK = '<svg class="lk" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><rect x="2.5" y="7" width="11" height="8" rx="1.8" fill="currentColor"/><path d="M5 7V5.2a3 3 0 0 1 6 0V7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
   const day = t => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   let styled = false;
@@ -24,7 +27,7 @@ const UL = (function () {
     return '<div class="ub lockd off"><span class="un">' + LOCK + '<span class="sr">Locked</span></span><span class="ut">' + x.n + '. ' + t + '<small>' + when + (prev ? ' · or score 80% on unit ' + prev : '') + '</small></span></div>';
   }
   function html(units, o) {
-    if (!units || !units.length) return ''; style(); let out = '', gi = -1;
+    if (!units || !units.length) return ''; style(); let out = '', gi = -1; if (tester()) units = units.map(x => Object.assign({}, x, { open: true }));
     units.forEach((x, i) => {
       if (o.groups) { let g = -1; o.groups.forEach((gr, k) => { if (x.n >= gr[0]) g = k; }); if (g !== gi) { gi = g; if (g >= 0) out += '<h3>' + o.groups[g][1] + '</h3>'; } }
       out += row(x, i ? units[i - 1].n : 0, o); });
