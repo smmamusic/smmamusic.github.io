@@ -46,3 +46,5 @@
 })();
 /* The drop page for set work pictures (pictures.js), on the app's home only; it draws itself for Mr Masiyakurima's account and nobody else. */
 if (document.getElementById('menu') && document.getElementById('pageA')) window.addEventListener('load', function () { var s = document.createElement('script'); s.src = 'pictures.js'; document.body.appendChild(s); });
+/* The set works by area of study, with their pictures (areas.js). */
+if (document.getElementById('menu') && document.getElementById('pageA')) (function () { var s = document.createElement('script'); s.src = 'areas.js'; document.head.appendChild(s); })();
