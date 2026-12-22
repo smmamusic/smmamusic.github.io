@@ -73,7 +73,7 @@ input.ans:focus{outline:3px solid var(--accent);outline-offset:1px;border-color:
 <?!= include_('Theme') ?>
 </head>
 <body>
-<div class="top"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.remove()"><div class="t" id="tt">Y13 OOLA – Cadences and Intervals</div><div class="clk" id="pclk"></div><div class="clk" id="qclk"></div></div>
+<div class="top"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.remove()"><div class="t" id="tt">Y13 OOLA: cadences and intervals</div><div class="clk" id="pclk"></div><div class="clk" id="qclk"></div></div>
 <div class="bar"><i id="bar"></i></div>
 <div class="wrap"><div id="app" class="panel load">Loading…</div></div>
 <div class="toast" id="toast"></div>
@@ -96,7 +96,7 @@ function load(){ // 24 Nov 2026 (speed): screens with no clock running open inst
   run("getOola13t").then(st=>{ document.body.classList.remove("syncing"); try{ safe(st)?localStorage.setItem(K,JSON.stringify(st)):localStorage.removeItem(K); }catch(e){} if(!(safe(c)&&JSON.stringify(c)===JSON.stringify(st))) draw(st); }).catch(e=>{ document.body.classList.remove("syncing"); fail(e); }); }
 function show(st){ setTimeout(()=>{ try{ pre(st&&st.next); }catch(e){} },300);
   S=st; clearInterval(timer); stopAll(); app.className="panel"; busy=false;
-  if(st.gate){ clearClock(); app.innerHTML=`<h2>Y13 OOLA</h2><p>${esc(st.gate)}</p><p><a class="btn" target="_top" href="${esc(HOME)}">Listening Games menu</a></p>`; return; }
+  if(st.gate){ clearClock(); app.innerHTML=`<h2>Y13 OOLA</h2><p>${esc(st.gate)}</p><p><a class="btn" target="_top" href="${esc(HOME)}">Home</a></p>`; return; }
   $("#tt").textContent=`${st.title} · ${st.name||""}`;
   ({start,question,mark,result})[st.view](st);
 }
@@ -113,8 +113,8 @@ function start(st){
   app.innerHTML=`<h1>${esc(st.title)}</h1>
    <p class="note">${st.count} questions · ${st.total} marks · ${st.mins} minutes · one sitting</p>
    <ul class="rules">${(st.intro||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
-   <ol class="secs">${st.sections.map(s=>`<li><b>${esc(s.name)}</b> – ${s.n} question${s.n>1?"s":""}, ${s.marks} marks</li>`).join("")}</ol>
-   <div class="foot"><a class="btn ghost" target="_top" href="${esc(HOME)}">Listening Games menu</a><button class="btn" id="go">Start – the clock starts</button></div>`;
+   <ol class="secs">${st.sections.map(s=>`<li><b>${esc(s.name)}</b>: ${s.n} question${s.n>1?"s":""}, ${s.marks} marks</li>`).join("")}</ol>
+   <div class="foot"><a class="btn ghost" target="_top" href="${esc(HOME)}">Home</a><button class="btn" id="go">Start the hour</button></div>`;
   $("#go").onclick=e=>{ const b=e.currentTarget; if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="Press again to start the hour"; return; }
     b.disabled=true; b.textContent="Starting…"; run("startOola13t").then(show).catch(fail); };
 }
@@ -133,7 +133,7 @@ function question(st){
   wireAudio(q); wireScore(); window.scrollTo(0,0);
   let armed=false;
   $("#save").onclick=()=>{ const blank=[...document.querySelectorAll("#parts [data-p]")].some(t=>!t.value.trim());
-    if(blank&&!armed){ armed=true; $("#save").textContent="An answer is blank – press again to save"; setTimeout(()=>{armed=false; if($("#save")) $("#save").textContent="Save answers";},3000); return; }
+    if(blank&&!armed){ armed=true; $("#save").textContent="An answer is blank. Press again to save"; setTimeout(()=>{armed=false; if($("#save")) $("#save").textContent="Save answers";},3000); return; }
     lock(false); };
   clock(st,()=>lock(true));
 }
@@ -141,7 +141,7 @@ function lock(byClock){
   if(busy) return; busy=true; clearInterval(timer); stopAll();
   document.querySelectorAll("#parts [data-p]").forEach(t=>{ drafts[t.dataset.p]=t.value; t.disabled=true; });
   if($("#save")){ $("#save").disabled=true; $("#save").textContent="Saving…"; }
-  if(byClock) toast("Time – your answers are saved");
+  if(byClock) toast("Time is up. Your answers are saved.");
   // 24 Nov 2026 (no wait after answering): mark here with the same auto-marker, show the marks at once, save in the background.
   const cur=S; let local=null; if(!byClock){ try{ local=localMark(cur,drafts); }catch(e){ local=null; } }
   if(local) show(local);
@@ -238,7 +238,7 @@ function o12AutoMark_(p, answer) {   // exact marking first; if marks are missin
 }
 function o12AutoMarkExact_(p, answer) {
   const rule = p.auto, t = o12Norm_(answer);
-  if (!rule) return { mark: '', why: 'No auto rule – mark by hand' };
+  if (!rule) return { mark: '', why: 'No automatic rule: mark by hand' };
   if (!t || t === '(no answer)') return { mark: 0, why: 'No answer' };
   const hit = {}, got = [];
   rule.points.forEach(pt => {
@@ -277,17 +277,17 @@ function mark(st){
 function result(st){
   clearClock(); const R=st.result;
   app.innerHTML=`<h1>${esc(st.title)}: ${R.got}/${R.total}</h1>
-   <p>Well done for finishing, ${first(st.name)}. Here are your marks for each question. Mr Masiyakurima will check them.</p>
+   <p>Well done, ${first(st.name)}. Here are your marks for each question. Mr Masiyakurima will check them.</p>
    <div class="stats"><div><b>${R.got}/${R.total}</b>marks</div><div><b>${R.pct}%</b>score</div><div><b>${esc(R.grade)}</b>grade (OOLA bands)</div></div>
    <table class="res"><thead><tr><th>Question</th><th>Your answer</th><th>Your mark</th><th>Mark scheme</th></tr></thead><tbody>${R.rows.map(r=>r.parts.map((p,i)=>`<tr><td>${i?"":`<b>${r.n}</b> · ${esc(r.work)} · ${esc(r.bars)}<br>`}<span class="note">${esc(p.q)}</span></td><td>${esc(p.their)}</td><td class="m">${p.self}/${p.marks}</td><td>${esc(p.answer)}</td></tr>`).join("")).join("")}</tbody></table>
-   <div class="foot"><a class="btn ghost" target="_top" href="${esc(HOME)}">Listening Games menu</a>${st.test?'<button class="btn ghost" id="reset">Reset (test account)</button>':''}</div>`;
+   <div class="foot"><a class="btn ghost" target="_top" href="${esc(HOME)}">Home</a>${st.test?'<button class="btn ghost" id="reset">Reset (test account)</button>':''}</div>`;
   if($("#reset")) $("#reset").onclick=e=>{ const b=e.currentTarget; if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="Press again to delete your test sitting"; return; } run("resetOola13t").then(show).catch(fail); };
   window.scrollTo(0,0);
 }
 const SC={};
 function scoreBox(a){ return `<aside class="score"><h3>Score</h3>${(a||[]).map(x=>`<figure><img data-sc="${esc(x.f)}" alt="Score extract"><figcaption>${esc(x.cap)}</figcaption></figure>`).join("")}<p class="note">Click the score to enlarge it.</p></aside>`; }
 function wireScore(){ document.querySelectorAll("[data-sc]").forEach(img=>{ const f=img.dataset.sc;
-  scUrl(f).then(u=>{ img.src=u; }).catch(()=>{ img.alt="Score could not load – refresh the page"; });
+  scUrl(f).then(u=>{ img.src=u; }).catch(()=>{ img.alt="Score could not load. Refresh the page"; });
   img.onclick=()=>img.parentNode.classList.toggle("big"); }); }
 const SCP={}; const scUrl=f=>SC[f]?Promise.resolve(SC[f]):SCP[f]||(SCP[f]=run("getOola13tScore",f).then(u=>(SC[f]=u)).catch(e=>{ delete SCP[f]; throw e; }));
 function pre(q){ if(!q) return; (q.audio||[]).forEach(x=>audUrl(x.f).catch(()=>{})); (q.score||[]).forEach(x=>scUrl(x.f).catch(()=>{})); }   // 24 Nov 2026: the next question's recording and score download while the pupil reads the feedback
