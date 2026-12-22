@@ -72,6 +72,7 @@ input.ans:focus{outline:3px solid var(--accent);outline-offset:1px;border-color:
 <div class="bar"><i id="bar"></i></div>
 <div class="wrap"><div id="app" class="panel load">Loading…</div></div>
 <div class="toast" id="toast"></div>
+<script src="crops.js?v=20261222x1"></script>
 <script>
 {
 const HOME=<?!= JSON.stringify(home) ?>;
@@ -128,7 +129,7 @@ function question(st){
   document.querySelectorAll("#parts [data-p]").forEach(t=>{ t.addEventListener("input",()=>{ drafts[t.dataset.p]=t.value; dirty=true; });
     t.addEventListener("paste",e=>e.preventDefault()); t.addEventListener("drop",e=>e.preventDefault());
     t.addEventListener("keydown",e=>{ if(e.key==="Enter"&&t.tagName==="INPUT"){ e.preventDefault(); $("#save").click(); } }); });
-  wireAudio(q); wireScore(); window.scrollTo(0,0);
+  wireAudio(q); anth(q).then(ok=>{ if(!ok) wireScore(); }); window.scrollTo(0,0);
   let armed=false;
   $("#save").onclick=()=>{ const blank=[...document.querySelectorAll("#parts [data-p]")].some(t=>!t.value.trim());
     if(blank&&!armed){ armed=true; $("#save").textContent="An answer is blank – press again to save"; setTimeout(()=>{armed=false; if($("#save")) $("#save").textContent="Save and mark";},3000); return; }
@@ -272,7 +273,7 @@ function feedback(st){
    <div class="exp"><b>Why:</b> ${esc(f.exp)}</div>${f.basis?`<p class="note" style="margin-top:8px">Source: ${esc(f.basis)}</p>`:""}
    <div class="foot"><span class="note">The next clock starts when you press the button.</span><button class="btn" id="next">${last?"Finish and see my result":"Next question"}</button></div>${hasSc?`</div>${scoreBox(f.score)}</div>`:''}`;
   app.querySelectorAll("[data-ask]").forEach(b=>b.onclick=()=>{ b.disabled=true; run("askTheoryCheck",st.t.id,b.dataset.ask).then(()=>{ b.textContent="Sent to Mr Masiyakurima"; }).catch(()=>{ b.disabled=false; }); });
-  wireScore();
+  anth(f).then(ok=>{ if(!ok) wireScore(); });
   $("#next").onclick=()=>{ const base=S, nx=base.next; $("#next").disabled=true; const go=()=>run("nextTheory",base.t.id);
     if(nx&&!last){ const qs=Object.assign({},base,{view:"question",left:nx.secs,q:nx,draft:{},next:null,laterSecs:Math.max(0,(base.laterSecs||0)-nx.secs)}); show(qs);
       PEND.then(go).then(st2=>{ if(S.view==="question"&&S.idx===qs.idx&&st2.view==="question"&&st2.idx===qs.idx){ S.next=st2.next; try{ pre(S.next); }catch(e){} S.laterSecs=st2.laterSecs; } else show(st2); }).catch(fail);
@@ -294,11 +295,19 @@ function result(st){
 // ---- Score: official skeleton score / full score for the question (click to enlarge).
 const SC={};
 function scoreBox(a){ return `<aside class="score"><h3>Score</h3>${a.map(x=>`<figure><img data-sc="${esc(x.f)}" alt="Score extract"><figcaption>${esc(x.cap)}</figcaption></figure>`).join("")}</aside>`; }
+// 22 Dec 2026 (Ngoni): where the question used an exam booklet or another edition, the same bars are cut from the Anthology (crops.js, game/x/theory.json).
+const xget=(g,f)=>run("getScore",g,f);
+function xmap(X,a,bars){ return X&&a&&a.length?(X.q[a[0].f+"|"+bars]||X.q[a[0].f]||null):null; }
+function xfor(X,e){ return {l:e.s.map(k=>({c:X.c[k],m:[]}))}; }
+function anth(q){ const box=document.querySelector("aside.score"); if(!box||!window.SMMA_X) return Promise.resolve(false);
+  return SMMA_X.map("theory").then(X=>{ const e=xmap(X,q.score,q.bars); if(!e||!document.body.contains(box)) return false;
+    box.innerHTML='<h3>Score</h3><figure>'+SMMA_X.html("",xfor(X,e),"Score extract")+'<figcaption>'+esc(e.cap)+'</figcaption></figure>'; SMMA_X.fill(box,xget);
+    const fg=box.querySelector("figure"); fg.style.cursor="zoom-in"; fg.onclick=()=>fg.classList.toggle("zoom"); return true; }).catch(()=>false); }
 function wireScore(){ document.querySelectorAll("[data-sc]").forEach(img=>{ const f=img.dataset.sc;
   scUrl(f).then(u=>{ img.src=u; }).catch(()=>{ img.alt="Score could not load – refresh the page"; });
   img.onclick=()=>img.parentNode.classList.toggle("zoom"); }); }
 const SCP={}; const scUrl=f=>SC[f]?Promise.resolve(SC[f]):SCP[f]||(SCP[f]=run("getTheoryScore",f).then(u=>(SC[f]=u)).catch(e=>{ delete SCP[f]; throw e; }));
-function pre(q){ if(!q) return; (q.audio||[]).forEach(x=>audUrl(x.f).catch(()=>{})); (q.score||[]).forEach(x=>scUrl(x.f).catch(()=>{})); }   // 24 Nov 2026: the next question's recording and score download while the pupil reads the feedback
+function pre(q){ if(!q) return; (q.audio||[]).forEach(x=>audUrl(x.f).catch(()=>{})); if(window.SMMA_X) SMMA_X.map("theory").then(X=>{ const e=xmap(X,q.score,q.bars); if(e) SMMA_X.ahead("",xfor(X,e),xget); else (q.score||[]).forEach(x=>scUrl(x.f).catch(()=>{})); }); else (q.score||[]).forEach(x=>scUrl(x.f).catch(()=>{})); }   // 24 Nov 2026: the next question's recording and score download while the pupil reads the feedback
 // ---- Audio: Play (always from the start) and Stop only.
 const AUD={}, PLAYS={}; let cur=null;
 const AUDP={}; const audUrl=f=>AUD[f]?Promise.resolve(AUD[f]):AUDP[f]||(AUDP[f]=run("getTheoryAudio",f).then(u=>{const b=atob(u.split(",")[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return (AUD[f]=URL.createObjectURL(new Blob([a],{type:"audio/mpeg"})));}).catch(e=>{ delete AUDP[f]; throw e; }));

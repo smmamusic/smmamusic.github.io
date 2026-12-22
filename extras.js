@@ -145,12 +145,18 @@
         return '<div class="dis" data-i="' + i + '"><p><b>' + g.pupils.length + (g.pupils.length > 1 ? ' pupils' : ' pupil') + ' wrote \u201c' + esc(g.ans) + '\u201d</b></p><p>' + esc(g.work) + (g.n ? ', question ' + esc(g.n) : '') + (g.bars ? ', ' + esc(g.bars.charAt(0).toLowerCase() + g.bars.slice(1)) : '') + ': ' + esc(plain(g.q)) + '</p>' +
           msText(g.ms) + (g.why && !/^Not close/.test(g.why) ? '<p class="muted">Why it is close: ' + esc(g.why) + '</p>' : '') +
           '<p class="muted">' + g.pupils.map(function (p) { return esc(p.name) + (p.cls ? ' (' + esc(p.cls) + ')' : ''); }).join(', ') + '</p>' +
-          (g.score || []).map(function (f) { return '<img alt="Score extract" data-g="' + esc(g.gid) + '" data-f="' + esc(f) + '">'; }).join('') +
+          '<div class="dsc">' + (g.score || []).map(function (f) { return '<img alt="Score extract" data-g="' + esc(g.gid) + '" data-f="' + esc(f) + '">'; }).join('') + '</div>' +
           '<div class="xf"><button type="button" class="xb main" data-dec="accept">Accept</button><input type="text" aria-label="Reason, shown to the pupil" placeholder="Reason (optional, shown to the pupil)" value="' + esc(WHY[g.group] || '') + '"><button type="button" class="xb" data-dec="reject">Reject</button></div><p class="xn" role="status"></p></div>'; }).join('')
         : '<p class="clear">Nothing is waiting for you.</p>') +
       (DIS.history.length ? '<details class="more"><summary>Decided</summary><ul class="lines">' + DIS.history.slice(0, 80).map(function (h) {
         return '<li>' + esc(h.name + ' ' + h.cls) + ', ' + esc(h.work) + (h.n ? ' question ' + esc(h.n) : '') + ': \u201c' + esc(h.ans) + '\u201d. ' + esc(h.status) + (h.reason ? ': ' + esc(h.reason) : '') + (h.credited ? ', ' + esc(h.credited) + ' answers credited' : '') + (h.q ? '<p class="muted">' + esc(plain(h.q)) + '</p>' : '') + msText(h.ms) + '</li>'; }).join('') + '</ul></details>' : '') + '</section>';
-    [].forEach.call(el.querySelectorAll('img[data-f]'), function (i) { api('getScore', i.getAttribute('data-g'), i.getAttribute('data-f')).then(function (s) { i.src = s; }, function () { i.remove(); }); });
+    [].forEach.call(el.querySelectorAll('.dis'), function (d) {   // the bars themselves, cut from the Anthology page (crops.js)
+      var g = DIS.open[+d.getAttribute('data-i')], sb = d.querySelector('.dsc'); if (!sb) return;
+      var get = function (a, f) { return api('getScore', a, f); };
+      var old = function () { [].forEach.call(sb.querySelectorAll('img[data-f]'), function (i) { get(i.getAttribute('data-g'), i.getAttribute('data-f')).then(function (s) { i.src = s; }, function () { i.remove(); }); }); };
+      if (!window.SMMA_X) return old();
+      SMMA_X.map(g.gid).then(function (X) { var r = SMMA_X.find(X, g.qid || String(g.group || '').split('|')[1], g.score); if (r && r.l) { sb.innerHTML = SMMA_X.html(g.gid, r, 'Score extract'); SMMA_X.fill(sb, get); } else old(); });
+    });
   }
   function loadDis() { disErr = ''; api('getDisputes').then(function (d) { DIS = d; drawDis(); }, function (e) { disErr = 'The list could not load. ' + msg(e); drawDis(); }); }
 
