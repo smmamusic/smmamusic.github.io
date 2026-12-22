@@ -13,6 +13,11 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<script>/* iPhone, iPad and Safari (22 Dec 2026): Apple blocks Google's hidden sign-in here, so on those devices the same app opens inside the
+   school Google page (…/exec?g=app), where the sign-in works. Used only once this device has shown it needs it; ?host=0 turns it off. */
+window.SMMA_APPLE=(function(){var u=navigator.userAgent;return /iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&/Safari\//.test(u)&&!/Chrome|Chromium|CriOS|FxiOS|Edg|Firefox/.test(u))})();
+window.SMMA_HOST=function(slug){try{localStorage.setItem('smma-host','1')}catch(e){}location.replace('https://script.google.com/a/macros/smmacademy.org/s/AKfycbwDE4izvXXthk1UhoWGekkvFFB-e_PMa7RgDHNTg9cyXQ2TkXGP10q-aXRIZxe0eT4g/exec?g=app'+(slug?'&go='+slug:''))};
+(function(){try{if(/[?&]host=0/.test(location.search))localStorage.removeItem('smma-host');else if(window.SMMA_APPLE&&window.parent===window&&localStorage.getItem('smma-host')==='1')window.SMMA_HOST((/^#\/([a-z0-9]+)$/.exec(location.hash)||[])[1])}catch(e){}})();</script>
 <script>/* light or dark, set before anything is drawn (the same setting as every page: lg-theme) */
 (function(){var p='system';try{p=localStorage.getItem('lg-theme')||(/CrOS/.test(navigator.userAgent)?'light':'system')}catch(e){}var d=p==='dark'||(p!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.add(d?'dark':'light')})();</script>
 <style>
@@ -118,6 +123,7 @@
   }
   function hideCover() { if (coverUp) { coverUp = false; cover.classList.add('hidden'); } }
   function showFallback() {
+    if (window.SMMA_APPLE && window.parent === window && !SMMA_API.direct && !/[?&]host=0/.test(location.search)) return window.SMMA_HOST(wantedSlug);
     cover.classList.remove('hidden'); coverUp = true;
     document.getElementById('spin').style.display = 'none';
     document.getElementById('fallback').style.display = 'flex';
@@ -164,7 +170,7 @@
   }
   function addr(s) { return location.pathname + location.search + (s ? '#/' + s : ''); }
   function slugUrl(s) { var n = CFG.native || {}; return /^[a-z0-9]{1,30}$/.test(s) && Object.prototype.hasOwnProperty.call(n, s) ? url + (s === 'home' ? '?p=home' : '?g=' + s) : ''; }
-  var wanted = slugUrl((/^#\/([a-z0-9]+)$/.exec(location.hash) || [])[1] || '');
+  var wantedSlug = (/^#\/([a-z0-9]+)$/.exec(location.hash) || [])[1] || '', wanted = slugUrl(wantedSlug);
   if (location.hash) try { history.replaceState(null, '', addr('')); } catch (x) {}
   function openWanted() { if (!wanted) return; var w = wanted; wanted = ''; window.SMMA_OPEN(w); }
   window.SMMA_OPEN = function (u) {
@@ -182,7 +188,7 @@
     if (c && c.m) { SMMA_MENU.draw(c.m, c.p, false); hideCover(); }
     var t0 = Date.now(), wait = setInterval(function () {
       if (SMMA_API.ready()) { clearInterval(wait); return; }
-      if (Date.now() - t0 > CFG.readyTimeoutMs) { clearInterval(wait); showFallback(); }   // the data bridge has not answered: most likely not signed in
+      if (Date.now() - t0 > (window.SMMA_APPLE && !SMMA_API.hosted ? 5000 : CFG.readyTimeoutMs)) { clearInterval(wait); showFallback(); }   // the data bridge has not answered: most likely not signed in
     }, 250);
     Promise.all([SMMA_API.call('getMenu'), SMMA_API.call('getPuzzleMenu').catch(function () { return null; })]).then(function (r) {
       var m = r[0], p = r[1] && !r[1].gate ? r[1] : null;

@@ -16,6 +16,7 @@
 (function () {
   var u = (window.SMMA_CONFIG && SMMA_CONFIG.execUrl ? SMMA_CONFIG.execUrl : '') + '?g=dictation';
   document.getElementById('go').href = u;
+  try { if (window.parent.SMMA_API && window.parent.SMMA_API.hosted) return location.replace(u + '&shell=app'); } catch (e) {}
   try { window.top.location.href = u; } catch (e) { location.href = u; }
 })();
 </script>
