@@ -25,7 +25,7 @@
     '#menu textarea, #menu .xf input, #menu .xf select { width:100%; box-sizing:border-box; min-height:44px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--tx); font:inherit; }',
     '#menu .fbe .xb { margin-top:6px; } #menu .fbe .xn { display:inline-block; margin:0 0 0 10px; }',
     '#menu .cards > li:has(.fbn), #menu .cards > li:has(.fbe) { display:flex; flex-direction:column; } #menu .cards > li:has(.fbn) .rc, #menu .cards > li:has(.fbe) .rc { height:auto; flex:1; }',
-    '#menu .xp { margin-top:14px; } #menu .xp h3 { margin:0 0 6px; } #menu .dis { border-top:1px solid var(--line); padding:14px 0; } #menu .dis p { margin:4px 0; } #menu .dcd { border-top:1px solid var(--line); padding:14px 0; } #menu .dcd p { margin:4px 0; } #menu .dcd .xb { margin:6px 6px 0 0; } #menu #disDone > .xf { margin:8px 0 12px; } #menu .dis img { max-width:100%; border-radius:8px; background:#fff; }',
+    '#menu .xp { margin-top:14px; } #menu .xp h3 { margin:0 0 6px; } #menu .dis { border-top:1px solid var(--line); padding:14px 0; } #menu .dis p { margin:4px 0; } #menu .dcd { border-top:1px solid var(--line); padding:14px 0; } #menu .dcd p { margin:4px 0; } #menu .dcd .xb { margin:6px 6px 0 0; } #menu #disDone > .xf { margin:8px 0 12px; } #menu .dpt { border:0; margin:8px 0; padding:0; } #menu .dpt legend { padding:0; font-weight:700; } #menu .dpt label { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; min-height:44px; } #menu .dpt input { width:20px; height:20px; } #menu .dis img { max-width:100%; border-radius:8px; background:#fff; }',
     '#menu .ms { margin:10px 0; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:var(--bg); } #menu .ms p { margin:4px 0 0; } #menu .ms ol { margin:4px 0 0; padding-left:22px; }',
     '#menu .xf.fl { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0; } #menu .xf.fl label { flex:1; min-width:140px; font-weight:700; } #menu .xf.fl select { margin-top:4px; }',
     '#menu .dis .xf { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; } #menu .dis .xf input { flex:1; width:auto; min-width:180px; }',
@@ -138,7 +138,7 @@
   function pickList(id, label, all, cur) { return all.length < 2 ? '' : '<label>' + label + '<select id="' + id + '"><option value="">All</option>' + all.map(function (x) { return '<option' + (x === cur ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>'; }
   function uniq(a) { return a.filter(function (x, i) { return x && a.indexOf(x) === i; }).sort(); }
   // 22 Dec 2026: decisions already made, one entry for each question and wording, each of which can be changed
-  var DEC = [], ED = '', DOPEN = false, DQ = '', SAIDD = {};
+  var DEC = [], ED = '', DOPEN = false, DQ = '', SAIDD = {}, NONE = 'Tick at least one part to accept.';
   function groupDecided(H) {
     var by = {}, out = [];
     H.forEach(function (h, i) { var k = h.group || 'row' + i, g = by[k]; if (!g) { g = by[k] = { h: h, key: k, who: [], can: !!h.group }; out.push(g); }
@@ -152,12 +152,18 @@
       return '<div class="dcd" data-h="' + i + '"><p><b>\u201c' + esc(h.ans) + '\u201d: ' + esc(h.status.toLowerCase()) + '</b>' + (h.credited ? ', ' + esc(h.credited) + ' answers credited' : '') + '</p>' + (h.reason ? '<p>Reason: ' + esc(h.reason) + '</p>' : '') +
         '<p>' + esc(h.work) + (h.n ? ', question ' + esc(h.n) : '') + (h.q ? ': ' + esc(plain(h.q)) : '') + '</p><p class="muted">' + esc(g.who.join(', ')) + '</p>' + msText(h.ms) +
         (!g.can ? '' : !open ? '<button type="button" class="xb" data-ded>Change decision</button>' :
-          '<p>' + (yes ? 'Rejecting takes this wording out of the mark scheme and takes back the marks it earned.' : 'Accepting adds this wording to the mark scheme and credits every pupil who wrote it.') + '</p>' +
+          '<p>' + (yes ? 'Rejecting takes this wording out of the mark scheme and takes back the marks it earned.' : 'Accepting adds this wording to the mark scheme and credits every pupil who wrote it.') + '</p>' + (yes ? '' : partsHtml(h.parts)) +
           '<div class="xf"><input type="text" class="dwhy" maxlength="200" aria-label="Reason, shown to the pupil" placeholder="Reason (optional, shown to the pupil)" value="' + esc(h.reason || '') + '">' +
           (yes ? '<button type="button" class="xb main" data-dch="reject">Change to rejected</button>' : '<button type="button" class="xb main" data-dch="accept">Change to accepted</button><button type="button" class="xb" data-dch="reject">Save reason</button>') +
           '<button type="button" class="xb" data-ded>Cancel</button></div>') + '<p class="xn" role="status">' + esc(SAIDD[g.key] || '') + '</p></div>'; }).join('') + '</details>';
   }
   function findDecided() { var q = DQ.trim().toLowerCase(); [].forEach.call(document.querySelectorAll('#disp .dcd'), function (d) { var g = DEC[+d.getAttribute('data-h')]; d.hidden = !!q && (g.h.ans + ' ' + g.h.work + ' ' + g.who.join(' ')).toLowerCase().indexOf(q) < 0; }); }
+  // an answer worth more than one mark: he ticks the parts that earn one
+  function partsHtml(P) {
+    return !P ? '' : '<fieldset class="dpt"><legend>Accept gives a mark for each part you tick</legend>' + P.map(function (p) {
+      return '<label><input type="checkbox" data-part="' + p.i + '"' + (p.ok ? ' checked disabled' : ' checked') + '> \u201c' + esc(p.text) + '\u201d' + (p.ok ? ' <span class="muted">(already has its mark)</span>' : '') + '</label>'; }).join('') + '</fieldset>';
+  }
+  function ticked(box) { var a = box.querySelectorAll('[data-part]:not(:disabled)'); return a.length ? [].filter.call(a, function (x) { return x.checked; }).map(function (x) { return +x.getAttribute('data-part'); }) : null; }
   function drawDis() {
     var el = $('disp'); if (!el) return; if (!disOpen) { el.innerHTML = ''; return; }
     if (!DIS) { el.innerHTML = '<section class="panel xp"><h2>Disputed answers</h2>' + (disErr ? '<p class="muted">' + esc(disErr) + '</p>' : '<div class="skel"><i></i><i></i></div>') + '</section>'; return; }
@@ -168,7 +174,7 @@
           msText(g.ms) + (g.why && !/^Not close/.test(g.why) ? '<p class="muted">Why it is close: ' + esc(g.why) + '</p>' : '') +
           '<p class="muted">' + g.pupils.map(function (p) { return esc(p.name) + (p.cls ? ' (' + esc(p.cls) + ')' : ''); }).join(', ') + '</p>' +
           '<div class="dsc">' + (g.score || []).map(function (f) { return '<img alt="Score extract" data-g="' + esc(g.gid) + '" data-f="' + esc(f) + '">'; }).join('') + '</div>' +
-          '<div class="xf"><button type="button" class="xb main" data-dec="accept">Accept</button><input type="text" aria-label="Reason, shown to the pupil" placeholder="Reason (optional, shown to the pupil)" value="' + esc(WHY[g.group] || '') + '"><button type="button" class="xb" data-dec="reject">Reject</button></div><p class="xn" role="status"></p></div>'; }).join('')
+          partsHtml(g.parts) + '<div class="xf"><button type="button" class="xb main" data-dec="accept">Accept</button><input type="text" aria-label="Reason, shown to the pupil" placeholder="Reason (optional, shown to the pupil)" value="' + esc(WHY[g.group] || '') + '"><button type="button" class="xb" data-dec="reject">Reject</button></div><p class="xn" role="status"></p></div>'; }).join('')
         : '<p class="clear">Nothing is waiting for you.</p>') +
       decidedHtml() + '</section>';
     findDecided();
@@ -189,7 +195,7 @@
   }
   document.addEventListener('input', function (ev) {
     var t = ev.target, d; if (t.id === 'disQ') { DQ = t.value; findDecided(); return; } d = t.closest && t.closest('#menu [data-fbk]'); if (d) { DRAFT[d.getAttribute('data-fbk')] = t.value; return; }
-    d = t.closest && t.closest('#menu .dis'); if (d && DIS) WHY[DIS.open[+d.getAttribute('data-i')].group] = t.value;
+    d = t.closest && t.closest('#menu .dis'); if (d && DIS && !t.hasAttribute('data-part')) WHY[DIS.open[+d.getAttribute('data-i')].group] = t.value;
   });
   document.addEventListener('change', function (ev) { var t = ev.target; if (t.id === 'disC') FC = t.value; else if (t.id === 'disW') FW = t.value; else return; drawDis(); var k = $(t.id); if (k) k.focus(); });
   document.addEventListener('toggle', function (ev) { var k = ev.target.getAttribute && ev.target.getAttribute('data-fbk'); if (k) OPEN[k] = ev.target.open; if (ev.target.id === 'disDone') DOPEN = ev.target.open; }, true);
@@ -212,15 +218,15 @@
     if (hd) {
       var hg = DEC[+hd.getAttribute('data-h')], hi = hd.getAttribute('data-h'), to = t.getAttribute('data-dch'), hb = hd.querySelectorAll('button'), from = hg.h.status;
       if (!to) { ED = ED === hg.key ? '' : hg.key; delete SAIDD[hg.key]; drawDis(); s = document.querySelector('#disp .dcd[data-h="' + hi + '"] ' + (ED ? '.dwhy' : '[data-ded]')); if (s) s.focus(); return; }
-      p = hd.querySelector('.dwhy').value; s = hd.querySelector('[role=status]'); [].forEach.call(hb, function (b) { b.disabled = true; }); s.textContent = 'Saving\u2026';
-      return api('changeDispute', hg.key, to, p).then(function (r) { r = r || {};
+      p = hd.querySelector('.dwhy').value; s = hd.querySelector('[role=status]'); var hp = ticked(hd); if (to === 'accept' && hp && !hp.length) { s.textContent = NONE; return; } [].forEach.call(hb, function (b) { b.disabled = true; }); s.textContent = 'Saving\u2026';
+      return api('changeDispute', hg.key, to, p, hp).then(function (r) { r = r || {};
         SAIDD[hg.key] = to === 'accept' ? 'Changed to accepted. Answers credited: ' + (r.credited || 0) + '.' : from === 'Accepted' ? 'Changed to rejected. Marks taken back: ' + (r.removed || 0) + '.' : 'Reason saved.';
         s.textContent = SAIDD[hg.key]; ED = ''; loadDis(); },
         function (e) { s.textContent = 'Not saved: ' + msg(e); [].forEach.call(hb, function (b) { b.disabled = false; }); });
     }
-    var d = t.closest('.dis'), g = DIS.open[+d.getAttribute('data-i')], dec = t.getAttribute('data-dec'), bs = d.querySelectorAll('button'), i; s = d.querySelector('[role=status]');
+    var d = t.closest('.dis'), g = DIS.open[+d.getAttribute('data-i')], dec = t.getAttribute('data-dec'), bs = d.querySelectorAll('button'), i; s = d.querySelector('[role=status]'); var pt = ticked(d); if (dec === 'accept' && pt && !pt.length) { s.textContent = NONE; return; }
     for (i = 0; i < bs.length; i++) bs[i].disabled = true; s.textContent = 'Saving\u2026';
-    api('decideDispute', g.group, dec, WHY[g.group] || '').then(function (r) { s.textContent = dec === 'accept' ? 'Accepted. ' + ((r && r.credited) || 0) + ' answers credited.' : 'Rejected.'; delete WHY[g.group]; setTimeout(loadDis, 1200); },
+    api('decideDispute', g.group, dec, WHY[g.group] || '', pt).then(function (r) { s.textContent = dec === 'accept' ? 'Accepted. ' + ((r && r.credited) || 0) + ' answers credited.' : 'Rejected.'; delete WHY[g.group]; setTimeout(loadDis, 1200); },
       function (e) { s.textContent = 'Not saved: ' + msg(e); for (i = 0; i < bs.length; i++) bs[i].disabled = false; });
   });
 
