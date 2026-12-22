@@ -170,7 +170,7 @@ const GT = (function () {
   const rom = (c, lo, hi, m, g) => ['roman', { c: c, lo: lo, hi: hi, m: m, g: g }], ci = (c, lo, hi, m, x) => ['cinv', Object.assign({ c: c, lo: lo, hi: hi, m: m, g: I5 }, x || {})];
   const pg = (lo, hi, m, x) => ['prog', { lo: lo, hi: hi, m: m, x: x }], tr = (x, w) => ['tr', { x: x, w: w }], trk = (x, lo, hi, m) => ['trk', { x: x, lo: lo, hi: hi, m: m }];
   const dg = (c, lo, hi, m, w) => ['deg2', { c: c, lo: lo, hi: hi, m: m, w: w }], ok = (c, lo, hi, m) => ['okey', { c: c, lo: lo, hi: hi, m: m }];
-  const REV = (title, a, b, c) => [title, ['No new topics this week.', 'Show how much you have kept.'], { rev: [a, b, c] }];
+  const REV = (title, a, b, c) => [title, ['No new topics this week.', 'Show how much you remember.'], { rev: [a, b, c] }];
   const PP = ['perfect', 'plagal'], II = ['imperfect', 'interrupted'], ALL = PP.concat(II), G5K = [-1, 0, 1, 2];
   const U = [
     /* Year 10, spring 1 */
@@ -206,7 +206,7 @@ const GT = (function () {
     ['Imperfect and interrupted cadences', ['Imperfect ends on V, like a comma.', 'Interrupted is V – vi: a surprise.'], ['Numerals', cd(II, -3, 3, MJ, ['rn'])], ['See and hear', cd(II, -3, 3, MJ, ['see'])], ['All four', cd(ALL, -3, 3, MJ, ['see', 'ear'])]],
     ['Choosing chords at a cadence', ['Each melody note must belong to the chord under it.', 'Try V – I, IV – I, I – V, II – V and IV – V: only one will fit both notes.'], ['C and G major', ['cadfit', { f: [0, 1] }]], ['C, G, D and F major', ['cadfit', { f: G5K }]], ['Cadences mixed', ['cadfit', { f: G5K }], cd(ALL, -2, 2, MJ, ['see'])]],
     ['Cadences in minor keys', ['Perfect: V – i. Plagal: iv – i. Interrupted: V – VI.', 'A Tierce de Picardie is a major last chord in a minor piece.'], ['Numerals', cd(ALL, -4, 4, MN, ['rn'])], ['See and hear', cd(ALL, -4, 4, MN, ['see'])], ['Last chords', ['picardy', { lo: -3, hi: 3 }], cd(ALL, -4, 4, MM, ['see'])]],
-    ['Chord progressions 1', ['I – IV – V – I is the most common progression of all.', 'I – V – vi – IV is the progression of countless pop songs.'], ['In C, G and F major', pg(-1, 1, MJ, { maj: [0, 1, 2, 3, 8], min: [] })], ['In more keys', pg(-3, 3, MJ, { maj: [0, 1, 2, 3, 5, 8], min: [] })], ['With the cadential 6-4', pg(-3, 3, MJ, { maj: [0, 5, 7, 8], min: [] })]],
+    ['Chord progressions 1', ['I – IV – V – I is one of the most common progressions.', 'I – V – vi – IV is heard in many pop songs.'], ['In C, G and F major', pg(-1, 1, MJ, { maj: [0, 1, 2, 3, 8], min: [] })], ['In more keys', pg(-3, 3, MJ, { maj: [0, 1, 2, 3, 5, 8], min: [] })], ['With the cadential 6-4', pg(-3, 3, MJ, { maj: [0, 5, 7, 8], min: [] })]],
     ['Chord progressions 2', ['vi – ii – V – I moves round the circle of 5ths.', 'Minor keys use i, iv, V and VI.'], ['ii – V – I and the circle', pg(-3, 3, MJ, { maj: [4, 6, 7], min: [] })], ['Minor keys', pg(-3, 3, MN, { maj: [], min: [0, 1, 2, 3, 4, 5] })], ['Major and minor', pg(-3, 3, MM)]],
     REV('Half-term review 5', [25, 26, 27], [28], [29, 30]),
     /* Year 11, autumn 2 */
@@ -222,7 +222,7 @@ const GT = (function () {
     ['Italian terms: character', ['These words tell you the mood and how to play.', 'Many end in -oso or -ando.'], ['Character', v('it2')], ['Directions', v('it3')], ['Dynamics and character', t_('dyn'), v('it2', 'it3')]],
     ['Texture and structure', ['Texture is how the parts fit together.', 'Structure is how the sections are ordered.'], ['Texture', v('tex')], ['Structure', v('str')], ['Both', v('tex', 'str')]],
     ['Instruments, voices and sonority', ['Know each instrument’s family, its clef and how it makes its sound.', 'Sonority words describe the sound and how it is played.'], ['Instruments and voices', v('ins', 'voi')], ['Performance techniques', v('son')], ['All together', v('ins', 'voi', 'son')]],
-    ['Rhythm, harmony and style words', ['Rhythm and harmony words come up in every Section A question.', 'Style words help you place music in its context.'], ['Rhythm and metre', v('rhy')], ['Harmony', t_('har')], ['Styles, genres and technology', v('gen', 'tech')]],
+    ['Rhythm, harmony and style words', ['Rhythm and harmony words often come up in Section A.', 'Style words help you place music in its context.'], ['Rhythm and metre', v('rhy')], ['Harmony', t_('har')], ['Styles, genres and technology', v('gen', 'tech')]],
     REV('Half-term review 7', [39, 40], [41, 42], [43]),
     /* Year 11, spring 2 */
     ['Hearing chords and cadences', ['Settled or tense? Major or minor? Then listen for the bass.', 'Finished: perfect or plagal. Unfinished: imperfect. Surprise: interrupted.'], ['Chords by ear', ch(T, ['maj', 'min', 'dim', 'aug', 'dom'], ['ear'])], ['Cadences by ear', cd(ALL, -3, 3, MJ, ['ear'])], ['Major and minor keys', cd(ALL, -3, 3, MM, ['ear'])]],
