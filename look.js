@@ -1,6 +1,6 @@
 /* The set works' pictures and colours inside the games (22 Dec 2026, Ngoni). The menu is left alone: areas.js draws its set work cards.
-   - Beside a question on a set work stands that work's picture, upright, as a portrait; on a phone or tablet it is a small one in the
-     line above the question. On pages that mix set works (OOLAs, exam trainers, harmony tests, puzzles) the portrait and the colours are
+   - While a question on a set work is on screen, that work's whole picture stands in the banner at the top, in its own shape, never cropped.
+     On pages that mix set works (OOLAs, exam trainers, harmony tests, puzzles) the portrait and the colours are
      those of the question on screen and change with it. The set work is read from the name the page itself prints beside the question,
      never from an answer. A question or page with no set work has no picture, only colours of its own.
    The pictures are those already on this device. Where there are none (Years 7 and 8) colours are drawn here.
@@ -22,7 +22,7 @@
   }
   function gather() {   // the pictures areas.js has put on the menu's set work cards
     [].forEach.call(menu.querySelectorAll('.sw.has[data-sw]'), function (b) {
-      var k = b.querySelector('.bk'), i = b.querySelector('.ph img'); if (k && i && k.style.backgroundImage) P[b.getAttribute('data-sw')] = { u: 'url("' + i.src + '")', b: k.style.backgroundImage }; }); }
+      var k = b.querySelector('.bk'), i = b.querySelector('.ph img'); if (k && i && k.style.backgroundImage) { var o = b.smmaWhole || { u: i.src, r: i.naturalWidth / i.naturalHeight || 1 }; P[b.getAttribute('data-sw')] = { u: 'url("' + o.u + '")', r: o.r, b: k.style.backgroundImage }; } }); }
 
   /* ---------- the set work of the question on screen ---------- */
   var NAMES = [['festeburg', /feste burg/i], ['wenlock', /wenlock edge|is my team plough|bredon hill/i], ['claraschumann', /clara (wieck[ -]?)?schumann/i], ['berlioz', /symphonie fantastique|berlioz/i], ['batman', /batman returns/i], ['psycho', /\bpsycho\b/i],
@@ -35,7 +35,6 @@
   function current(d, w) {
     var at = '', y = w.innerHeight * .45, E = d.querySelectorAll('h1, h2, h3, .note, .mut, .work, .chip, .question');
     for (var i = 0; i < E.length; i++) { var e = E[i]; if (e.closest(SKIP)) continue; var id = named(e.textContent); if (!id) continue; var b = e.getBoundingClientRect(); if (!b.width) continue;
-      var q = e.closest('.head, .qh') || (e.matches('#card > .note, .hd > h1, #app > .mut') ? e : null); if (q && P[id]) { q.classList.add('lk-q'); if (q.__pic !== P[id].u) { q.__pic = P[id].u; q.style.setProperty('--pic', P[id].u); } }   // the picture for a phone, in this question's own heading
       if (!at || b.top <= y) at = id; }
     return at;
   }
@@ -58,28 +57,27 @@
     X + ':is(.fbar .fwhere span, .fbar .fnum span) { color:#d3dae6 !important; }',
     '@media print { .lk-bk, .lk-gl { display:none; } }'
   ].join('\n');
-  // the portrait: a column of its own to the left of the page's column (wide screens), or a small one in the line above the question
-  var ON = 'body.lk-has:is(.lkp, .focus)', LINE = 'body.lk-has :is(.lk-q, #card > .chips:first-child)';
-  var PORT = '.lk-pt { display:none; } @media (min-width:1180px) { ' + ON + ' { padding-left:236px !important; } ' + ON + ' > :is(.smma-bar, .fbar, .top, header.bar) { margin-left:-236px !important; } ' +
-    ON + ' > .lk-pt { display:block; position:fixed; z-index:3; left:20px; top:110px; width:204px; aspect-ratio:3/4; border-radius:16px; overflow:hidden; background:#141b2b; box-shadow:0 10px 30px rgba(0,0,0,.35); pointer-events:none; } ' +
-    '.lk-pt b { position:absolute; inset:0; background:50% 25%/cover no-repeat; transition:opacity .45s; } .lk-pt .lkin { animation:lkin .45s both; } .lk-pt::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px rgba(255,255,255,.22); } } @keyframes lkin { from { opacity:0; } }' +
-    '@media (max-width:1179px) { ' + LINE + ' { position:relative; min-height:112px; padding-right:98px !important; box-sizing:border-box; align-content:flex-start; } ' + LINE + '::after { content:""; position:absolute; right:0; top:0; width:84px; height:112px; border-radius:12px; background:var(--pic) 50% 25%/cover no-repeat; } }' +
-    '@media (prefers-reduced-motion:reduce) { .lk-pt .lkin { animation:none; } .lk-pt b { transition:none; } } @media print { .lk-pt { display:none !important; } ' + ON + ' { padding-left:0 !important; } }';
-  function portrait(d, w, url) {
-    var b = d.querySelector('.lk-pt'), has = !!url; if (!b) { if (!has) return; b = d.createElement('div'); b.className = 'lk-pt'; b.setAttribute('aria-hidden', 'true'); d.body.appendChild(b); }
-    d.body.classList.toggle('lk-has', has); if (!has) return; layer(b, 'b', url);
-    var c = d.querySelector('main.wrap, body > .wrap, #app, main'), bar = [].filter.call(d.querySelectorAll('.smma-bar, .fbar, body > .top, header.bar'), function (x) { return x.offsetHeight; })[0]; if (!c) return;
-    b.style.left = Math.max(12, Math.round(c.getBoundingClientRect().left + parseFloat(w.getComputedStyle(c).paddingLeft) - 224)) + 'px'; b.style.top = (bar ? bar.offsetHeight : 60) + 22 + 'px';
+  // the portrait: in the banner at the top while a question is on screen, the whole picture in its own shape
+  var PORT = '.lk-pt { --h:104px; flex:none; position:relative; display:block; height:min(var(--h),calc(var(--mw) / var(--r,1))); aspect-ratio:var(--r,1); --mw:190px; border-radius:10px; overflow:hidden; background:#141b2b; pointer-events:none; } ' +
+    '.lk-pt b { position:absolute; inset:0; background:center/100% 100% no-repeat; transition:opacity .45s; } .lk-pt .lkin { animation:lkin .45s both; } .lk-pt::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px rgba(255,255,255,.28); } @keyframes lkin { from { opacity:0; } }' +
+    'body.focus:has(.fin > .lk-pt) #card { scroll-margin-top:140px; } @media (max-width:700px) { body.focus:has(.fin > .lk-pt) #card { scroll-margin-top:98px; } .lk-pt { --h:68px; --mw:92px; } .fin:has(> .lk-pt):has(#fTitle) .fwhere { visibility:hidden; } .fin:has(> .lk-pt):has(#fTitle) .fnum span { display:none !important; } } @media (max-height:640px) { .lk-pt { --h:72px; } }' +
+    '@media (max-width:700px) { .in:has(> .lk-pt) :is(.smma-word, .smma-logo, .smma-sep) { display:none !important; } }' +
+    '@media (prefers-reduced-motion:reduce) { .lk-pt .lkin { animation:none; } .lk-pt b { transition:none; } } @media print { .lk-pt { display:none; } }';
+  function portrait(d, url, r, own) {   // own: a game's question bar, which is only seen while questions are answered
+    var b = d.querySelector('.lk-pt'), bar = url && (own || [].filter.call(d.querySelectorAll('.smma-bar, .fbar, body > .top, header.bar'), function (x) { return x.offsetHeight; })[0]), to = bar && (bar.querySelector('.fin, .in') || bar);
+    if (!to) { if (b) b.remove(); return; }
+    if (!b) { b = d.createElement('div'); b.className = 'lk-pt'; b.setAttribute('aria-hidden', 'true'); }
+    if (b.parentNode !== to) to.insertBefore(b, to.firstElementChild);
+    b.style.setProperty('--r', r || 1); layer(b, 'b', url);
   }
   function css(d, t) { if (d.getElementById('lk-css')) return; var s = d.createElement('style'); s.id = 'lk-css'; s.textContent = t; (d.head || d.documentElement).appendChild(s); }
   function dress(f) {
     var d, w, id, set, u, b, i;
     try { w = f.contentWindow; d = w.document; if (w.location.origin !== location.origin || !d.body || d.readyState === 'loading') return; } catch (e) { return; }
     if (d.body.classList.contains('dc')) return;   // Music Krillion keeps its sea
-    if (d.body.classList.contains('swp')) {   // a set work's game: areas.js has put its picture in the title; here it stands beside the questions
+    if (d.body.classList.contains('swp')) {   // a set work's game: areas.js has put its picture in the title; here it stands in the banner while questions are answered
       i = d.querySelector('.swp-ph'); if (!i) return; u = 'url("' + i.src + '")';
-      css(d, PORT); if (d.body.__pic !== u) { d.body.__pic = u; d.body.style.setProperty('--pic', u); } portrait(d, w, u);
-      if (!d.__lkw) { d.__lkw = 1; new w.MutationObserver(function () { try { dress(f); } catch (e) {} }).observe(d.body, { attributes: true, attributeFilter: ['class'] }); }   // a section opens or closes
+      css(d, PORT); portrait(d, u, +i.getAttribute('data-r'), d.getElementById('fbar'));
       return; }
     var bars = [].filter.call(d.querySelectorAll('.smma-bar, .fbar, body > .top, header.bar'), function (x) { return x.parentNode && !x.querySelector('.lk-gl'); });
     id = new URLSearchParams(w.location.search).get('g') || (/\/(\w+)\.html$/.exec(w.location.pathname) || [])[1] || 'home'; if (id === 'page') id = 'home';
@@ -93,7 +91,7 @@
       if (w.getComputedStyle(x).position === 'static') x.classList.add('lk-st');
       var g = d.createElement('span'); g.className = 'lk-gl'; g.setAttribute('aria-hidden', 'true'); x.appendChild(g); });
     if (!/^(staff|assess|portal|home)$/.test(id)) id = current(d, w) || id;
-    u = tint(id); layer(b, 'i', u); portrait(d, w, P[id] ? P[id].u : ''); [].forEach.call(d.querySelectorAll('.lk-gl'), function (g) { layer(g, 'i', u); });
+    u = tint(id); layer(b, 'i', u); portrait(d, P[id] ? P[id].u : '', P[id] && P[id].r); [].forEach.call(d.querySelectorAll('.lk-gl'), function (g) { layer(g, 'i', u); });
     if (c) { i = c.getBoundingClientRect(); b.style.setProperty('--cx', Math.round(i.left + i.width / 2) + 'px'); }
     if (!d.__lkw) { d.__lkw = 1; var due = 0, again = function () { if (!due) due = setTimeout(function () { due = 0; try { dress(f); } catch (e) {} }, 80); };   // the next question, or a scroll to it
       new w.MutationObserver(again).observe(d.body, { childList: true, subtree: true }); d.addEventListener('scroll', again, { passive: true, capture: true }); }
