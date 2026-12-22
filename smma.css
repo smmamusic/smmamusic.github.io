@@ -111,3 +111,53 @@ html body.dc { color: #e9f6ff !important; }
 html body.dc .play { background: none !important; }
 /* room to scroll the last buttons clear of the colour switch on a phone */
 @media (max-width: 560px) { body.focus .wrap { padding-bottom: 110px !important; } }
+/* ---------- Staff pages and Hand in work: the pages Apps Script draws, matched to the rest of the app (22 Dec 2026) ---------- */
+/* names and totals were white on white in light mode: these pages call the heading colour --white */
+html:not(.dark) { --white: #0e1b33 !important; --amber: #b45309 !important; --green: #15803d !important; }
+/* the bar is dark in both modes, so what stands on it keeps the dark-mode colours */
+header.bar, body > .top { --ink: #e2e8f0 !important; --white: #fff !important; --line: #1f2937 !important; --muted: #94a3b8 !important; --mute: #94a3b8 !important; --cyan: #d4af37 !important; }
+header.bar { background: #0b0f19 !important; border-color: #1f2937 !important; color: #e2e8f0; }
+.pill { font-size: 14px !important; font-weight: 700 !important; min-height: 44px; padding: 0 14px !important; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px !important; box-sizing: border-box; }
+header.bar .more .mm a { font-size: 15px !important; min-height: 44px; display: flex; align-items: center; }
+@media (min-width: 601px) { header.bar .more .mm a.ph { display: none; } }
+header.bar .brand { min-height: 44px; display: flex; align-items: center; }
+:is(.pill:is(.on, [aria-current=page]), body > .top .tab[aria-pressed=true]) { border-color: var(--cyan) !important; color: var(--cyan) !important; background: transparent !important; }
+body > .top .tab { min-height: 44px; font-size: 14px; font-weight: 700; border-radius: 10px; color: #e2e8f0; }
+body > .top:has(.smma-home) .tab.games { display: none; }   /* it went to the same place as Home */
+@media (max-width: 600px) {
+  header.bar .in { gap: 8px !important; padding: 8px 12px !important; }
+  body > .top .wrap { gap: 8px !important; padding: 8px 12px !important; }
+  body > .top :is(.tab, a.smma-home) { padding: 0 10px !important; }
+  header.bar .in > .pill, header.bar .nav > .pill { flex: 1 1 auto; padding: 0 10px !important; }
+}
+/* words small enough to miss: labels 13px, notes 14px */
+.lab, .role, .eyebrow, .themesw button { font-size: 13px !important; }
+:is(.card, .sec) > h3, .blk h4, .sh .sub, .wrap .badge, .lv small, .tag, .abs { font-size: 13px !important; }
+main.wrap :is(.w, .small, .muted, .sub, .st, .bnds, .words, .lvl, .pp), .foot, .item .main span, .alg .look, .qs label, .alrow label { font-size: 14px; }
+.wrap .chip:not(button) { font-size: 13px; }
+/* boxes and buttons a finger can hit */
+main.wrap :is(input:not([type=checkbox]):not([type=radio]), select, button.save, .abs) { min-height: 44px; box-sizing: border-box; }
+main.wrap :is(select, textarea, input:not([type=checkbox]):not([type=radio])) { font-size: 16px; }
+main.wrap input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); vertical-align: middle; }
+.mp { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+.abs { padding: 0 14px !important; }
+button.save { color: var(--on-accent) !important; font-size: 15px; padding: 0 16px !important; }
+.themesw button { min-height: 44px; padding: 0 12px !important; }
+#tnew ~ button, .todo button { min-height: 44px; min-width: 44px; background: transparent !important; color: var(--ink) !important; border: 1px solid var(--line) !important; border-radius: 10px !important; font-size: 15px !important; }
+main.wrap .btn.ghost { min-height: 44px !important; }
+/* the mark chosen on Assessment: solid gold; the others plain, so it can be seen at a glance */
+html button.chip, html.dark button.chip, html:not(.dark) button.chip:not(.hot) { min-width: 44px; min-height: 44px; font-size: 15px; background: transparent !important; color: var(--ink) !important; border: 1px solid var(--line) !important; }
+html button.chip.on, html.dark button.chip.on, html:not(.dark) button.chip.on:not(.hot) { background: var(--accent) !important; color: var(--on-accent) !important; border-color: var(--accent) !important; }
+.lvls { gap: 10px !important; } .lv .chips { flex-wrap: wrap; }
+.tot .grade:not(.u):not(.e) { color: var(--on-accent) !important; }
+html:not(.dark) .tot .grade.u { background: #be123c; }
+.grid:has(> .ac) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)) !important; }
+/* Hand in work: a label's colour says what it means again (green reviewed, red overdue, amber soon), beside its word */
+html.dark .row .chip:is(.g, .r, .a, .m) { border-color: currentColor; background: transparent; }
+html.dark .row .chip.g { color: #34d399; } html.dark .row .chip.r { color: #f87171; } html.dark .row .chip.a { color: #fbbf24; } html.dark .row .chip.m { color: #94a3b8; }
+html:not(.dark) .row .chip:is(.g, .r, .a, .m):not(.hot) { background: #fff !important; border-color: currentColor !important; }
+html:not(.dark) .row .chip.g:not(.hot) { color: #15803d !important; } html:not(.dark) .row .chip.r:not(.hot) { color: #be123c !important; } html:not(.dark) .row .chip.a:not(.hot) { color: #b45309 !important; } html:not(.dark) .row .chip.m:not(.hot) { color: #4b5563 !important; }
+#mail .small .pill { margin: 0 4px 8px 0; }
+#notices :is(a, button) { min-height: 44px; display: inline-flex; align-items: center; }
+html:not(.dark) .g > .row { box-shadow: none; }
+main.wrap .card :is(button, a)[style*="background:#b91c1c"], main.wrap .card button[style] { min-height: 44px; }
