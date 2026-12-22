@@ -60,9 +60,9 @@ table.mk{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}.mk th,
 <style>body.focus .top{display:none!important}</style>
 </head>
 <body>
-<div class="top"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.remove()"><div class="t" id="tt">Composition Planner</div><div class="st" id="st"></div><a id="home" href="#">Games menu</a></div>
+<div class="top"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.remove()"><div class="t" id="tt">Composition Planner</div><div class="st" id="st"></div><a id="home" href="#">Home</a></div>
 <div class="fbar" id="fbar" hidden><div class="fin">
-  <a class="fback" id="fBack" href="#">← Games</a>
+  <a class="fback" id="fBack" href="#">← Home</a>
   <div class="fwhere"><b>GCSE Composition Planner</b><span id="fSub">Your answers save automatically</span></div>
   <div class="fscore" aria-live="polite"><div class="fnum"><b id="fNum">0/0</b><span>answered</span></div><div class="fgrade" id="fGrade"><span>Best quiz</span><b id="fG">–</b></div></div>
 </div><div class="fprog"><i id="fProg" style="width:0"></i></div></div>
@@ -105,7 +105,7 @@ function itemHtml(it){
     return `<div class="item"><div class="q"><span class="no">${esc(it.id)}</span>${esc(it.prompt)}</div>${it.help?`<p class="note">${para(it.help)}</p>`:""}
       <table class="grid"><thead><tr><th>${esc(it.rowHead||"")}</th>${hint?`<th>${esc(it.hintHead||"")}</th>`:""}${it.cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>
       ${it.rows.map((r,i)=>{const id=gridId(it,r,i),g=parseGrid(val(id),it.cols);
-        return `<tr><td class="lb">${esc(r.label)}</td>${hint?`<td class="hint">${esc(r.hint||"")}</td>`:""}${it.cols.map((c,k)=>`<td data-c="${esc(c)}"><textarea id="g_${esc(id)}_${k}" data-s aria-label="${esc(r.label+" – "+c)}">${esc(g[k]||"")}</textarea></td>`).join("")}</tr>${fbBox(id)?`<tr><td colspan="${it.cols.length+(hint?2:1)}">${fbBox(id)}</td></tr>`:""}`;}).join("")}
+        return `<tr><td class="lb">${esc(r.label)}</td>${hint?`<td class="hint">${esc(r.hint||"")}</td>`:""}${it.cols.map((c,k)=>`<td data-c="${esc(c)}"><textarea id="g_${esc(id)}_${k}" data-s aria-label="${esc(r.label+": "+c)}">${esc(g[k]||"")}</textarea></td>`).join("")}</tr>${fbBox(id)?`<tr><td colspan="${it.cols.length+(hint?2:1)}">${fbBox(id)}</td></tr>`:""}`;}).join("")}
       </tbody></table></div>`;
   }
   if(it.type==="check"){
@@ -148,7 +148,7 @@ function quizHtml(){
 }
 function briefHtml(){
   const bAos=val("B.0"), bTxt=val("B.6");
-  return `${(bAos||bTxt)?`<div style="background:var(--ink);color:#fff;border-radius:12px;padding:14px 18px;margin:-4px 0 16px"><div style="font-size:13px;opacity:.8;font-weight:700;letter-spacing:.04em;text-transform:uppercase">My brief${bAos?" · "+esc(bAos):""}</div><div style="font-family:var(--display);font-weight:800;font-size:20px;line-height:1.3;margin-top:4px">${bTxt?esc(bTxt):"Write your brief in one sentence (B.6)."}</div>${val("1.1")?`<div style="font-size:14px;opacity:.85;margin-top:6px">Model piece: ${esc(val("1.1"))}${val("1.2")?" – "+esc(val("1.2")):""}</div>`:""}</div>`:""}`;
+  return `${(bAos||bTxt)?`<div style="background:var(--ink);color:#fff;border-radius:12px;padding:14px 18px;margin:-4px 0 16px"><div style="font-size:13px;opacity:.8;font-weight:700;letter-spacing:.04em;text-transform:uppercase">My brief${bAos?" · "+esc(bAos):""}</div><div style="font-family:var(--display);font-weight:800;font-size:20px;line-height:1.3;margin-top:4px">${bTxt?esc(bTxt):"Write your brief in one sentence (B.6)."}</div>${val("1.1")?`<div style="font-size:14px;opacity:.85;margin-top:6px">Model piece: ${esc(val("1.1"))}${val("1.2")?", "+esc(val("1.2")):""}</div>`:""}</div>`:""}`;
 }
 function render(){
   const s=D.stages.find(x=>x.id===tab);
@@ -168,7 +168,7 @@ let pend={}, flushing=null, lastErr="";
 const LSK=()=>"cp-pend:"+(D&&D.name||"")+":"+kind;
 const keep=()=>{try{const has=Object.keys(pend).some(k=>Object.keys(pend[k]).length);has?localStorage.setItem(LSK(),JSON.stringify(pend)):localStorage.removeItem(LSK());}catch(e){}};
 const waiting=()=>Object.keys(pend).some(k=>Object.keys(pend[k]).length);
-function status(t,bad){const el=$("#sv");if(el){el.innerHTML=bad?`<span class="err">${esc(t)}</span>`:esc(t);}const st=$("#st");if(st)st.textContent=bad?"Not saved yet":t;const fs=$("#fSub");if(fs)fs.textContent=bad?"Not saved yet – trying again":t;}
+function status(t,bad){const el=$("#sv");if(el){el.innerHTML=bad?`<span class="err">${esc(t)}</span>`:esc(t);}const st=$("#st");if(st)st.textContent=bad?"Not saved yet":t;const fs=$("#fSub");if(fs)fs.textContent=bad?"Not saved yet. Trying again":t;}
 function capture(){
   const s=D&&D.stages.find(x=>x.id===tab); if(!s||!dirty[s.id]) return;
   const ans=collect(s); dirty[s.id]=false;
@@ -185,12 +185,12 @@ function flush(){
       try{ const r=await run("saveCompose",kind,sid,snap); lastErr="";
         Object.keys(snap).forEach(id=>{ if(pend[sid]&&pend[sid][id]===snap[id]) delete pend[sid][id]; if(D.saved[id]) D.saved[id].at=r.at; });
         keep(); status("All changes saved · "+r.at); const bx=$("#brief"); if(bx) bx.innerHTML=briefHtml(); refreshTabs();
-      }catch(e){ lastErr=String(e&&e.message||e); status("Not saved yet – trying again in a moment. Your work is kept on this device.",true); setTimeout(()=>{ if(waiting()) flush(); },4000); break; }
+      }catch(e){ lastErr=String(e&&e.message||e); status("Not saved yet. Trying again in a moment. Your work is kept on this device.",true); setTimeout(()=>{ if(waiting()) flush(); },4000); break; }
     }
   })().finally(()=>{flushing=null;});
   return flushing;
 }
-function save(quiet){ capture(); if(!waiting()){ if(!quiet){toast("All changes saved");status("All changes saved");} return Promise.resolve(); } return flush().then(()=>{ if(!quiet) toast(waiting()?"Not saved yet – check your connection":"Saved"); }); }
+function save(quiet){ capture(); if(!waiting()){ if(!quiet){toast("All changes saved");status("All changes saved");} return Promise.resolve(); } return flush().then(()=>{ if(!quiet) toast(waiting()?"Not saved yet. Check your connection":"Saved"); }); }
 function refreshTabs(){ const t=document.querySelector(".tabs"); if(t) t.outerHTML=tabsHtml(); fbar(); }
 // live bar (24 Nov 2026): questions answered across the whole booklet, best quiz score, save state – pinned at the top
 function fbar(){ if(!D||!D.stages) return; let n=0,t=0; D.stages.forEach(s=>{const a=answered(s); n+=a.n; t+=a.t;});
@@ -221,7 +221,7 @@ const ping=()=>{ if(document.visibilityState==="visible") try{ google.script.run
 async function load(){
   app.className="panel load"; app.textContent="Loading…";
   try{ D=await run("getCompose",kind);
-    if(D.gate){ app.className="panel"; app.innerHTML=`<h2>Composition Planner</h2><p>${esc(D.gate)}</p><p><a class="btn" href="${esc(HOME)}">Games menu</a></p>`; return; }
+    if(D.gate){ app.className="panel"; app.innerHTML=`<h2>Composition Planner</h2><p>${esc(D.gate)}</p><p><a class="btn" href="${esc(HOME)}">Home</a></p>`; return; }
     try{ const old=JSON.parse(localStorage.getItem(LSK())||"{}"); Object.keys(old).forEach(sid=>Object.keys(old[sid]||{}).forEach(id=>{ (pend[sid]=pend[sid]||{})[id]=old[sid][id]; D.saved[id]=Object.assign({},D.saved[id]||{},{a:old[sid][id]}); })); }catch(e){}
     $("#tt").textContent=D.title; if(!val("B.6")) tab="sb"; render(); if(waiting()) flush(); if(!window._pinging){ window._pinging=1; ping(); setInterval(ping,60000); }
   }catch(e){ app.className="panel"; app.innerHTML=`<p class="err">The planner could not load: ${esc(e.message||e)}</p><p><button class="btn" onclick="location.reload()">Try again</button></p>`; }

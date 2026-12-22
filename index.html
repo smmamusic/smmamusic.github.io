@@ -66,7 +66,7 @@ window.SMMA_HOST=function(slug){try{localStorage.setItem('smma-host','1')}catch(
     <div id="gsi"></div>
     <p id="authmsg" role="status"></p>
     <button class="primary" id="signin">Sign in</button>
-    <button class="ghost" id="retry">I've signed in – reload</button>
+    <button class="ghost" id="retry">Reload after signing in</button>
     <button class="ghost" id="open">Open in browser</button>
   </div>
 </div>
@@ -203,7 +203,7 @@ window.SMMA_HOST=function(slug){try{localStorage.setItem('smma-host','1')}catch(
       else SMMA_MENU.last = [m, p, true];
       warm(m);
     }).catch(function (e) {
-      var s = document.getElementById('sync'); if (s) s.textContent = 'Could not update just now. ' + (e && e.message || '');
+      var s = document.getElementById('sync'); if (s) s.textContent = 'Could not update. ' + (e && e.message || '');
       if (!cachedMenu()) showFallback();
     });
   }
