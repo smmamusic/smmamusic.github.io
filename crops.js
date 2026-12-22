@@ -53,3 +53,5 @@ if (document.getElementById('menu') && document.getElementById('pageA')) (functi
   s.src = 'areas.js'; document.head.appendChild(s); })();
 /* The set works' picture-and-colour design on everything else: the home's other cards and to-do rows, and every other page (look.js). */
 if (document.getElementById('menu') && document.getElementById('pageA')) (function () { var s = document.createElement('script'); s.src = 'look.js'; document.head.appendChild(s); })();
+/* Test accounts: "Review this question" on every page that asks questions; one press sends the question to the Drive folder "Check these questions" (review.js). */
+if (document.getElementById('menu') && document.getElementById('pageA')) (function () { var s = document.createElement('script'); s.src = 'review.js'; document.head.appendChild(s); })();
