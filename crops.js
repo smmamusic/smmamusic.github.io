@@ -44,3 +44,5 @@
   window.SMMA_X = { map: map, now: function (g) { return MAPS[g + ':now'] || null; }, find: find, html: html, fill: fill,
     ahead: function (g, r, get) { if (r && r.l) r.l.forEach(function (z) { page(z.c[0] || g, z.c[1] + '.png', get).catch(function () {}); }); } };
 })();
+/* The drop page for set work pictures (pictures.js), on the app's home only; it draws itself for Mr Masiyakurima's account and nobody else. */
+if (document.getElementById('menu') && document.getElementById('pageA')) window.addEventListener('load', function () { var s = document.createElement('script'); s.src = 'pictures.js'; document.body.appendChild(s); });
