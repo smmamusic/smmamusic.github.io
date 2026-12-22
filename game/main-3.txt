@@ -126,11 +126,11 @@
       if(ok) streak++; else streak=0; if(!was) pts+=m.got/m.marks;
       stats(); renderRounds();
       const L=cur.list||[]; if(L[cur.pos]!==q||answerTyped.n!==myTurn) return;   // the pupil has moved on: the result is saved, nothing is painted on another question
-      $("#fb").innerHTML=`<div class="feedback ${ok?"ok":"no"}"><b>${mkFb(m,r.correct||"")}</b>${!ok&&r.why?`<span style="display:block;margin-top:4px">${esc(r.why)}</span>`:""}<span style="display:block;margin-top:4px"><b style="display:inline">Why: </b>${dyn(r.exp||"")}</span>${!ok&&r.near?askBtn():""}${SAVED_TICK}</div>`;
-      if(!ok&&r.near) wireAsk($("#fb"),qid,txt,"practice");
+      $("#fb").innerHTML=`<div class="feedback ${ok?"ok":"no"}"><b>${mkFb(m,r.correct||"")}</b>${!ok&&r.why?`<span style="display:block;margin-top:4px">${esc(r.why)}</span>`:""}<span style="display:block;margin-top:4px"><b style="display:inline">Why: </b>${dyn(r.exp||"")}</span>${!ok?`<div class="msbox" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">Loading the mark scheme…</div>`+askBtn():""}${SAVED_TICK}</div>`;
+      if(!ok){ msLoad($("#fb .msbox"),qid); wireAsk($("#fb"),qid,txt,"practice"); }
       window.lgChime&&lgChime(ok); nudgeWriter();
       if(!ok && !cur.retry){ const nb=$("#nextBtn"), nb2=nb.cloneNode(true); nb.replaceWith(nb2); nb2.hidden=false; nb2.textContent="Answer this question again"; nb2.addEventListener("click",()=>{ cur.retry=true; cur.order=[]; renderQ(); }); nb2.focus(); }
-      else if(!(!ok&&r.near)) autoNext(q,ok?1500:6000); else { const nb=$("#nextBtn"); if(nb){ nb.hidden=false; nb.focus(); } }   // 8 Dec 2026: a close answer keeps the "ask Mr M" button on screen
+      else autoNext(q,ok?1500:20000);   // 8 Dec 2026: a close answer keeps the "ask Mr M" button on screen
     });
   }
   answerTyped.n=0;
