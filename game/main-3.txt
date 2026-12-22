@@ -59,17 +59,26 @@
   }
 
   // ---------- score ----------
-  function scoreBlock(q){
-    if(!q.score||!q.score.length) return "";
-    const hide=LS.get("pg-score-hidden")==="1";
-    return `<div class="score${hide?" hidden":""}" id="score"><div class="shead"><span>Score: find ${esc(q.bars.toLowerCase())}</span><button type="button" id="scoreBtn">${hide?"Show score":"Hide score"}</button></div>
-      <div class="sbody">${q.score.map(f=>`<img data-f="${f}" alt="Score, line starting at bar ${parseInt(f.slice(3),10)}">`).join("")}</div></div>`;
-  }
-  function wireScore(){
-    document.querySelectorAll("#score img").forEach(img=>{const f=img.dataset.f; if(!scoreCache[f]) scoreCache[f]=run("getScore",f); scoreCache[f].then(src=>img.src=src).catch(()=>{delete scoreCache[f]})});
-    const b=$("#scoreBtn"); if(!b) return;
+  // 22 Dec 2026 (Ngoni): the bars the question names, cut from the Anthology page (crops.js). The old pictures stand only where there is no cut-out.
+  let scoreQ=null; const xget=(g,f)=>run0("getScore",g,f);
+  const scoreName=b=>{ b=String(b||"").replace(/^Wider listening: /,""); return b.replace(/^(Bars?|Introduction|Opening|Verses?|Chorus|Whole)\b/,m=>m.toLowerCase()); };
+  function scoreBlock(q){ scoreQ=q; return `<div id="scoreSlot"></div>`; }
+  function drawScore(q,X){
+    const slot=$("#scoreSlot"); if(!slot||scoreQ!==q) return;
+    const r=window.SMMA_X?SMMA_X.find(X,q.id,q.score):null, old=!(r&&r.none)&&q.score&&q.score.length, has=!!(r&&r.l||old), n=$("#scoreNote");
+    if(n) n.textContent=has?"Score question: use the extract below. There is no recording to play.":"Use your Anthology for this question. There is no recording to play.";
+    if(!has){ slot.innerHTML=""; return; }
+    const hide=LS.get("pg-score-hidden")==="1", lab=scoreName(q.bars);
+    slot.innerHTML=`<div class="score${hide?" hidden":""}" id="score"><div class="shead"><span>Score: ${esc(lab)}</span><button type="button" id="scoreBtn">${hide?"Show score":"Hide score"}</button></div>
+      <div class="sbody">${r&&r.l?SMMA_X.html(GID,r,esc("Score, "+lab)):q.score.map(f=>`<img data-f="${esc(f)}" alt="Score extract">`).join("")}</div></div>`;
+    if(r&&r.l) SMMA_X.fill(slot,xget);
+    slot.querySelectorAll("img[data-f]").forEach(img=>{const f=img.dataset.f; if(!scoreCache[f]) scoreCache[f]=run("getScore",f); scoreCache[f].then(src=>img.src=src).catch(()=>{delete scoreCache[f]})});
+    const b=$("#scoreBtn");
     b.addEventListener("click",()=>{const s=$("#score"),h=!s.classList.contains("hidden"); s.classList.toggle("hidden",h); b.textContent=h?"Show score":"Hide score"; LS.set("pg-score-hidden",h?"1":"0")});
   }
+  function wireScore(){ const q=scoreQ; if(!q) return; if(!window.SMMA_X){ drawScore(q,null); return; }
+    const X=SMMA_X.now(GID); if(X) drawScore(q,X); else SMMA_X.map(GID).then(M=>drawScore(q,M)); }
+  function scoreAhead(q){ if(q&&window.SMMA_X) SMMA_X.map(GID).then(X=>SMMA_X.ahead(GID,SMMA_X.find(X,q.id,q.score),xget)); }
 
   // ---------- question ----------
   function renderQ(){ try{reviewAudio.pause()}catch(e){}
@@ -81,7 +90,7 @@
     const order=q.ty?[]:cur.retry?cur.order:(cur.shuf&&cur.mode==="round"?seededO(q.opts.length,cur.shuf+13*q.id.length):[...Array(q.opts.length).keys()]);
     startT=Date.now();
     $("#card").innerHTML=`<div class="chips"><span class="chip bars">${esc(q.bars)}</span><span class="chip">${esc(q.topic)}</span>${q.asked>=(D.hotMin||2)?`<span class="chip hot">Hot topic · in ${q.asked} official Pearson papers</span>`:(q.asked?`<span class="chip">In 1 official Pearson paper</span>`:"")}<span class="qnum">${esc(cur.mode==="wrong"?"Practise":rt)} · Question ${q.n||cur.pos+1}</span></div>
-      ${q.noAudio?'<p class="note">Score question – use the score below or your Anthology. No recording to play.</p>':`<div class="player"><button class="play" id="playBtn" type="button" aria-label="Play clip">▶</button>
+      ${q.noAudio?'<p class="note" id="scoreNote">There is no recording to play.</p>':`<div class="player"><button class="play" id="playBtn" type="button" aria-label="Play clip">▶</button>
         <div class="track"><span class="label">Clip: ${esc(q.clip.toLowerCase())}</span><div class="bar" id="seek" role="progressbar" aria-label="How far through the clip"><i id="prog"></i></div></div><span class="time" id="ptime"></span></div>`}
       ${scoreBlock(q)}
       <p class="question">${dyn(q.q)} <span class="marks" style="white-space:nowrap;font-weight:600">${mkLabel(q.mk)}</span></p>
@@ -92,7 +101,7 @@
         :`<div class="opts">${order.map((oi,k)=>`<button class="opt${!revisit&&!(heardQ===q.id&&heard)?" locked":""}" type="button" data-i="${oi}" ${!revisit&&!(heardQ===q.id&&heard)?"disabled":""}><span class="k">${"ABCD"[k]}</span><span>${dyn(cleanOpts(q.opts)[oi])}</span></button>`).join("")}</div>`}
       <div id="fb"></div>
       <div class="nav"><button class="btn ghost" id="prevBtn" type="button" ${cur.pos?"":"disabled"}>Previous</button>${D.staff&&cur.round==="ml"?'<a class="btn ghost vis" href="microsoft.windows.camera:" target="_blank" rel="noopener" title="Opens the Camera app on this PC – switch to the visualiser">Visualiser</a>':""}<button class="btn" id="nextBtn" type="button" ${revisit?"":"hidden"}>Next question</button></div>`;   /* 8 Dec 2026 (Ngoni): no "Skip for now" */
-    if(q.noAudio) audio.pause(); else wirePlayer(q); wireScore();
+    if(q.noAudio) audio.pause(); else wirePlayer(q); wireScore(); setTimeout(()=>{ if(L[cur&&cur.pos]===q) scoreAhead(L[cur.pos+1]); },1500);
     clearInterval(QT); if(heardQ===q.id&&heard) qtStart();
     if(revisit){ document.querySelectorAll(".opt").forEach(b=>b.disabled=true);
       $("#fb").innerHTML=`<div class="feedback ${p.last?"ok":"no"}"><b>You have answered this one${p.last?" correctly":" – it's on your practice list to master"}.</b>Your answer: ${dyn(p.answer||"")}</div>`; }

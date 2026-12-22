@@ -167,7 +167,7 @@
       ${LQ.staff&&q.notes?`<details class="lq-notes" id="lqNotes"><summary>Teacher notes (N)</summary><p>${esc(q.notes)}</p></details>`:""}
       ${!LQ.staff&&PHNOTE[q.phase]?`<p class="note" style="margin:0">${PHNOTE[q.phase]}</p>`:""}
       ${q.noAudio?"":`<div class="player"><button class="play" id="lqPlay" type="button" aria-label="Start the clip">▶</button><div class="track"><span class="label">Clip: ${esc(String(q.clip||q.bars).toLowerCase())} · played ${q.plays} time${q.plays===1?"":"s"}</span><div class="bar"><i id="lqProg"></i></div></div><span class="time" id="lqStat">${prev?"Answered":"Press ▶ to start"}</span></div>`}
-      ${scoreBlock({score:q.score,bars:q.sbars||q.bars})}
+      ${scoreBlock({id:q.id,score:q.score,bars:q.sbars||q.bars})}
       <p class="question">${dyn(q.q)}</p>
       <p class="note" style="margin:0">${ins}</p>
       ${!lcur.unlocked?'<p class="note lock" id="lqLock">The answers unlock when the first play ends.</p>':""}
