@@ -5,7 +5,7 @@
    Until a picture is there its place is a plain panel: never the set work's name, never a broken picture. The finished pictures are kept
    on this device (BOX), so on every later visit they are opened before the home is uncovered (picwait, crops.js).
    A download that fails is tried again by itself.
-   A set work's own page (game.html, opened inside the app) takes the same picture: sharp in its title banner, blurred down both sides.
+   A set work's own page (game.html, opened inside the app) takes the same picture: whole and sharp in its title banner, blurred down both sides.
    Opened to every GCSE and A level pupil on 22 Dec 2026. To close it: FOR = 'owner' here (his account only) and SWP.open = false on the server. */
 (function () {
   'use strict';
@@ -19,7 +19,10 @@
 
   // How his saved pictures are trimmed (screenshot edges and buttons off, the subject centred): [width, height of the saved picture, left, top, right, bottom].
   // A new picture of another size fills its card, framed towards the top, where faces are.
-  var TRIM = {"festeburg":[510,688,0,2,510,427],"wenlock":[516,644,0,25,516,455],"claraschumann":[740,956,110,60,736,582],"berlioz":[508,678,2,50,506,470],"psycho":[1200,1186,10,4,1184,982],"batman":[1104,1106,0,125,1100,1042],"pine":[496,536,3,18,493,426],"houndsoflove":[496,542,3,3,493,411],"revolver":[514,506,60,50,514,428],"estampes":[496,634,3,3,493,411],"breathing":[506,740,0,125,506,547],"petals":[500,732,100,180,498,512],"riteofspring":[518,524,3,8,515,435],"brandenburg":[514,354,6,4,508,339],"pathetique":[514,524,3,95,511,434],"purcell":[510,530,6,18,502,349],"killerqueen":[522,342,14,4,503,330],"defyinggravity":[1106,630,90,2,1026,626],"starwars":[508,282,47,3,461,279],"release":[1380,812,150,0,1368,812],"samba":[516,536,3,3,513,343]};
+  var TRIM = {"festeburg":[510,688,0,2,510,427],"wenlock":[516,644,0,25,516,455],"claraschumann":[740,956,110,60,736,582],"berlioz":[508,678,2,50,506,470],"psycho":[1200,1186,10,4,1184,982],"batman":[1104,1106,0,150,1104,1070],"pine":[496,536,3,18,493,426],"houndsoflove":[496,542,3,3,493,411],"revolver":[514,506,60,50,514,428],"estampes":[496,634,3,3,493,411],"breathing":[506,740,0,125,506,547],"petals":[500,732,100,180,498,512],"riteofspring":[518,524,3,8,515,435],"brandenburg":[514,354,6,4,508,339],"pathetique":[514,524,3,95,511,434],"purcell":[510,530,6,18,502,349],"killerqueen":[522,342,14,4,503,330],"defyinggravity":[1106,630,90,2,1026,626],"starwars":[508,282,47,3,461,279],"release":[1380,812,150,0,1368,812],"samba":[516,536,3,3,513,343]};
+
+  // Inside the games the whole picture is shown, in its own shape (22 Dec 2026): only screenshot edges, rounded corners and buttons come off. Same order as TRIM.
+  var WHOLE = {"claraschumann":[740,956,88,28,740,956],"psycho":[1200,1186,6,2,1186,1178],"pine":[496,536,3,3,493,533],"houndsoflove":[496,542,3,3,493,532],"estampes":[496,634,3,3,493,630],"petals":[500,732,0,0,498,720],"brandenburg":[514,354,6,4,508,339],"purcell":[510,530,6,4,502,518],"killerqueen":[522,342,10,4,508,330],"release":[1380,812,0,0,1376,812],"samba":[516,536,3,3,513,532]};
 
   var st = document.createElement('style');
   st.textContent = [
@@ -57,7 +60,7 @@
   function bg(id, k) { return PH[id] ? ' style="background-image:url(' + PH[id][k] + ')"' : ''; }
   function first(ids) { return ids.filter(function (id) { return PH[id]; })[0]; }
   // the picture itself, already opened: the same one is moved into each new drawing of the menu, so a redraw never blinks
-  function place(root) { [].forEach.call(root.querySelectorAll('[data-sw]'), function (b) { var id = b.getAttribute('data-sw'), h = b.querySelector('.ph'); if (PH[id] && h.firstChild !== PH[id].im) { h.textContent = ''; h.appendChild(PH[id].im); } }); }
+  function place(root) { [].forEach.call(root.querySelectorAll('[data-sw]'), function (b) { var id = b.getAttribute('data-sw'), h = b.querySelector('.ph'); if (PH[id]) b.smmaWhole = { u: PH[id].w, r: PH[id].r }; if (PH[id] && h.firstChild !== PH[id].im) { h.textContent = ''; h.appendChild(PH[id].im); } }); }
 
   // o: go(id) = the game's address, name(x), meta(x), comment(x)
   function html(list, o) {
@@ -92,14 +95,16 @@
   function file(c, type) { return new Promise(function (ok, no) { c.toBlob(function (b) { if (b) ok(b); else no(new Error('No picture')); }, type, .92); }); }
   // each finished picture is opened, ready to draw, before it is shown; what is opened is held, so the browser never lets go of it
   function open_(f) { var u = f.map(function (b) { return URL.createObjectURL(b); }), im = u.map(function (q) { var i = new Image(); i.alt = ''; i.draggable = false; i.decoding = 'sync'; i.src = q; return i; });
-    return Promise.all(im.map(function (i) { return i.decode ? i.decode() : new Promise(function (ok, no) { i.onload = ok; i.onerror = no; }); })).then(function () { return { u: u[0], b: u[1], g: u[2], im: im[0], hold: im, f: f }; }); }
+    return Promise.all(im.map(function (i) { return i.decode ? i.decode() : new Promise(function (ok, no) { i.onload = ok; i.onerror = no; }); })).then(function () { return { u: u[0], b: u[1], g: u[2], w: u[3], r: im[3].naturalWidth / im[3].naturalHeight, im: im[0], hold: im, f: f }; }); }
   function make(id, data) {
     return fetch(data).then(function (r) { return r.blob(); }).then(function (b) {
       return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = URL.createObjectURL(b); });
     }).then(function (im) {
-      var t = TRIM[id], whole = !t || t[0] !== im.naturalWidth || t[1] !== im.naturalHeight, x = whole ? 0 : t[2], y = whole ? 0 : t[3], w = whole ? im.naturalWidth : t[4] - t[2], h = whole ? im.naturalHeight : t[5] - t[3], k = Math.min(1, 1200 / Math.max(w, h));
-      var c = sheet(Math.round(w * k), Math.round(h * k)); c.x.drawImage(im, x, y, w, h, 0, 0, c.width, c.height); var s = soften(c); URL.revokeObjectURL(im.src);
-      return Promise.all([file(c, 'image/jpeg'), file(s, 'image/jpeg'), file(fade(s), 'image/png')]);
+      function cut(t) {   // the part of the saved picture to use; a new picture of another size is used whole
+        var all = !t || t[0] !== im.naturalWidth || t[1] !== im.naturalHeight, x = all ? 0 : t[2], y = all ? 0 : t[3], w = all ? im.naturalWidth : t[4] - t[2], h = all ? im.naturalHeight : t[5] - t[3], k = Math.min(1, 1200 / Math.max(w, h));
+        var c = sheet(Math.round(w * k), Math.round(h * k)); c.x.drawImage(im, x, y, w, h, 0, 0, c.width, c.height); return c; }
+      var c = cut(TRIM[id]), o = cut(WHOLE[id]), s = soften(c); URL.revokeObjectURL(im.src);
+      return Promise.all([file(c, 'image/jpeg'), file(s, 'image/jpeg'), file(fade(s), 'image/png'), file(o, 'image/jpeg')]);
     }).then(open_);
   }
   // several at once, all shown at the same moment; one that will not open leaves its plain panel and never holds up the rest
@@ -116,12 +121,12 @@
   }
 
   // On this device: the finished pictures, with the version they came from and how they were trimmed. A new version or a new trim makes them afresh.
-  var CUT = JSON.stringify(TRIM).split('').reduce(function (h, c) { return (h * 31 + c.charCodeAt(0)) >>> 0; }, 1), KEPT = {};
+  var CUT = JSON.stringify([TRIM, WHOLE]).split('').reduce(function (h, c) { return (h * 31 + c.charCodeAt(0)) >>> 0; }, 1), KEPT = {};
   function kept(lv) {
     if (!window.caches) return Promise.resolve();
     return caches.open(BOX).then(function (c) { return c.match('pics-' + lv).then(function (r) { return r ? r.json() : null; }).then(function (d) {
       if (!d || d.cut !== CUT) return null;
-      return all(d.ids, function (id) { return Promise.all(['u', 'b', 'g'].map(function (k) { return c.match('pic-' + id + '-' + k).then(function (r) { return r.blob(); }); })).then(open_); }).then(function (ready) {
+      return all(d.ids, function (id) { return Promise.all(['u', 'b', 'g', 'w'].map(function (k) { return c.match('pic-' + id + '-' + k).then(function (r) { return r.blob(); }); })).then(open_); }).then(function (ready) {
         if (d.ids.every(function (id) { return ready[id]; })) V[lv] = d.v;   // any missing: fetched again
         reveal(ready); }); }); })
       .then(function () { if (!V[lv]) return caches.has(OLD).then(function (y) { return y ? caches.open(OLD).then(function (c) { return c.match('pics-' + lv); }).then(function (r) { return r ? r.json() : null; }).then(function (d) { return d && d.pics ? take(lv, d) : null; }) : null; }); })   // the copy an earlier version kept
@@ -129,7 +134,7 @@
   }
   function keep(lv, v, ready) {
     var ids = Object.keys(ready); if (!window.caches || !ids.length) return;
-    caches.open(BOX).then(function (c) { return c.delete('pics-' + lv).then(function () { return Promise.all(ids.map(function (id) { return Promise.all(['u', 'b', 'g'].map(function (k, i) { return c.put('pic-' + id + '-' + k, new Response(ready[id].f[i])); })); })); })
+    caches.open(BOX).then(function (c) { return c.delete('pics-' + lv).then(function () { return Promise.all(ids.map(function (id) { return Promise.all(['u', 'b', 'g', 'w'].map(function (k, i) { return c.put('pic-' + id + '-' + k, new Response(ready[id].f[i])); })); })); })
       .then(function () { return c.put('pics-' + lv, new Response(JSON.stringify({ v: v, cut: CUT, ids: ids }), { headers: { 'Content-Type': 'application/json' } })); }); }).catch(function () {});
   }
   function take(lv, d) {
@@ -157,11 +162,11 @@
     '.swp-bk::after { content:""; position:absolute; inset:0; --w:color-mix(in srgb,var(--bg) 38%,transparent); background:linear-gradient(90deg,var(--w) calc(50% - 640px),var(--bg) calc(50% - 510px),var(--bg) calc(50% + 510px),var(--w) calc(50% + 640px)); }',
     '@media (max-width:1180px) { .swp-bk::after { background:linear-gradient(color-mix(in srgb,var(--bg) 66%,transparent),var(--bg) 85%); } }',
     'body.swp header.hero { position:relative; isolation:isolate; overflow:hidden; flex-wrap:nowrap; align-items:center; gap:20px; min-height:176px; padding:0 20px 0 0 !important; border-radius:16px; background:#141b2b; color:#fff; box-shadow:inset 0 0 0 1px rgba(255,255,255,.14); }',
-    'body.swp header.hero .swp-ph { flex:none; align-self:stretch; height:176px; width:auto; max-width:38%; object-fit:cover; -webkit-mask:linear-gradient(90deg,#000 72%,transparent); mask:linear-gradient(90deg,#000 72%,transparent); }',
+    'body.swp header.hero .swp-ph { flex:none; align-self:center; height:auto; width:auto; max-height:176px; max-width:min(38%,300px); }',
     'body.swp header.hero h1 { flex:1; min-width:0; color:#fff !important; } body.swp header.hero h1 small { color:#d3dae6 !important; }',
     'body.swp header.hero .stat { background:rgba(9,13,22,.55) !important; border-color:rgba(255,255,255,.28) !important; } body.swp header.hero .stat b { color:#fff !important; } body.swp header.hero .stat span { color:#d3dae6 !important; }',
     'body.swp .who:not(:empty) { justify-self:start; max-width:100%; overflow-wrap:anywhere; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:8px 14px; }',
-    '@media (max-width:860px) { body.swp header.hero { flex-wrap:wrap; gap:0 14px; min-height:0; padding:0 0 14px !important; } body.swp header.hero .swp-ph { height:124px; max-width:44%; } body.swp header.hero h1 { font-size:clamp(20px,5.4vw,28px) !important; padding:10px 14px 0 0; } body.swp header.hero h1 small { font-size:14px; line-height:1.3; } body.swp header.hero .stats { width:100%; padding:14px 14px 0; } }'
+    '@media (max-width:860px) { body.swp header.hero { flex-wrap:wrap; gap:0 14px; min-height:0; padding:0 0 14px !important; } body.swp header.hero .swp-ph { max-height:150px; max-width:42%; } body.swp header.hero h1 { font-size:clamp(20px,5.4vw,28px) !important; padding:10px 14px 0 0; } body.swp header.hero h1 small { font-size:14px; line-height:1.3; } body.swp header.hero .stats { width:100%; padding:14px 14px 0; } }'
   ].join('\n');
   function levelOf(id) { return Object.keys(AREAS).filter(function (lv) { return AREAS[lv].some(function (x) { return x[1].indexOf(id) >= 0; }); })[0]; }
   function dress(f) {
@@ -174,7 +179,7 @@
     s.textContent = GAME; (d.head || d.documentElement).appendChild(s);
     b.className = 'swp-bk'; b.setAttribute('aria-hidden', 'true'); i.style.backgroundImage = u; b.appendChild(i); d.body.insertBefore(b, d.body.firstChild);
     [h, d.querySelector('.smma-bar'), d.getElementById('fbar')].forEach(function (x) { if (!x) return; var g = d.createElement('span'), t = d.createElement('i'); g.className = 'swp-gl'; g.setAttribute('aria-hidden', 'true'); t.style.backgroundImage = u; g.appendChild(t); x.insertBefore(g, x.firstChild); });
-    p.className = 'swp-ph'; p.alt = ''; p.src = PH[id].u; h.insertBefore(p, h.children[1]);
+    p.className = 'swp-ph'; p.alt = ''; p.src = PH[id].w; p.setAttribute('data-r', PH[id].r); h.insertBefore(p, h.children[1]);
     d.body.classList.add('swp');
   }
   ['pageA', 'pageB'].forEach(function (n) { var f = document.getElementById(n); if (f) f.addEventListener('load', function () { dress(f); }); });
