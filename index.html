@@ -73,6 +73,7 @@ window.SMMA_HOST=function(slug){try{localStorage.setItem('smma-host','1')}catch(
 <script src="xmas.js"></script>
 <script src="config.js"></script>
 <script src="api.js"></script>
+<script src="extras.js"></script>
 <script src="menu.js"></script>
 <script>
 (function () {
@@ -119,7 +120,7 @@ window.SMMA_HOST=function(slug){try{localStorage.setItem('smma-host','1')}catch(
   function isMenuUrl(u) {
     try { var q = new URL(u, location.href).searchParams, keys = []; q.forEach(function (v, k) { if (k !== 'shell') keys.push(k); });
       var x = new URL(u, location.href); if (x.origin !== 'https://script.google.com') return false;
-      return (keys.length === 0 && startMenu) || (keys.length === 1 && q.get('g') === 'games'); } catch (x) { return false; }
+      return (keys.length === 0 && startMenu) || q.get('g') === 'games'; } catch (x) { return false; }
   }
   function hideCover() { if (coverUp) { coverUp = false; cover.classList.add('hidden'); } }
   function showFallback() {
@@ -193,7 +194,7 @@ window.SMMA_HOST=function(slug){try{localStorage.setItem('smma-host','1')}catch(
     Promise.all([SMMA_API.call('getMenu'), SMMA_API.call('getPuzzleMenu').catch(function () { return null; })]).then(function (r) {
       var m = r[0], p = r[1] && !r[1].gate ? r[1] : null;
       if (!m) return;
-      if (m.needProfile) { try { localStorage.removeItem(MKEY); } catch (x) {} return openPage(url + '?g=games&full=1'); }   // first visit: the old menu asks for name and class
+      if (m.needProfile) { try { localStorage.removeItem(MKEY); } catch (x) {} hideCover(); return SMMA_EXTRA.profile(m, loadMenu); }   // first visit: name and class
       if (!m.mirror) try { localStorage.setItem(MKEY, JSON.stringify({ m: strip(m), p: p ? { sets: p.sets, krillion: p.krillion, krillionGcse: p.krillionGcse } : null })); } catch (x) {}
       flushOld(m);
       if (!pending && !document.body.classList.contains('paged')) { SMMA_MENU.draw(m, p, true); hideCover(); openWanted(); }
