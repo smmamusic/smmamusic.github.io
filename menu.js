@@ -29,7 +29,7 @@
     '#menu :focus-visible { outline:3px solid var(--acc); outline-offset:2px; }',
     '#menu .hbar { --line:#1f2937; --tx:#e2e8f0; --hi:#fff; --acc:#d4af37; color:var(--tx); position:sticky; top:0; z-index:4; background:#0b0f19; border-bottom:1px solid var(--line); padding-top:env(safe-area-inset-top); }',
     '#menu .hbar .in { max-width:1040px; margin:0 auto; padding:10px 20px; display:flex; align-items:center; gap:14px; }',
-    '#menu .brand { display:flex; align-items:center; gap:12px; margin-right:auto; color:var(--hi); text-decoration:none; font-weight:700; min-width:0; }',
+    '#menu .brand { min-height:44px; min-width:44px; display:flex; align-items:center; gap:12px; margin-right:auto; color:var(--hi); text-decoration:none; font-weight:700; }',
     '#menu .brand img { height:34px; width:auto; }',
     '#menu .brand img.ic { width:34px; border-radius:8px; }',
     '#menu .nav { display:flex; gap:8px; flex:none; }',
@@ -64,40 +64,51 @@
     '#menu .sth { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); padding-bottom:12px; }',
     '#menu .sth h2 { margin:0; color:var(--hi); font-size:1.5rem; } #menu .sth p { margin:2px 0 0; color:var(--mut); font-size:.9rem; }',
     '#menu .ks { display:flex; flex-wrap:nowrap; margin:0; gap:4px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:4px; }',
-    '#menu .ks button { flex:none; min-width:0; min-height:40px; padding:0 14px; border:0; border-radius:9px; background:transparent; font-weight:700; cursor:pointer; color:var(--mut); }',
+    '#menu .ks button { flex:none; min-width:0; min-height:44px; padding:0 14px; border:0; border-radius:9px; background:transparent; font-weight:700; cursor:pointer; color:var(--mut); }',
     '#menu .ks button[aria-selected=true] { background:var(--acc); color:var(--accInk); }',
-    '#menu .grp { margin-top:22px; }',
+    '#menu .parts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:26px 10px; margin-top:20px; }',
+    '#menu .grp { margin-top:22px; min-width:0; scroll-margin-top:var(--jump,130px); } #menu .parts .grp { margin-top:0; grid-column:span var(--n,4); }',
+    // links to each group, kept in view under the top bar, so nothing on a long page is more than one press away
+    '#menu .jump { position:sticky; top:var(--hbar,64px); z-index:3; display:flex; gap:8px; margin:0 -20px; padding:10px 20px; background:var(--bg); overflow-x:auto; scrollbar-width:none; }',
+    '#menu .jump::-webkit-scrollbar { display:none; }',
+    '#menu .jump button { flex:none; min-height:44px; padding:0 14px; border-radius:10px; border:1px solid var(--line); background:var(--panel); color:var(--tx); font-weight:700; font-size:.9rem; cursor:pointer; white-space:nowrap; }',
+    '#menu .jump button:hover, #menu .jump button[aria-current=true] { border-color:var(--acc); color:var(--acc); }',
     '#menu .sh { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:10px; }',
     '#menu h3, #menu .sh h3 { margin:0; font-size:1.05rem; color:var(--hi); text-transform:none; letter-spacing:normal; }',
     '#menu .sh .sub { color:var(--mut); font-size:.85rem; text-align:right; }',
-    '#menu .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:10px; }',
+    '#menu .cards { display:grid; grid-template-columns:repeat(var(--n,4),minmax(0,1fr)); gap:10px; }',
     '#menu .rc { width:100%; height:100%; min-height:72px; display:flex; flex-direction:column; align-items:flex-start; gap:3px; text-align:left; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 16px; cursor:pointer; }',
     '#menu .rc:active, #menu .task:active { transform:scale(.99); }',
     '#menu .rc.busy, #menu .task.busy, #menu .target.busy { border-color:var(--acc); }',
     '#menu .rc .nm { display:block; margin:0; font-weight:700; color:var(--hi); font-size:1.02rem; }',
     '#menu .rc .by { display:block; margin:0; color:var(--mut); font-size:.88rem; line-height:1.4; }',
-    '#menu .rc .tag { font-size:.75rem; font-weight:700; color:var(--acc); }',
+    '#menu .staff { --n:4; } #menu .rc .tag { font-size:.75rem; font-weight:700; color:var(--acc); }',
     '#menu .rc .meta { width:100%; margin-top:auto; padding-top:8px; font-size:.82rem; color:var(--mut); display:grid; gap:5px; }',
     '#menu .rc .prow { display:flex; justify-content:space-between; gap:8px; } #menu .rc .gr { color:var(--hi); }',
     '#menu .rc .bar { display:block; height:5px; margin:0; border-radius:3px; background:var(--line); overflow:hidden; } #menu .rc .bar i { display:block; height:100%; background:var(--acc); }',
     '#menu .band { font-weight:700; } #menu .band.ok { color:var(--ok); } #menu .band.mid { color:var(--mid); } #menu .band.low { color:var(--low); }',
     '#menu .rc.feature { border-color:var(--acc); border-width:2px; padding:16px 18px; }',
     '#menu .rc.feature .nm { font-size:1.2rem; }',
-    '#menu .cards:has(.feature) { grid-template-columns:1fr; }',
+    '#menu .cards.one { grid-template-columns:1fr; }',
+    '#menu .rc.feature { flex-direction:row; align-items:center; gap:16px; } #menu .rc.feature .tx { flex:1; min-width:0; }',
+    '#menu .more { margin-top:10px; } #menu .more summary { min-height:44px; display:flex; align-items:center; cursor:pointer; color:var(--acc); font-weight:700; list-style:none; } #menu .more summary::-webkit-details-marker { display:none; } #menu .more summary::after { content:"\\203a"; margin-left:8px; transition:transform .15s; } #menu .more[open] summary::after { transform:rotate(90deg); }',
+    '#menu .more .task { padding:8px 14px; }',
     '#menu .mirror { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:12px; color:var(--mut); font-size:.9rem; }',
     '#menu .mirror select { min-height:44px; max-width:100%; padding:0 10px; border-radius:10px; border:1px solid var(--line); background:var(--panel); color:var(--tx); font:inherit; }',
     '#menu .empty { margin-top:24px; background:var(--panel); border:1px dashed var(--line); border-radius:14px; padding:18px; color:var(--mut); }',
     '#menu .foot { margin-top:40px; border-top:1px solid var(--line); padding-top:16px; color:var(--mut); font-size:.85rem; display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; }',
-    '#menu .flink, #menu .themesw button { min-height:36px; padding:0 10px; border-radius:8px; border:1px solid var(--line); background:none; cursor:pointer; color:var(--mut); }',
+    '#menu .flink, #menu .themesw button { min-height:44px; padding:0 12px; border-radius:10px; border:1px solid var(--line); background:none; cursor:pointer; color:var(--mut); }',
     '#menu .flink:hover { border-color:var(--acc); color:var(--acc); }',
+    '#menu .flink { display:none; }',
     '#menu .themesw { display:inline-flex; align-items:center; gap:4px; }',
     '#menu .themesw button[aria-pressed=true] { border-color:var(--acc); color:var(--acc); }',
     '#menu .skel { display:grid; gap:8px; } #menu .skel i { display:block; height:14px; border-radius:7px; background:linear-gradient(90deg,var(--line),var(--panel),var(--line)); background-size:200% 100%; animation:smmask 1.2s linear infinite; } #menu .skel i+i { width:60%; }',
     '@keyframes smmask { to { background-position:-200% 0; } }',
-    '@media (prefers-reduced-motion:reduce) { #menu .skel i { animation:none; } #menu .rc:active, #menu .task:active { transform:none; } }',
+    '@media (prefers-reduced-motion:reduce) { #menu .more summary::after { transition:none; } #menu .skel i { animation:none; } #menu .rc:active, #menu .task:active { transform:none; } }',
+    '@media (max-width:960px) { #menu .parts, #menu .staff .cards { grid-template-columns:repeat(2,minmax(0,1fr)); } #menu .parts .grp { grid-column:1 / -1; } #menu .cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }',
     '@media (max-width:760px) { #menu .top { grid-template-columns:1fr; } }',
-    '@media (max-width:640px) { #menu .bt { display:none; } #menu .hbar .in { padding:8px 12px; gap:8px; } #menu .brand img { height:28px; } #menu .pill { padding:0 11px; font-size:.85rem; } #menu .nav { gap:6px; } #menu .wrap { padding:18px 14px 0; } #menu .cards { grid-template-columns:1fr; } #menu .ks { width:100%; } #menu .ks button { flex:1; padding:0 6px; } #menu .task { flex-wrap:wrap; } #menu .task .tx { flex-basis:100%; } #menu .when { margin-right:auto; } }',
-    '@media (max-width:380px) { #menu .nav .pill[data-lb] { display:none; } }'
+    '@media (max-width:640px) { #menu .bt { display:none; } #menu .hbar .in { padding:8px 12px; gap:8px; } #menu .brand img { height:28px; } #menu .pill { padding:0 11px; font-size:.85rem; } #menu .nav { gap:6px; } #menu .wrap { padding:18px 14px 0; } #menu .parts, #menu .cards, #menu .staff .cards { grid-template-columns:minmax(0,1fr); } #menu .cards { gap:8px; } #menu .rc { min-height:60px; padding:10px 14px; } #menu .rc .meta { padding-top:4px; } #menu .rc .idle { display:none; } #menu .sh { flex-direction:column; gap:2px; } #menu .sh .sub { text-align:left; } #menu .jump { margin:0 -14px; padding:10px 14px; } #menu .ks { width:100%; } #menu .ks button { flex:1; padding:0 6px; } #menu .task { flex-wrap:wrap; } #menu .task .tx { flex-basis:100%; } #menu .when { margin-right:auto; } }',
+    '@media (max-width:380px) { #menu .nav .pill[data-lb] { display:none; } #menu .flink { display:inline-block; } }'
   ].join('\n');
   (function () {
     if (document.getElementById('smma-home-css')) return;
@@ -119,14 +130,18 @@
   function card(url, name, by, opt) {
     opt = opt || {};
     return '<li><button type="button" class="rc' + (opt.feature ? ' feature' : '') + '" data-go="' + esc(url) + '">' +
-      (opt.tag ? '<span class="tag">' + esc(opt.tag) + '</span>' : '') +
+      (opt.feature ? '<span class="tx">' : '') + (opt.tag ? '<span class="tag">' + esc(opt.tag) + '</span>' : '') +
       '<span class="nm">' + esc(name) + '</span>' + (by ? '<span class="by">' + esc(by) + '</span>' : '') +
-      (opt.meta ? '<span class="meta">' + opt.meta + '</span>' : '') + '</button></li>';
+      (opt.meta ? '<span class="meta' + (opt.idle ? ' idle' : '') + '">' + opt.meta + '</span>' : '') + (opt.feature ? '</span><span class="go">Open</span>' : '') + '</button></li>';
   }
+  // Wide screens have four columns: a group of one to three cards takes only the columns it needs, so small groups share a row.
   function group(title, sub, items) {
     items = items.filter(Boolean); if (!items.length) return '';
-    return '<section class="grp"><div class="sh"><h3>' + esc(title) + '</h3>' + (sub ? '<span class="sub">' + esc(sub) + '</span>' : '') + '</div><ul class="cards">' + items.join('') + '</ul></section>';
+    var one = items.length === 1 && /class="rc feature"/.test(items[0]), n = one ? 4 : Math.min(4, items.length);
+    return '<section class="grp" tabindex="-1" data-grp="' + esc(title) + '" style="--n:' + n + '"><div class="sh"><h3>' + esc(title) + '</h3>' + (sub ? '<span class="sub">' + esc(sub) + '</span>' : '') + '</div><ul class="cards' + (one ? ' one' : '') + '">' + items.join('') + '</ul></section>';
   }
+  function started(m, x, live) { return !!(live && ((m.prog || {})[x.id] || (H && (H.grades || []).some(function (y) { return y.id === x.id; })))); }
+  function setwork(m, x, live) { return card(g(x.id), short(x.title), x.work, { meta: setworkMeta(m, x, live), idle: !started(m, x, live) }); }
   // Progress on a set-work card: answered of total, grade and band once started
   function setworkMeta(m, x, live) {
     var p = live && (m.prog || {})[x.id], gr = live && H && (H.grades || []).filter(function (y) { return y.id === x.id; })[0];
@@ -139,43 +154,42 @@
 
   /* ---------- what each key stage has, grouped by what it is for ---------- */
   function stages(m, P, live) {
-    var out = [], games = m.games || [], sets = (P && P.sets) || [], y = yearOf(m);
+    var out = [], games = m.games || [], lat = (m.lat && m.lat.games) || [], sets = (P && P.sets) || [], y = yearOf(m);
     var puzz = function (lvl) {
       var s = sets.filter(function (x) { return x.level === lvl; }); if (!s.length) return '';
-      return card(g('puzzles'), 'Set-work puzzles', 'Crossword, Connections, Wordle and word search. Practice only.');
+      return card(g('puzzles'), 'Set-work puzzles', 'Crossword, Connections, Wordle and word search.');
     };
-    var live_ = m.live ? card(g('live'), 'Live Quiz', 'Join with a PIN in class, or take on a challenge. Practice only.') : '';
+    var live_ = m.live ? card(g('live'), 'Live Quiz', 'Join with a PIN in class, or take on a challenge.') : '';
     var hand = (!live || m.staff || !y || y >= 10) ? card(g('portal'), 'Hand in work', 'Upload your compositions and recordings for feedback.') : '';
 
     if (m.notes || m.lat) out.push({ k: 'ks3', tab: 'Years 7 and 8', h: 'Years 7 and 8', d: 'Key Stage 3 music', parts: [
-      group('This week', '', [m.notes ? card(g('notes'), m.notes.title || 'KS3 Theory', 'A new unit every Monday. Read the new ideas, then play for ' + m.notes.mins + ' minutes.', { feature: true, tag: 'Weekly theory' }) : '']),
-      group('Listening', '', m.lat ? m.lat.games.map(function (x) { return card(g(x.id), x.title, x.by); }) : []),
-      group('Dictation', '', [card(g('dictation'), 'Dictation', 'Listen, then write the rhythm and the melody. Kodály names help you.')])
+      group('This week', '', [m.notes ? card(g('notes'), m.notes.title || 'KS3 Theory', 'A new unit every Monday. Read the new ideas, then play for ' + m.notes.mins + ' minutes.', { feature: true }) : '']),
+      group('Theory practice', '', lat.filter(function (x) { return x.id !== 'k3rhythm'; }).map(function (x) { return card(g(x.id), x.title, x.by); })),
+      group('Dictation', '', lat.filter(function (x) { return x.id === 'k3rhythm'; }).map(function (x) { return card(g(x.id), x.title, x.by); }).concat([card(g('dictation'), 'Dictation', 'Listen, then write the rhythm and the melody. Kodály names help you.')]))
     ] });
 
     var gc = games.filter(function (x) { return x.level === 'gcse'; });
     if (gc.length || m.gtheory || m.compose || m.vocab) out.push({ k: 'gcse', tab: 'GCSE', h: 'GCSE Music', d: 'Pearson Edexcel 1MU0 · Years 10 and 11', parts: [
-      group('This week', '', [m.gtheory ? card(g('gtheory'), m.gtheory.title || 'GCSE Theory', 'A new unit every Monday: keys, intervals, chords and cadences. ' + m.gtheory.mins + ' minutes.' + (y === 11 ? ' Every unit is open for revision.' : ''), { feature: true, tag: 'Weekly theory' }) : '']),
-      group('Set works', 'Listening and score questions', gc.map(function (x) { return card(g(x.id), short(x.title), x.work, { meta: setworkMeta(m, x, live) }); })),
+      group('This week', '', [m.gtheory ? card(g('gtheory'), m.gtheory.title || 'GCSE Theory', 'A new unit every Monday: keys, intervals, chords and cadences. ' + m.gtheory.mins + ' minutes.' + (y === 11 ? ' Every unit is open for revision.' : ''), { feature: true }) : '']),
+      group('Set works', 'Listening and score questions', gc.map(function (x) { return setwork(m, x, live); })),
       group('Exam skills', '', [
         card(g('dictation'), 'Dictation', 'Melodic and rhythmic dictation, set out like Question 7.'),
         m.vocab ? card(g('vocab'), 'Vocabulary and exam questions', 'Every key term, Section A and B questions, guide sheets and essay tools.') : '']),
       group('Composing', '', [m.compose ? card(g('compose'), 'Composition Planner', 'Plan your free composition stage by stage. Your teacher leaves feedback.') : '', hand]),
-      group('Practice games', 'These do not count towards your grades', [
+      group('Practice games', 'Not part of your grade', [
         P && P.krillionGcse ? card(P.krillionGcse, 'Music Krillion', 'Type any correct answer: the rarer it is, the deeper you dive.') : '', puzz('gcse'), live_])
     ] });
 
     var al = games.filter(function (x) { return x.level === 'alevel'; });
     if (al.length) out.push({ k: 'alevel', tab: 'A level', h: 'A level Music', d: 'Pearson Edexcel 9MU0 · Years 12 and 13', parts: [
-      group('Set works', 'Listening and score questions', al.map(function (x) { return card(g(x.id), short(x.title), x.work, { meta: setworkMeta(m, x, live) }); })),
-      group('Timed papers and tests', 'One sitting each', [
-        m.oola !== false ? card(g('oola'), 'Y13 OOLA', 'Seven set works in 50 minutes.') : '',
-        m.oola13t ? card(g('oola13t'), 'Y13 OOLA: cadences and intervals', 'Theory only. Typed answers that you mark yourself. One hour.') : '',
-        m.oola12 ? card(g('oola12'), 'Y12 OOLA', 'On Wenlock Edge and Psycho. Written answers, 55 minutes.') : '',
-        m.theory ? card(g('theory'), 'Harmony and tonality tests', 'Cadences, chords, keys and modes. 14 timed tests.') : '']),
-      group('Exam skills', '', [card(g('dictation'), 'Dictation', 'Melodic and rhythmic dictation, set out like Question 4.')]),
+      group('Set works', 'Listening and score questions', al.map(function (x) { return setwork(m, x, live); })),
+      group('Timed papers', '', [
+        m.oola !== false ? card(g('oola'), 'Y13 OOLA', 'Seven set works in 50 minutes, in one sitting.') : '',
+        m.oola13t ? card(g('oola13t'), 'Y13 OOLA: cadences and intervals', 'Theory only. Typed answers that you mark yourself. One hour, in one sitting.') : '',
+        m.oola12 ? card(g('oola12'), 'Y12 OOLA', 'On Wenlock Edge and Psycho. Written answers, 55 minutes, in one sitting.') : '']),
+      group('Exam skills', '', [m.theory ? card(g('theory'), 'Harmony and tonality tests', 'Cadences, chords, keys and modes. 14 timed tests.') : '', card(g('dictation'), 'Dictation', 'Melodic and rhythmic dictation, set out like Question 4.')]),
       group('Coursework', '', [hand]),
-      group('Practice games', 'These do not count towards your grades', [
+      group('Practice games', 'Not part of your grade', [
         P && P.krillion ? card(P.krillion, 'Music Krillion', 'Seven set-work questions a day. The rarer your answer, the deeper you dive.') : '', puzz('alevel'), live_])
     ] });
     return out;
@@ -202,19 +216,23 @@
     }).join('');
     var todo = (H.todo || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
     var dueIn = rows || todo ? (rows ? '<ul class="tasks">' + rows + '</ul>' : '') + (todo ? '<ul class="lines">' + todo + '</ul>' : '') : '<p class="clear">All done. Nothing is due.</p>';
-    var r = (H.revisit || [])[0];
+    var r = (H.revisit || [])[0], last = r ? null : lastOpened(m), title = last ? 'Last opened' : 'Next revision target';
     var nx = r ? '<button type="button" class="target" data-go="' + esc(rvUrl(r)) + '"><b>' + esc(r.topic) + '</b><span>' + esc(r.game) + '</span><span class="why">' +
       (r.auto ? r.wrong + ' question' + (r.wrong === 1 ? '' : 's') + ' not yet right' : pc(r.pct) + ' right first time') + '</span><span class="go">Practise now</span></button>'
+      : last ? '<button type="button" class="target" data-go="' + esc(last.u) + '"><b>' + esc(last.t) + '</b><span class="go">Open again</span></button>'
       : '<p class="muted">Nothing to work on yet. Anything you get wrong appears here, so you know what to practise.</p>';
-    return '<div class="top"><section class="panel due"><h2>To do</h2>' + dueIn + '</section><section class="panel nxt"><h2>Next revision target</h2>' + nx + '</section></div>';
+    return '<div class="top"><section class="panel due"><h2>To do</h2>' + dueIn + '</section><section class="panel nxt"><h2>' + title + '</h2>' + nx + revisitBlock() + '</section></div>';
   }
-  function revisitBlock(live) {
-    if (!live || !H || !H.revisit || H.revisit.length < 2) return '';
-    var list = H.revisit.slice(1, 6).map(function (r) {
+  // The last resource opened from this page on this device, kept under the pupil's own account
+  function lastKey(m) { return 'smma-last:' + String((m && m.email) || '').toLowerCase(); }
+  function lastOpened(m) { if (!m || m.staff || m.mirror || !m.email) return null; try { var x = JSON.parse(ls(lastKey(m)) || 'null'); return x && x.u && x.t ? x : null; } catch (e) { return null; } }
+  var moreOpen = false;
+  function revisitBlock() {
+    var L = (H && H.revisit || []).slice(1, 6); if (!L.length) return '';
+    return '<details class="more"' + (moreOpen ? ' open' : '') + '><summary>' + L.length + ' more to revisit</summary><ul class="tasks">' + L.map(function (r) {
       return '<li><button type="button" class="task" data-go="' + esc(rvUrl(r)) + '"><span class="tx"><b>' + esc(r.topic) + '</b><span>' + esc(r.game) + '</span></span><span class="when">' +
-        (r.auto ? r.wrong + ' to fix' : pc(r.pct)) + '</span><span class="go">Practise</span></button></li>';
-    }).join('');
-    return '<section class="grp"><div class="sh"><h3>More to revisit</h3><span class="sub">Your lowest areas so far</span></div><ul class="tasks">' + list + '</ul></section>';
+        (r.auto ? r.wrong + ' to fix' : pc(r.pct) + ' right') + '</span></button></li>';
+    }).join('') + '</ul></details>';
   }
   // Staff only: teaching tools, the Satchel One reminder and the mirror
   function staffBlock(m, live) {
@@ -225,7 +243,7 @@
       card(g('staff'), 'Staff area', 'Every pupil: progress, sign-ins, outstanding tasks and notices.'),
       card(g('assess'), 'Assessment', 'Mark against the Pearson grids; feedback is written for you.'),
       card(g('portal'), 'Handed-in work', 'Set tasks and mark what pupils have uploaded.')];
-    return group('Teaching', 'Only staff see this', items) +
+    return '<div class="staff">' + group('Teaching', 'Only staff see this', items) + '</div>' +
       (m.dev ? '<div class="mirror"><label for="devPick">See the app as a pupil</label><select id="devPick"><option value="">Off: my own view</option></select></div>' : '');
   }
 
@@ -243,24 +261,37 @@
       (showHand ? '<button type="button" class="pill" data-go="' + esc(g('portal')) + '">Hand in work</button>' : '') +
       '<button type="button" class="pill" data-lb data-go="' + esc(lb) + '">Leaderboards</button></nav>';
     var ks = many ? '<div class="ks" role="tablist" aria-label="Key stage">' + L.map(function (l) { return '<button type="button" role="tab" aria-selected="' + (l.k === pick) + '" data-k="' + l.k + '">' + esc(l.tab) + '</button>'; }).join('') + '</div>' : '';
+    var names = cur ? cur.parts.map(function (p) { return (/data-grp="([^"]*)"/.exec(p) || [])[1]; }).filter(Boolean) : [];
+    var jump = names.length > 3 ? '<nav class="jump" aria-label="Go to">' + names.map(function (n) { return '<button type="button" data-jump="' + n + '">' + n + '</button>'; }).join('') + '</nav>' : '';
     var fk = document.activeElement && document.activeElement.getAttribute && document.activeElement.closest && document.activeElement.closest('#menu') ? document.activeElement.getAttribute('data-k') : '';
     el.innerHTML =
       '<header class="hbar"><div class="in"><a class="brand" href="./" data-home><img src="' + LOGO + '" alt="St Mary Magdalene Academy" onerror="this.onerror=null;this.src=\'icon.svg\';this.className=\'ic\'"><span class="bt">Music at St Mary Magdalene Academy</span></a>' + nav + '</div></header>' +
       '<div class="wrap">' + (live && m.mirror ? '<div class="notice mir" role="status"><b>Mirror view</b><p>You are seeing exactly what ' + esc(m.name || m.mirror) + (m.cls ? ' (' + esc(m.cls) + ')' : '') + ' sees.</p><button type="button" id="mirrorExit">Leave mirror</button></div>' : '') +
       greeting(m, live) + notices() + dueBlock(m, live) + staffBlock(m, live) +
-      (cur ? '<div class="stage"><div class="sth"><div><h2>' + esc(cur.h) + '</h2><p>' + esc(cur.d) + '</p></div>' + ks + '</div>' + cur.parts.join('') + '</div>'
+      (cur ? '<div class="stage"><div class="sth"><div><h2>' + esc(cur.h) + '</h2><p>' + esc(cur.d) + '</p></div>' + ks + '</div>' + jump + '<div class="parts">' + cur.parts.join('') + '</div></div>'
         : '<p class="empty">Nothing is open for your year group yet. Your teacher will set it up soon.</p>') +
-      revisitBlock(live) +
       '<footer class="foot"><span>Signed in with your school Google account. Your answers save as you go.</span><span class="themesw" role="group" aria-label="Colours">Colours ' +
       ['light', 'dark', 'system'].map(function (v) { return '<button type="button" data-theme-v="' + v + '">' + v.charAt(0).toUpperCase() + v.slice(1) + '</button>'; }).join('') + '</span>' +
       '<button type="button" class="flink" data-go="' + esc(lb) + '">Leaderboards</button>' + (live ? '' : '<span id="sync">Updating…</span>') + '</footer></div>';
-    theme();
+    theme(); measure();
     if (fk) { var k = el.querySelector('[data-k="' + fk + '"]'); if (k) k.focus(); }
     var dp = document.getElementById('devPick');
     if (dp && window.SMMA_API) SMMA_API.call('devPupils').then(function (l) {
       (l || []).filter(function (p) { return p.email; }).sort(function (a, b) { return (a.cls + a.name).localeCompare(b.cls + b.name); }).forEach(function (p) {
         var o = document.createElement('option'); o.value = p.email; o.textContent = (p.cls ? p.cls + ' · ' : '') + (p.name || p.email); dp.appendChild(o); });
     }).catch(function () {});
+  }
+
+  // The jump links sit just under the top bar, whatever its height, and a group scrolled to stops below both
+  function measure() {
+    var b = el && el.querySelector('.hbar'), j = el && el.querySelector('.jump'); if (!b || !b.offsetHeight) return;
+    el.style.setProperty('--hbar', b.offsetHeight + 'px'); el.style.setProperty('--jump', (b.offsetHeight + (j ? j.offsetHeight : 0) + 24) + 'px');
+  }
+  window.addEventListener('resize', measure);
+  function jumpTo(name) {
+    var s = [].filter.call(el.querySelectorAll('.parts .grp'), function (x) { return x.getAttribute('data-grp') === name; })[0]; if (!s) return;
+    var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    s.focus({ preventScroll: true }); s.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
   }
 
   // The portal-home data (to do, tasks, grades, topics to revisit, notices), fetched whenever the home is drawn live.
@@ -283,13 +314,19 @@
   }
   document.addEventListener('change', function (ev) { if (ev.target && ev.target.id === 'devPick' && ev.target.value) mirrorTo(ev.target.value, ev.target); });
   document.addEventListener('click', function (ev) {
-    var t = ev.target.closest && ev.target.closest('#menu [data-k],#menu [data-go],#menu [data-home],#menu [data-theme-v],#menu #mirrorExit'); if (!t) return;
+    var t = ev.target.closest && ev.target.closest('#menu [data-k],#menu [data-go],#menu [data-home],#menu [data-theme-v],#menu [data-jump],#menu #mirrorExit'); if (!t) return;
     if (t.id === 'mirrorExit') return mirrorTo('', t);
     if (t.hasAttribute('data-theme-v')) { ls('lg-theme', t.getAttribute('data-theme-v')); theme(); return; }
     if (t.hasAttribute('data-home')) { ev.preventDefault(); var mn = document.getElementById('menu'); if (mn) mn.scrollTop = 0; window.scrollTo(0, 0); return; }
     if (t.dataset.k) { pick = t.dataset.k; ls('smma-home-ks', pick); if (window.SMMA_MENU.last) draw.apply(null, window.SMMA_MENU.last); return; }
-    if (t.dataset.go && window.SMMA_OPEN) window.SMMA_OPEN(t.dataset.go);
+    if (t.hasAttribute('data-jump')) return jumpTo(t.getAttribute('data-jump'));
+    if (t.dataset.go && window.SMMA_OPEN) {
+      var M = window.SMMA_MENU.last && window.SMMA_MENU.last[2] && window.SMMA_MENU.last[0], nm = t.classList.contains('rc') && t.querySelector('.nm');
+      if (M && nm && !M.staff && !M.mirror && M.email) ls(lastKey(M), JSON.stringify({ u: t.dataset.go, t: nm.textContent }));
+      window.SMMA_OPEN(t.dataset.go);
+    }
   });
+  document.addEventListener('toggle', function (ev) { if (ev.target && ev.target.classList && ev.target.classList.contains('more')) moreOpen = ev.target.open; }, true);
   // Arrow keys move between the key-stage tabs (staff)
   document.addEventListener('keydown', function (ev) {
     var t = ev.target; if (!t || !t.getAttribute || !t.getAttribute('data-k') || (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft')) return;

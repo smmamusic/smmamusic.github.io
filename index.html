@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SMMA Music</title>
-<meta name="theme-color" content="#0e1b33">
+<meta name="theme-color" content="#0b0f19">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SMMA Music">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,11 +13,13 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
+<script>/* light or dark, set before anything is drawn (the same setting as every page: lg-theme) */
+(function(){var p='system';try{p=localStorage.getItem('lg-theme')||(/CrOS/.test(navigator.userAgent)?'light':'system')}catch(e){}var d=p==='dark'||(p!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.add(d?'dark':'light')})();</script>
 <style>
-  :root { --navy:#0e1b33; --navy2:#16284a; --gold:#d4af37; --ink:#f4f1e8; --dim:rgba(244,241,232,.7); }
+  :root { --navy:#0b0f19; --gold:#d4af37; --ink:#e2e8f0; --onGold:#0b0f19; }
+  html.light { --navy:#e8ebf1; --gold:#7a5f0a; --ink:#1f2937; --onGold:#fff; }
   * { box-sizing:border-box; }
-  html,body { margin:0; height:100%; background:var(--navy); color:var(--ink); font-family:Montserrat,system-ui,sans-serif; overflow:hidden; }
+  html,body { margin:0; height:100%; background:var(--navy); color:var(--ink); font-family:Arial,Arimo,sans-serif; overflow:hidden; }
   /* Both page frames are always drawn, one stacked under the other (and under the menu), never hidden. Safari on iPhone,
      iPad and Mac does not draw a hidden frame until it is shown, which flashed white on every switch. */
   .page { position:fixed; inset:0; width:100%; height:100%; border:0; background:var(--navy); z-index:1; }
@@ -25,48 +27,20 @@
   #menu { position:fixed; inset:0; overflow-y:auto; -webkit-overflow-scrolling:touch; z-index:2; background:var(--navy); padding:max(18px,env(safe-area-inset-top)) 16px 40px; }
   #menu > * { max-width:760px; margin-left:auto; margin-right:auto; }
   body.paged #menu { visibility:hidden; }
-  .top { display:flex; align-items:center; gap:14px; margin-bottom:14px; }
-  .top img { width:52px; height:52px; border-radius:13px; }
-  .top h1 { margin:0; font-weight:800; letter-spacing:.06em; text-transform:uppercase; font-size:1.25rem; }
-  .who { margin:2px 0 0; color:var(--dim); font-size:.9rem; }
-  .mir { color:var(--gold); font-weight:700; }
-  .todo { background:var(--navy2); border-left:4px solid var(--gold); border-radius:10px; padding:10px 14px; margin-bottom:14px; }
-  .todo h3 { margin:0 0 6px; }
-  .todo ul { margin:0; padding-left:18px; line-height:1.5; }
-  .ks { display:flex; gap:6px; margin:6px auto 12px; flex-wrap:wrap; }
-  .ks button { flex:1; min-width:96px; font:700 .9rem Montserrat,sans-serif; padding:10px 8px; border-radius:10px; border:1px solid rgba(244,241,232,.25); background:transparent; color:var(--ink); cursor:pointer; }
-  .ks button.on { background:var(--gold); color:var(--navy); border-color:var(--gold); }
-  .lvl h2 { margin:6px 0 0; font-size:1.2rem; }
-  .lvl p { margin:2px 0 8px; color:var(--dim); font-size:.9rem; }
-  h3 { font-size:.8rem; text-transform:uppercase; letter-spacing:.08em; color:var(--gold); margin:18px auto 8px; }
-  .tiles { list-style:none; margin:0 auto; padding:0; display:grid; gap:8px; }
-  .tile { width:100%; display:flex; align-items:center; gap:12px; text-align:left; font:inherit; color:inherit; background:var(--navy2); border:1px solid rgba(244,241,232,.12); border-radius:12px; padding:13px 14px; cursor:pointer; transition:transform .08s, border-color .15s; }
-  .tile:hover { border-color:rgba(212,175,55,.6); }
-  .tile:active { transform:scale(.985); }
-  .tile.busy { border-color:var(--gold); }
-  .tx { flex:1; min-width:0; }
-  .nm { display:block; font-weight:700; }
-  .by { display:block; color:var(--dim); font-size:.85rem; margin-top:2px; line-height:1.35; }
-  .pr { font-size:.8rem; color:var(--dim); text-align:right; min-width:92px; }
-  .pr b { color:var(--ink); }
-  .bar { display:block; height:4px; background:rgba(244,241,232,.15); border-radius:2px; margin-top:5px; overflow:hidden; }
-  .bar i { display:block; height:100%; background:var(--gold); }
-  .go { color:var(--gold); font-size:1.5rem; line-height:1; }
-  .note { color:var(--dim); font-size:.85rem; text-align:center; }
   #bar { position:fixed; top:0; left:0; height:3px; width:0; background:var(--gold); z-index:6; opacity:0; transition:width 8s cubic-bezier(.1,.7,.2,1), opacity .2s; }
   #bar.go { width:85%; opacity:1; }
   #bar.done { width:100%; opacity:0; transition:width .2s, opacity .3s .2s; }
   #cover { position:fixed; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; padding:24px; text-align:center; background:var(--navy); transition:opacity .25s; }
   #cover.hidden { opacity:0; pointer-events:none; }
   #cover img { width:96px; height:96px; border-radius:22px; }
-  #cover h1 { margin:0; font-weight:800; letter-spacing:.06em; text-transform:uppercase; font-size:1.3rem; }
+  #cover h1 { margin:0; font-weight:700; font-size:1.3rem; }
   .spin { width:34px; height:34px; border:3px solid rgba(212,175,55,.25); border-top-color:var(--gold); border-radius:50%; animation:s 0.8s linear infinite; }
   @keyframes s { to { transform:rotate(360deg); } }
   #fallback { display:none; flex-direction:column; gap:12px; align-items:center; }
   #fallback p { margin:0; max-width:30ch; line-height:1.5; }
-  #cover button { font:700 1rem Montserrat,sans-serif; text-transform:uppercase; letter-spacing:.05em; padding:14px 26px; border-radius:12px; border:0; cursor:pointer; }
-  .primary { background:var(--gold); color:var(--navy); }
-  .ghost { background:transparent; color:var(--ink); border:1px solid rgba(244,241,232,.35) !important; }
+  #cover button { font:700 1rem Arial,Arimo,sans-serif; padding:14px 26px; border-radius:12px; border:0; cursor:pointer; }
+  #cover .primary { background:var(--gold) !important; color:var(--onGold) !important; }
+  .ghost { background:transparent; color:var(--ink); border:1px solid currentColor !important; }
   #gsi { min-height:44px; display:flex; justify-content:center; }
   #gsi:empty { display:none; }
   #authmsg { color:var(--gold); font-size:.9rem; }
@@ -178,11 +152,24 @@
     document.body.classList.add('paged');
     if (title) document.title = title;
     busy(false); hideCover();
-    document.querySelectorAll('.tile.busy').forEach(function (t) { t.classList.remove('busy'); });
+    document.querySelectorAll('#menu .busy').forEach(function (t) { t.classList.remove('busy'); });
   }
+  // Each resource has its own address (smmamusic.github.io/#/pathetique): it can be put in a Satchel One task, and a refresh stays on the page.
+  function slugOf(u) {
+    try { var x = new URL(u, location.href), n = CFG.native || {}, q = x.searchParams, keys = [];
+      if (x.origin === location.origin) { for (var k in n) if (new URL(n[k], location.href).href === x.href) return k; return ''; }
+      q.forEach(function (v, k) { if (k !== 'shell') keys.push(k); });
+      if (keys.length !== 1) return ''; if (keys[0] === 'g' && n[q.get('g')]) return q.get('g'); if (keys[0] === 'p' && q.get('p') === 'home' && n.home) return 'home'; } catch (e) {}
+    return '';
+  }
+  function addr(s) { return location.pathname + location.search + (s ? '#/' + s : ''); }
+  function slugUrl(s) { var n = CFG.native || {}; return /^[a-z0-9]{1,30}$/.test(s) && Object.prototype.hasOwnProperty.call(n, s) ? url + (s === 'home' ? '?p=home' : '?g=' + s) : ''; }
+  var wanted = slugUrl((/^#\/([a-z0-9]+)$/.exec(location.hash) || [])[1] || '');
+  if (location.hash) try { history.replaceState(null, '', addr('')); } catch (x) {}
+  function openWanted() { if (!wanted) return; var w = wanted; wanted = ''; window.SMMA_OPEN(w); }
   window.SMMA_OPEN = function (u) {
     if (isMenuUrl(u)) return showMenu();
-    try { history.pushState({ p: 1 }, ''); } catch (x) {}
+    try { history.pushState({ p: 1, u: u }, '', addr(slugOf(u))); } catch (x) {}
     var t = document.querySelector('[data-go="' + (window.CSS && CSS.escape ? CSS.escape(u) : u) + '"]'); if (t) t.classList.add('busy');
     openPage(u);
   };
@@ -203,8 +190,9 @@
       if (m.needProfile) { try { localStorage.removeItem(MKEY); } catch (x) {} return openPage(url + '?g=games&full=1'); }   // first visit: the old menu asks for name and class
       if (!m.mirror) try { localStorage.setItem(MKEY, JSON.stringify({ m: strip(m), p: p ? { sets: p.sets, krillion: p.krillion, krillionGcse: p.krillionGcse } : null })); } catch (x) {}
       flushOld(m);
-      if (!pending && !document.body.classList.contains('paged')) { SMMA_MENU.draw(m, p, true); hideCover(); }
+      if (!pending && !document.body.classList.contains('paged')) { SMMA_MENU.draw(m, p, true); hideCover(); openWanted(); }
       else SMMA_MENU.last = [m, p, true];
+      warm(m);
     }).catch(function (e) {
       var s = document.getElementById('sync'); if (s) s.textContent = 'Could not update just now. ' + (e && e.message || '');
       if (!cachedMenu()) showFallback();
@@ -242,7 +230,23 @@
       SMMA_MENU.last = [m, p, true];
     }).catch(function () { setTimeout(warmMenu, 4000); });   // keep trying until the pupil is signed in
   }
+  // Once the home is up, the pages this person is likely to open next are fetched quietly, so they open without a wait.
+  // Page code only: no answers, names or marks. Staff pages are kept in this window's memory and never on the device.
+  var warmed = false, PAGES = window.SMMA_PAGES = {
+    get: function (q) { var k = JSON.stringify(q), h = PAGES[k]; if (h && Date.now() - h.at < 600000) return h.p; delete PAGES[k];
+      var p = SMMA_API.call('smmaAppPage', q); PAGES[k] = { at: Date.now(), p: p }; p.catch(function () { delete PAGES[k]; }); return p; } };
+  function warm(m) {
+    if (warmed || (navigator.connection && navigator.connection.saveData)) return; warmed = true;
+    var y = +((String(m.year || m.cls || '').match(/\d+/) || [])[0] || 0), files = [], later = window.requestIdleCallback || function (f) { setTimeout(f, 1); };
+    if (m.staff || y >= 10) files.push('game.html'); if (m.notes) files.push('notes.html'); if (m.gtheory) files.push('gtheory.html');
+    setTimeout(function () { later(function () {
+      files.forEach(function (f) { fetch(f).catch(function () {}); });
+      if (files.indexOf('game.html') >= 0) fetch('game/version.json').then(function (r) { return r.json(); }).then(function (v) { for (var i = 1; i <= 5; i++) fetch('game/main-' + i + '.txt?v=' + v.v).catch(function () {}); }).catch(function () {});
+      if (m.staff && !m.mirror) [{ p: 'home' }, { g: 'staff' }, { g: 'assess' }, { g: 'portal' }].reduce(function (p, q) { return p.then(function () { return PAGES.get(q); }).catch(function () {}); }, Promise.resolve());
+    }); }, 2500);
+  }
   function showMenu() {
+    if (location.hash) try { history.replaceState(null, '', addr('')); } catch (x) {}
     clearTimeout(timer); pending = null; busy(false);
     document.body.classList.remove('paged'); document.title = 'SMMA Music';
     var old = shown; shown = null;
@@ -250,7 +254,9 @@
     if (SMMA_MENU.last) SMMA_MENU.draw.apply(null, SMMA_MENU.last);
     loadMenu();   // progress may have changed
   }
-  window.addEventListener('popstate', function () { if (document.body.classList.contains('paged') || pending) showMenu(); });
+  window.addEventListener('popstate', function (e) {
+    if (e.state && e.state.u && SMMA_API.ready()) return openPage(e.state.u);   // Forward: back to the page just left
+    if (document.body.classList.contains('paged') || pending) showMenu(); });
 
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin && !/(^https:\/\/script\.google\.com$)|(\.googleusercontent\.com$)/.test(e.origin)) return;
@@ -260,7 +266,7 @@
       try { e.source.postMessage({ type: 'smma-shell-ack' }, e.origin); } catch (x) {}
       if (f === pending || (f === shown && !pending)) afterPaint(function () { if (f === pending || (f === shown && !pending)) swap(f, d.title); });
     }
-    if (d.type === 'smma-nav' && (/^https:\/\/script\.google\.com\//.test(d.url || '') || e.origin === location.origin)) { if (isMenuUrl(d.url)) showMenu(); else openPage(d.url); }
+    if (d.type === 'smma-nav' && (/^https:\/\/script\.google\.com\//.test(d.url || '') || e.origin === location.origin)) { if (isMenuUrl(d.url)) showMenu(); else { try { history.replaceState({ p: 1, u: d.url }, '', addr(slugOf(d.url))); } catch (x) {} openPage(d.url); } }
     if (d.type === 'smma-open-external' && /^https:\/\//.test(d.url || '')) window.open(d.url, '_blank', 'noopener');
   });
 
