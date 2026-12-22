@@ -157,14 +157,14 @@ function mkWhy_(q, acc, ans, wrongOpts, m) {
   if (!a) return 'No answer was saved for this one.';
   if (m && m.marks > 1) {
     const P = (q.points || []).map(l => l.map(mkCanon_)), f = mkPointsIn_(a.replace(/ \| /g, ' '), P), miss = (q.points || []).filter((l, i) => !f[i]).map(l => l[0]);
-    return m.got ? 'You have ' + m.got + ' of the ' + m.marks + ' points – well done. Still needed: ' + miss.slice(0, m.marks - m.got).map(show).join(', ') + '.'
+    return m.got ? 'You have ' + m.got + ' of the ' + m.marks + ' points. Still needed: ' + miss.slice(0, m.marks - m.got).map(show).join(', ') + '.'
                  : 'Each box needs a different point from the mark scheme, for example ' + (q.points || []).slice(0, m.marks).map(l => show(l[0])).join(', ') + '.';
   }
   for (const fam of MK_FAMILIES) {
     const ag = {}, rg = mkGroups_(a, fam); A.forEach(x => mkGroups_(x, fam).forEach(i => ag[i] = 1));
     if (!Object.keys(ag).length || !rg.length) continue;
     const bad = rg.filter(i => !ag[i]), good = rg.filter(i => ag[i]), want = fam[Number(Object.keys(ag)[0])][0];
-    if (bad.length && good.length) return 'Your answer names both ' + show(fam[good[0]][0]) + ' and ' + show(fam[bad[0]][0]) + ' – choose one. The answer is ' + show(want) + '.';
+    if (bad.length && good.length) return 'Your answer names both ' + show(fam[good[0]][0]) + ' and ' + show(fam[bad[0]][0]) + '. Choose one. The answer is ' + show(want) + '.';
     if (bad.length) return 'This names ' + show(fam[bad[0]][0]) + '; the answer is ' + show(want) + '.';
   }
   const ak = [].concat.apply([], A.map(mkKeys_)), rk = mkKeys_(a), bare = mkBareMajor_(a) !== a;
@@ -175,7 +175,7 @@ function mkWhy_(q, acc, ans, wrongOpts, m) {
   if (ai.length && ri.length && ri.some(k => ai.indexOf(k) < 0)) return 'This names a ' + ri.find(k => ai.indexOf(k) < 0) + '; the interval is a ' + ai[0] + '.';
   const W = (wrongOpts || []).map(mkCanon_).filter(w => w.length > 2 && mkHas_(a, w));
   if (W.length) return 'This describes ' + show(W[0]) + ', which is one of the other options; the answer is ' + show(right) + '.';
-  return 'Good try – the key word needed here is ' + show((acc || [right])[0]) + '.';
+  return 'Good try. The key word needed here is ' + show((acc || [right])[0]) + '.';
 }
 
   function tMark(key,ans){ return mkMark_({marks:key.mk||1,points:key.pts||null,ordered:!!key.ord,full:key.full||null,block:key.blk||null}, key.acc||[key.c], ans, (key.o||[]).filter(o=>o!==key.c)); }
@@ -253,7 +253,7 @@ function o12RespellWords_(t, vocab) {   // returns {text, fixes[]}
     audio.pause(); WHERE="Tests"; focusOff(); $("#card").innerHTML='<p class="spin">Loading tests…</p>';
     run("getTests").then(T=>{
       if(!T.unlocked){ $("#card").innerHTML=`<p class="question">Tests are locked</p><p class="note">Answer every question in this set work (${T.answered}/${T.total} so far) and score 50% or more first time to unlock the tests. The tests don't tell you which part of the piece you are hearing.</p>`; return; }
-      $("#card").innerHTML=`<p class="question">Tests: where are we in the piece?</p><p class="note">Each test has about 10 questions from anywhere in the piece. No section or bar numbers, one attempt per question, no retries. ${T.tests.length>5?"Tests 4 to 10":"Tests 4 and 5"}: type your answers.</p><div class="games">${T.tests.map(x=>`<button class="game" type="button" data-t="${x.t}"><b>${x.ext?"Extended test":"Test"} ${x.t}${x.typed?" · typed":""}${x.answered>=x.n&&x.right/x.n<PASS?' <span class="pill rR">Redo needed</span>':(x.attempt>1?` · attempt ${x.attempt}`:"")}</b><span>${x.answered?`${x.right}/${x.n} · Grade ${esc(x.grade)}${x.answered<x.n?` · ${x.answered}/${x.n} done`:""}`:`${x.n} questions`}</span></button>`).join("")}</div>`;
+      $("#card").innerHTML=`<p class="question">Tests: where are we in the piece?</p><p class="note">Each test has about 10 questions from anywhere in the piece. No section or bar numbers, one attempt at each question. ${T.tests.length>5?"Tests 4 to 10":"Tests 4 and 5"}: type your answers.</p><div class="games">${T.tests.map(x=>`<button class="game" type="button" data-t="${x.t}"><b>${x.ext?"Extended test":"Test"} ${x.t}${x.typed?" · typed":""}${x.answered>=x.n&&x.right/x.n<PASS?' <span class="pill rR">Redo needed</span>':(x.attempt>1?` · attempt ${x.attempt}`:"")}</b><span>${x.answered?`${x.right}/${x.n} · Grade ${esc(x.grade)}${x.answered<x.n?` · ${x.answered}/${x.n} done`:""}`:`${x.n} questions`}</span></button>`).join("")}</div>`;
       if(T.isTest){ $("#card").insertAdjacentHTML("beforeend",'<p class="note"><b>Test account:</b> all the tests are open for you and your answers never count. <button class="btn ghost" id="treset" type="button">Clear my test answers</button></p>');
         $("#treset").addEventListener("click",()=>{ $("#card").innerHTML='<p class="spin">Clearing…</p>'; run("resetMine","tests").then(()=>showTests()).catch(e=>{$("#card").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'}); }); }
       document.querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>{ const x=T.tests.find(y=>y.t===+b.dataset.t); if(x&&x.answered>=x.n&&x.right/x.n<PASS) testRedo(x); else runTest(+b.dataset.t); }));
@@ -262,7 +262,7 @@ function o12RespellWords_(t, vocab) {   // returns {text, fixes[]}
   function testRedo(x){
     audio.pause();
     $("#card").innerHTML=`<p class="question">Time to redo Test ${x.t}</p>
-      <p>You scored <b>${x.right} of ${x.n}</b> (${Math.round(100*x.right/x.n)}%). You need <b>50% or more</b> to pass a test, so let's try it again – you've got this.</p>
+      <p>You scored <b>${x.right} of ${x.n}</b> (${Math.round(100*x.right/x.n)}%). You need <b>50% or more</b> to pass a test, so sit it once more.</p>
       <p class="note">This is attempt ${(x.attempt||1)+1}. The questions and the A–D answers are in a new order. Your new score replaces the old one, and your teacher can still see every attempt.</p>
       <div class="nav"><button class="btn ghost" id="tbk" type="button">Back to tests</button><button class="btn" id="goTR" type="button">Start the redo</button></div><p class="err" id="trErr"></p>`;
     $("#tbk").addEventListener("click",showTests);
@@ -277,7 +277,7 @@ function o12RespellWords_(t, vocab) {   // returns {text, fixes[]}
       focusOn("test",(D.title||"")+(t>=11?" · Wider listening test "+(t-10):" · Extension test "+t),""); FB.test={right,done:Q.filter(q=>q.done).length,n:Q.length}; fbar();
       const next=()=>{ FB.test={right,done:Math.min(i,Q.length),n:Q.length}; $("#fSub").textContent=i<Q.length?"Question "+(i+1)+" of "+Q.length:"Finished"; fbar();
         if(i>=Q.length){ const fail=right/Q.length<PASS;
-          $("#card").innerHTML=`<p class="question">Extension test ${t} finished: ${r1(right)}/${Q.length}</p>${fail?`<p>That's under 50%, so this test needs a redo – the questions and answers will be in a new order. Go over the questions you missed first.</p><div class="nav"><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="tb" type="button">Back to tests</button><button class="btn ghost" id="tm" type="button">Go over missed questions</button></span><button class="btn" id="tr" type="button">Redo Test ${t}</button></div>`:`<p class="note">Your score is saved.</p><div class="nav"><button class="btn ghost" id="tb" type="button">Back to tests</button>${right<Q.length?'<button class="btn" id="tm" type="button">Go over missed questions</button>':""}</div>`}`;
+          $("#card").innerHTML=`<p class="question">Extension test ${t} finished: ${r1(right)}/${Q.length}</p>${fail?`<p>That's under 50%, so this test needs a redo. The questions and answers will be in a new order. Go over the questions you missed first.</p><div class="nav"><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="tb" type="button">Back to tests</button><button class="btn ghost" id="tm" type="button">Review missed questions</button></span><button class="btn" id="tr" type="button">Redo Test ${t}</button></div>`:`<p class="note">Your score is saved.</p><div class="nav"><button class="btn ghost" id="tb" type="button">Back to tests</button>${right<Q.length?'<button class="btn" id="tm" type="button">Review missed questions</button>':""}</div>`}`;
           const tmb=$("#tm"); if(tmb) tmb.addEventListener("click",showMissed);
           $("#tb").addEventListener("click",showTests); const tr=$("#tr"); if(tr) tr.addEventListener("click",()=>run("getTests").then(T=>{const x=T.tests.find(y=>y.t===t); x?testRedo(x):showTests()})); return; }
         const q=Q[i]; let listens=0; const t0=Date.now(); heardQ=null; heard=y12(); prefetch(Q.slice(i,i+4));
@@ -296,7 +296,7 @@ function o12RespellWords_(t, vocab) {   // returns {text, fixes[]}
         audio.onplay=()=>{ if(audio.currentTime<0.5) listens++; tsync(); if(y13()&&heardQ===q.id){ heard=true; unlockOpts(); } };
         audio.onended=()=>{ tsync(); if(heardQ===q.id){ heard=true; unlockOpts(); } };
         tp.addEventListener("click",()=>{
-          if(heardQ!==q.id){ tp.disabled=true; getAudio(q.id).then(src=>{ tp.disabled=false; heardQ=q.id; audio.reset(); audio.src=src; audio.play().catch(()=>{}); }).catch(()=>{tp.disabled=false; delete audioCache[q.id]; tt.textContent="Audio failed – press ▶ to retry"}); return; }
+          if(heardQ!==q.id){ tp.disabled=true; getAudio(q.id).then(src=>{ tp.disabled=false; heardQ=q.id; audio.reset(); audio.src=src; audio.play().catch(()=>{}); }).catch(()=>{tp.disabled=false; delete audioCache[q.id]; tt.textContent="The recording did not load. Press ▶ to try again."}); return; }
           if(audio.paused){ if(audio.ended) audio.restart(); audio.play().catch(()=>{}) } else audio.pause();
         });
         // 24 Nov 2026 (no wait after answering): mark here from the scrambled key, show it at once, save in the background
