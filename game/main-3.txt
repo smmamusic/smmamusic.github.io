@@ -31,7 +31,7 @@
   }
   // 17 Nov 2026 (Ngoni): misconception round – 90 seconds per question, starting when the clip ends (click the timer to pause)
   let QT=null, QTs=0;
-  function qtShow(e){ if(QTs<=0){ e.textContent="⏰ Time's up – boards up!"; e.classList.add("up"); } else e.textContent="⏱ "+Math.floor(QTs/60)+":"+String(QTs%60).padStart(2,"0")+(e.dataset.paused?" (paused)":""); }
+  function qtShow(e){ if(QTs<=0){ e.textContent="Time's up. Boards up!"; e.classList.add("up"); } else e.textContent=""+Math.floor(QTs/60)+":"+String(QTs%60).padStart(2,"0")+(e.dataset.paused?" (paused)":""); }
   function qtStart(){ const e=$("#qTimer"); if(!e||e.dataset.on) return; e.dataset.on="1"; QTs=90; qtShow(e); clearInterval(QT);
     QT=setInterval(()=>{ if(!document.body.contains(e)){ clearInterval(QT); return; } if(e.dataset.paused) return; QTs--; qtShow(e); if(QTs<=0) clearInterval(QT); },1000);
     e.addEventListener("click",()=>{ if(QTs<=0) return; if(e.dataset.paused){ delete e.dataset.paused; e.classList.remove("paused"); } else { e.dataset.paused="1"; e.classList.add("paused"); } qtShow(e); }); }
@@ -46,7 +46,7 @@
       if(!document.body.contains(btn)) return;
       if(loadedId!==q.id){audio.reset(); audio.src=src; loadedId=q.id}
       btn.disabled=false; sync();
-    }).catch(()=>{t.textContent="Audio failed – press ▶ to retry"; delete audioCache[q.id]; btn.disabled=false});
+    }).catch(()=>{t.textContent="The recording did not load. Press ▶ to try again."; delete audioCache[q.id]; btn.disabled=false});
     function sync(){const d=audio.duration||q.secs; prog_.style.width=(d?100*audio.currentTime/d:0)+"%"; t.textContent=fmt(audio.currentTime)+" / "+fmt(d)+(listens?" · ▶"+listens:""); btn.textContent=audio.paused?"▶":"❚❚"; btn.setAttribute("aria-label",audio.paused?"Play clip":"Pause clip")}
     audio.ontimeupdate=sync; audio.onloadedmetadata=sync; audio.onpause=sync;
     // seeking is blocked, so reaching the end means the whole clip was played
@@ -94,17 +94,17 @@
         <div class="track"><span class="label">Clip: ${esc(q.clip.toLowerCase())}</span><div class="bar" id="seek" role="progressbar" aria-label="How far through the clip"><i id="prog"></i></div></div><span class="time" id="ptime"></span></div>`}
       ${scoreBlock(q)}
       <p class="question">${dyn(q.q)} <span class="marks" style="white-space:nowrap;font-weight:600">${mkLabel(q.mk)}</span></p>
-      ${cur.round==="ml"&&cur.mode==="round"?'<div class="qtimer" id="qTimer" title="Click to pause">⏱ 1:30 – starts when the clip ends</div>':''}
-      ${cur.retry?'<p class="note" style="margin:0"><b>Have another go.</b> Listen again – the options are in a new order.</p>':''}
+      ${cur.round==="ml"&&cur.mode==="round"?'<div class="qtimer" id="qTimer" title="Click to pause">1:30, starting when the clip ends</div>':''}
+      ${cur.retry?'<p class="note" style="margin:0"><b>Have another go.</b> Listen again: the options are in a new order.</p>':''}
       ${!revisit&&!(heardQ===q.id&&heard)?lockNote:''}
       ${q.ty?`<p>${tyBoxes("tyA",q.mk,!revisit&&!(heardQ===q.id&&heard),"opt-typed")}</p><p><button class="btn opt${!revisit&&!(heardQ===q.id&&heard)?" locked":""}" id="tyB" type="button" ${!revisit&&!(heardQ===q.id&&heard)?"disabled":""}>Check my answer</button></p>`
         :`<div class="opts">${order.map((oi,k)=>`<button class="opt${!revisit&&!(heardQ===q.id&&heard)?" locked":""}" type="button" data-i="${oi}" ${!revisit&&!(heardQ===q.id&&heard)?"disabled":""}><span class="k">${"ABCD"[k]}</span><span>${dyn(cleanOpts(q.opts)[oi])}</span></button>`).join("")}</div>`}
       <div id="fb"></div>
-      <div class="nav"><button class="btn ghost" id="prevBtn" type="button" ${cur.pos?"":"disabled"}>Previous</button>${D.staff&&cur.round==="ml"?'<a class="btn ghost vis" href="microsoft.windows.camera:" target="_blank" rel="noopener" title="Opens the Camera app on this PC – switch to the visualiser">Visualiser</a>':""}<button class="btn" id="nextBtn" type="button" ${revisit?"":"hidden"}>Next question</button></div>`;   /* 8 Dec 2026 (Ngoni): no "Skip for now" */
+      <div class="nav"><button class="btn ghost" id="prevBtn" type="button" ${cur.pos?"":"disabled"}>Previous</button>${D.staff&&cur.round==="ml"?'<a class="btn ghost vis" href="microsoft.windows.camera:" target="_blank" rel="noopener" title="Opens the Camera app on this PC. Switch it to the visualiser">Visualiser</a>':""}<button class="btn" id="nextBtn" type="button" ${revisit?"":"hidden"}>Next question</button></div>`;   /* 8 Dec 2026 (Ngoni): no "Skip for now" */
     if(q.noAudio) audio.pause(); else wirePlayer(q); wireScore(); setTimeout(()=>{ if(L[cur&&cur.pos]===q) scoreAhead(L[cur.pos+1]); },1500);
     clearInterval(QT); if(heardQ===q.id&&heard) qtStart();
     if(revisit){ document.querySelectorAll(".opt").forEach(b=>b.disabled=true);
-      $("#fb").innerHTML=`<div class="feedback ${p.last?"ok":"no"}"><b>You have answered this one${p.last?" correctly":" – it's on your practice list to master"}.</b>Your answer: ${dyn(p.answer||"")}</div>`; }
+      $("#fb").innerHTML=`<div class="feedback ${p.last?"ok":"no"}"><b>You have answered this one${p.last?" correctly":", and it is on your practice list"}.</b>Your answer: ${dyn(p.answer||"")}</div>`; }
     else if(q.ty){ const go=()=>{ const v=tyRead("tyA"); if(v) answerTyped(q,v); }; $("#tyB").addEventListener("click",go); tyWire("tyA",go); }
     else document.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>answer(q,+b.dataset.i)));
     $("#prevBtn").addEventListener("click",()=>{cur.retry=false;cur.pos--;renderQ()});
@@ -129,7 +129,7 @@
     $("#fb").innerHTML='<p class="spin">Checking…</p>';
     saveAns_([q.id,txt,listens,secs,me.name,me.cls,attempt],q.id).then(r=>{
       if(!r||r.id&&r.id!==qid) return;   // kept on this device (no connection) – sent and marked when it reaches the server
-      if(r.queued){ if((cur.list||[])[cur.pos]===q) $("#fb").innerHTML='<div class="feedback ok"><b>Saved – marking shortly.</b>Your answer is safe; the mark will appear in your results soon.</div>'; { const nb=$("#nextBtn"); if(nb) nb.hidden=false; } return; }
+      if(r.queued){ if((cur.list||[])[cur.pos]===q) $("#fb").innerHTML='<div class="feedback ok"><b>Saved. Marking shortly.</b>Your answer is safe; the mark will appear in your results soon.</div>'; { const nb=$("#nextBtn"); if(nb) nb.hidden=false; } return; }
       const m={got:+r.got||(r.ok?1:0),marks:+r.marks||1}, ok=!!r.ok;
       const was=prog[qid]; prog[qid]={first:was?was.first:m.got/m.marks,last:ok,attempts:r.attempt||attempt,answer:txt,firstAns:was?(was.firstAns||was.answer):txt};
       if(ok) streak++; else streak=0; if(!was) pts+=m.got/m.marks;
@@ -157,7 +157,7 @@
     $("#fb").innerHTML='<p class="spin">Checking…</p>';
     saveAns_([q.id,i,listens,secs,me.name,me.cls,(was0?was0.attempts:0)+1],q.id).then(r=>{
       if(!r||(r.id&&r.id!==q.id)) return;
-      if(r.queued){ if((cur.list||[])[cur.pos]===q) $("#fb").innerHTML='<div class="feedback ok"><b>Saved – marking shortly.</b>Your answer is safe; the mark will appear in your results soon.</div>'; { const nb=$("#nextBtn"); if(nb) nb.hidden=false; } return; }
+      if(r.queued){ if((cur.list||[])[cur.pos]===q) $("#fb").innerHTML='<div class="feedback ok"><b>Saved. Marking shortly.</b>Your answer is safe; the mark will appear in your results soon.</div>'; { const nb=$("#nextBtn"); if(nb) nb.hidden=false; } return; }
       if((cur.list||[])[cur.pos]!==q){ const was=prog[q.id]; prog[q.id]={first:was?was.first:(r.ok?1:0),last:r.ok,attempts:r.attempt,answer:q.opts[i],firstAns:was?(was.firstAns||was.answer):q.opts[i]}; stats(); renderRounds(); return; }
       const B=k=>document.querySelector('.opt[data-i="'+k+'"]');
       B(r.answer).classList.add("correct"); if(!r.ok) B(i).classList.add("wrong");
@@ -165,7 +165,7 @@
       const was=prog[q.id];
       prog[q.id]={first:was?was.first:r.ok,last:r.ok,attempts:r.attempt,answer:q.opts[i],firstAns:was?(was.firstAns||was.answer):q.opts[i]};
       if(r.ok){streak++; if(!was) pts+=1} else streak=0;
-      $("#fb").innerHTML=`<div class="feedback ${r.ok?"ok":"no"}"><b>${r.ok?"Correct.":"Good try – the answer is "+letter+": "+esc(cleanOpts(q.opts)[r.answer])+"."}</b><span style="display:block;margin-top:4px"><b style="display:inline">Why: </b>${dyn(r.exp)}</span>${SAVED_TICK}</div>`; nudgeWriter();
+      $("#fb").innerHTML=`<div class="feedback ${r.ok?"ok":"no"}"><b>${r.ok?"Correct.":"Good try. The answer is "+letter+": "+esc(cleanOpts(q.opts)[r.answer])+"."}</b><span style="display:block;margin-top:4px"><b style="display:inline">Why: </b>${dyn(r.exp)}</span>${SAVED_TICK}</div>`; nudgeWriter();
       window.lgChime&&lgChime(r.ok); stats(); renderRounds();
       if(!r.ok && !cur.retry){
         // show the same question again, options reshuffled, once they have read why
@@ -181,7 +181,7 @@
         cur.retry=false;
         if(gIds().length>=nG() && !finished){
           finished=true; const nb2=nb.cloneNode(true); nb.replaceWith(nb2);
-          nb2.textContent="Finish – see my revision report"; nb2.addEventListener("click",()=>showReport(true));
+          nb2.textContent="See my revision report"; nb2.addEventListener("click",()=>showReport(true));
         } else autoNext(q,r.ok?1500:6000);   // 8 Dec 2026 (Ngoni): correct, or the retry – move on by itself
       }
     }).catch(e=>{btns.forEach(b=>b.disabled=false); $("#fb").innerHTML='<p class="err">Your answer did not save ('+esc(e.message||e)+'). Try again.</p>'});   // the options open again for the same question
@@ -191,14 +191,14 @@
 
   // ---------- Y13 OOLA (one hour, timed) ----------
   function showOola(){
-    document.querySelector(".stats").hidden=true; $("#gTitle").textContent="Y13 OOLA"; $("#gSub").textContent="A level listening · 50 minutes · one attempt per question";
+    document.querySelector(".stats").hidden=true; $("#gTitle").textContent="Y13 OOLA"; $("#gSub").textContent="A level listening · 50 minutes · one attempt at each question";
     $("#card").innerHTML='<p class="spin">Loading…</p>';
     run0("getOola").then(O=>O.locked?showLocked(O.locked):O.needProfile?showProfile(O,()=>showOola()):(O.finished?oolaResult(O):(O.started?oolaRun(O):oolaIntro(O)))).catch(e=>{$("#card").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'});
   }
   function oolaIntro(O){
     $("#card").innerHTML=`<p class="question">${esc(O.title)}</p><p class="note">${esc(O.name)} (${esc(O.cls)}) · ${O.total} questions · ${O.mins} minutes.${O.attempt>1?` · <b>Attempt ${O.attempt}</b>: the questions and A–D answers are in a new order.`:""}</p>
-      <ul class="note"><li>The timer starts when you press Start and cannot be paused.</li><li>Play each extract as often as you need; use your Anthology for the bar numbers.</li><li>Every question is multiple choice – choose one answer.</li><li>Each question can be answered once. You see your marks at the end.</li></ul>
-      <button class="btn" id="os" type="button">Start – the 50 minutes begin now</button>`;
+      <ul class="note"><li>The timer starts when you press Start and cannot be paused.</li><li>Play each extract as often as you need; use your Anthology for the bar numbers.</li><li>Every question is multiple choice. Choose one answer.</li><li>Each question can be answered once. You see your marks at the end.</li></ul>
+      <button class="btn" id="os" type="button">Start the 50 minutes</button>`;
     $("#os").addEventListener("click",()=>{ $("#card").innerHTML='<p class="spin">Starting…</p>'; run0("startOola").then(oolaRun).catch(e=>{$("#card").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'}); });
   }
   function oolaRun(O){
@@ -217,14 +217,14 @@
         <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="oprev" type="button">◀ Previous</button><button class="btn ghost" id="onext" type="button">Next ▶</button><button class="btn ghost" id="ofin" type="button">Finish the OOLA</button></p><div id="omsg"></div>`;
       document.querySelectorAll("[data-k]").forEach(b=>b.addEventListener("click",()=>{i=+b.dataset.k;stopA();draw()}));
       $("#oprev").addEventListener("click",()=>{if(i>0){i--;stopA();draw()}}); $("#onext").addEventListener("click",()=>{if(i<O.qs.length-1){i++;stopA();draw()}});
-      $("#ofin").addEventListener("click",()=>{ const n=O.qs.filter(x=>!x.done).length; if(n&&!$("#ofin").dataset.sure){$("#ofin").dataset.sure=1;$("#ofin").textContent=`${n} unanswered – press again to finish`;return;} clearInterval(tick); audio.pause(); $("#card").innerHTML='<p class="spin">Marking…</p>'; run0("finishOola").then(oolaResult).catch(e=>{$("#card").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'}); });
+      $("#ofin").addEventListener("click",()=>{ const n=O.qs.filter(x=>!x.done).length; if(n&&!$("#ofin").dataset.sure){$("#ofin").dataset.sure=1;$("#ofin").textContent=`${n} unanswered. Press again to finish`;return;} clearInterval(tick); audio.pause(); $("#card").innerHTML='<p class="spin">Marking…</p>'; run0("finishOola").then(oolaResult).catch(e=>{$("#card").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'}); });
       // play/pause only, no skipping; answers are NOT locked behind a full listen in the OOLA (11 Nov 2026)
       const oa_=noSeek($("#oaud")), op=$("#op"), otm=$("#otm"); addScrub(otm.parentNode,oa_);
       const osync=()=>{ if(!document.body.contains(op)) return; op.textContent=oa_.paused?(oa_.ended?"▶ Play again from the start":(oa_.src?"▶ Play":"▶ Load and play the extract")):"❚❚ Pause"; otm.textContent=oa_.src?fmt(oa_.currentTime)+" / "+fmt(oa_.duration||0):""; };
       oa_.addEventListener("timeupdate",osync); oa_.addEventListener("pause",osync); oa_.addEventListener("loadedmetadata",osync);
       oa_.addEventListener("play",()=>{ if(oa_.currentTime<0.5) oListens[ok_]=(oListens[ok_]||0)+1; osync(); });
       oa_.addEventListener("ended",()=>{ osync(); oHeard.add(ok_); heard=true; unlockOpts(); });
-      op.addEventListener("click",()=>{ if(oa_.src){ if(oa_.paused){ if(oa_.ended) oa_.restart(); oa_.play().catch(()=>{}); } else oa_.pause(); return; } op.disabled=true; op.textContent="Loading…"; run0("getAudio",q.gid,q.id).then(src=>{oa_.reset(); oa_.src=src; oa_.play().catch(()=>{}); op.disabled=false;}).catch(e=>{op.disabled=false;op.textContent="▶ Load and play the extract";$("#omsg").innerHTML='<p class="err">Could not load the recording – try again.</p>';}); });
+      op.addEventListener("click",()=>{ if(oa_.src){ if(oa_.paused){ if(oa_.ended) oa_.restart(); oa_.play().catch(()=>{}); } else oa_.pause(); return; } op.disabled=true; op.textContent="Loading…"; run0("getAudio",q.gid,q.id).then(src=>{oa_.reset(); oa_.src=src; oa_.play().catch(()=>{}); op.disabled=false;}).catch(e=>{op.disabled=false;op.textContent="▶ Load and play the extract";$("#omsg").innerHTML='<p class="err">The recording did not load. Try again.</p>';}); });
       const save=ans=>{ document.querySelectorAll(".opt,#ob,[data-tb=oa]").forEach(b=>b.disabled=true); stopA();
         run0("submitOola",q.gid,q.id,ans,oListens[ok_]||0,(Date.now()-qt)/1000).then(()=>{ q.done=true; const nx=O.qs.findIndex(x=>!x.done); if(nx>=0){i=nx;draw();} else {clearInterval(tick); showOola();} })
           .catch(e=>{$("#omsg").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'; document.querySelectorAll(".opt,#ob,[data-tb=oa]").forEach(b=>b.disabled=false);}); };
@@ -236,8 +236,8 @@
   function alertBox(e){ const m=document.createElement("p"); m.className="err"; m.textContent=e.message||e; $("#card").prepend(m); }
   function oolaResult(O){
     if(O.right==null){ $("#card").innerHTML=`<p class="question">OOLA finished</p><p class="note">Your answers are saved. Your teacher will release the marks.</p>`; return; }
-    $("#card").innerHTML=`<p class="question">OOLA result: ${O.right}/${O.total} · ${Math.round(O.pct*100)}% · Grade ${esc(O.grade)}</p><p class="note"><b>Score by set work:</b> ${(O.byWork||[]).map(w=>`${esc(w.work)} ${w.right}/${w.total}`).join(" · ")}</p><p class="note">Grades: Pearson Paper 3 median boundary + 11% – E 45%, D 53%, C 60%, B 67%, A 74%, A* 81%.</p>
-      ${O.mustRedo?`<div class="feedback no"><b>That's under 50%, so you need to sit the paper again.</b> Go through the answers below first – the redo has the questions and A–D answers in a new order, and a fresh hour. Your new score replaces this one; your teacher can still see every attempt.<p style="margin:8px 0 0"><button class="btn" id="oredo" type="button">Sit the paper again</button></p></div>`:''}
+    $("#card").innerHTML=`<p class="question">OOLA result: ${O.right}/${O.total} · ${Math.round(O.pct*100)}% · Grade ${esc(O.grade)}</p><p class="note"><b>Score by set work:</b> ${(O.byWork||[]).map(w=>`${esc(w.work)} ${w.right}/${w.total}`).join(" · ")}</p><p class="note">Grades: Pearson Paper 3 median boundary + 11%: E 45%, D 53%, C 60%, B 67%, A 74%, A* 81%.</p>
+      ${O.mustRedo?`<div class="feedback no"><b>That's under 50%, so you need to sit the paper again.</b> Go through the answers below first. The redo has the questions and A–D answers in a new order, and a fresh hour. Your new score replaces this one; your teacher can still see every attempt.<p style="margin:8px 0 0"><button class="btn" id="oredo" type="button">Sit the paper again</button></p></div>`:''}
       ${O.isTest&&!O.mustRedo?'<p><button class="btn ghost" id="oreset" type="button">Start the OOLA again (test account)</button></p>':''}
       <div style="overflow-x:auto"><table class="board"><tr><th>Set work</th><th>Bars</th><th>Question</th><th>Your answer</th><th>Correct answer</th></tr>${O.review.map(r=>`<tr><td>${esc(r.work)}</td><td>${esc(r.bars)}</td><td>${dyn(r.q)}</td><td class="${r.ok?"yes":"no"}">${esc(r.yours)} ${r.ok?"✓":"✗"}</td><td>${dyn(r.correct)}</td></tr>`).join("")}</table></div>`;
     if($("#oredo")) $("#oredo").addEventListener("click",()=>{ $("#oredo").disabled=true; $("#oredo").textContent="Getting it ready…"; run0("redoOola").then(showOola).catch(e=>{$("#oredo").disabled=false; $("#oredo").textContent="Sit the paper again"; alertBox(e)}); });
