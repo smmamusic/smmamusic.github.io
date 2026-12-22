@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB">
 <head>
-<title>KS3 Theory – weekly challenge</title>
+<title>KS3 Theory</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Noto+Music&display=swap" rel="stylesheet">
@@ -230,7 +230,7 @@ window.lgChime=function(k){if(!on())return;var c=ac();if(!c)return;var t=c.curre
  tone(c,{f:196,f2:180,t:t+0.12,d:0.34,v:0.22,type:'triangle',a:0.004});tone(c,{f:196,f2:180,t:t+0.12,d:0.26,v:0.07,type:'square',lp:550,a:0.004});tone(c,{f:98,f2:92,t:t+0.12,d:0.3,v:0.14,a:0.004})};
 document.addEventListener('pointerdown',function(){if(on())ac()},{capture:true,once:true});
 var IC_ON='<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',IC_OFF='<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>';
-function paint(b){var s=on();b.setAttribute('aria-pressed',s?'true':'false');b.title=s?'Sound on – click to mute':'Sound off – click to turn on';b.setAttribute('aria-label',s?'Sound on':'Sound off');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(s?IC_ON:IC_OFF)+'</svg>'}
+function paint(b){var s=on();b.setAttribute('aria-pressed',s?'true':'false');b.title=s?'Sound on. Click to mute':'Sound off. Click to turn on';b.setAttribute('aria-label',s?'Sound on':'Sound off');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(s?IC_ON:IC_OFF)+'</svg>'}
 function ui(){var w=document.querySelector('.lg-theme');if(!w||w.querySelector('.lg-snd'))return;var b=document.createElement('button');b.type='button';b.className='lg-snd';paint(b);
  b.addEventListener('click',function(e){e.stopPropagation();try{localStorage.setItem(K,on()?'off':'on')}catch(x){}paint(b);if(on())lgChime(true)});w.appendChild(b)}
 window.addEventListener('storage',function(e){if(e.key===K){var b=document.querySelector('.lg-snd');if(b)paint(b)}});
@@ -278,7 +278,7 @@ html.dark .fb.up{color:#d4af37}
 <body>
 <header class="smma-bar"><div class="in"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.classList.add('fail')"><span class="smma-word">SMMA</span><span class="smma-sep" aria-hidden="true"></span><div class="smma-t"><b>Music department</b><span>Note names</span></div></div></header>
 <div class="fbar" id="fbar" hidden><div class="fin">
-  <a class="fback" id="fBack" href="#">← Games</a>
+  <a class="fback" id="fBack" href="#">← Home</a>
   <div class="fwhere"><b>KS3 Theory</b><span id="fSub"></span></div>
   <div class="fscore" aria-live="polite"><div class="fnum"><b id="fNum">0/0</b><span>right</span></div><div class="fgrade" id="fGrade"><span>Grade</span><b id="fG">–</b></div></div>
 </div><div class="fprog"><i id="fProg" style="width:0"></i></div></div>
@@ -294,13 +294,13 @@ html.dark .fb.up{color:#d4af37}
   </header>
   <section class="panel" id="card" aria-live="polite"><p class="note">Loading…</p></section>
 </div>
-<script src="notes-course.js?v=20261219d"></script>
+<script src="notes-course.js?v=20261222w1"></script>
 <script src="notes-write.js?v=20261219c"></script>
 <script src="metdemo-glyphs.js?v=20261219a"></script>
 <script src="gt-glyphs.js?v=20261219a"></script>
 <script src="notes-draw.js?v=20261219c"></script>
 <script src="notes-writeui.js?v=20261219c"></script>
-<script src="units-list.js?v=20261219c"></script>
+<script src="units-list.js?v=20261222w1"></script>
 <script src="notes-pages.js?v=20261219a"></script>
 <script>
 /* Note Names (Years 7 and 8), rebuilt for the SMMA Music app (8 Dec 2026) from NotesPage.html in Apps Script.
@@ -318,7 +318,7 @@ const ping=()=>{if(document.visibilityState==="visible") run("ping","notes",WHER
 setTimeout(ping,6000); setInterval(ping,60000);
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
-const fail=e=>{$("#card").innerHTML='<p class="err">Something went wrong.</p><p class="note">'+esc(e&&e.message||e)+'</p><p><button class="btn" type="button" id="again">Try again</button> <a class="btn ghost" href="'+esc(HOME)+'">Back to the games</a></p>'; const b=$("#again"); if(b) b.onclick=()=>location.reload(); };
+const fail=e=>{$("#card").innerHTML='<p class="err">That did not load.</p><p class="note">'+esc(e&&e.message||e)+'</p><p><button class="btn" type="button" id="again">Try again</button> <a class="btn ghost" href="'+esc(HOME)+'">Home</a></p>'; const b=$("#again"); if(b) b.onclick=()=>location.reload(); };
 
 /* ---------- answers kept on this device until the server has them ---------- */
 const OUTK="notesOut:v1";
@@ -352,10 +352,10 @@ function boardsHtml(lb){ if(!lb||!lb.boards) return "";
   return `<div id="lbx"><p class="q" style="font-size:20px">Leaderboards</p><div class="lbt" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">
     ${[["y7","Year 7"],["y8","Year 8"],["ks3","KS3 (Y7 + Y8)"]].map(([k,t])=>`<button type="button" class="btn ghost" data-b="${k}">${t}</button>`).join("")}
     <span style="flex:1"></span>${[["week","This week"],["all","All time"]].map(([k,t])=>`<button type="button" class="btn ghost" data-p="${k}">${t}</button>`).join("")}</div><div id="lbt"></div>
-    <p class="note">1 point per right answer; a word scores 1 point per letter.</p></div>` }
+    <p class="note">1 point for each right answer. A word scores 1 point for each letter.</p></div>` }
 function boardsWire(lb){ if(!lb||!lb.boards||!$("#lbx")) return; let b=lb.myYear===8?"y8":"y7", p="week";
   const draw=()=>{ document.querySelectorAll("#lbx [data-b]").forEach(x=>x.className="btn"+(x.dataset.b===b?"":" ghost")); document.querySelectorAll("#lbx [data-p]").forEach(x=>x.className="btn"+(x.dataset.p===p?"":" ghost"));
-    const B=lb.boards[b][p]; $("#lbt").innerHTML=B.list.length?`<table><tr><th>#</th><th>Pupil</th><th>Points</th></tr>${B.list.map(x=>`<tr${x.me?' style="font-weight:700;background:#fff6d6;color:#111"':""}><td>${x.rank}</td><td>${esc(x.who)}${x.me?" (you)":""}</td><td>${x.pts}</td></tr>`).join("")}</table><p class="note">${B.total} ${B.total===1?"pupil":"pupils"} on this board.</p>`:`<p class="note">${p==="week"?"Nobody has scored this week yet – be the first!":"No scores yet."}</p>` };
+    const B=lb.boards[b][p]; $("#lbt").innerHTML=B.list.length?`<table><tr><th>#</th><th>Pupil</th><th>Points</th></tr>${B.list.map(x=>`<tr${x.me?' style="font-weight:700;background:var(--accent-soft)"':""}><td>${x.rank}</td><td>${esc(x.who)}${x.me?" (you)":""}</td><td>${x.pts}</td></tr>`).join("")}</table><p class="note">${B.total} ${B.total===1?"pupil":"pupils"} on this board.</p>`:`<p class="note">${p==="week"?"Nobody has scored this week yet.":"No scores yet."}</p>` };
   document.querySelectorAll("#lbx [data-b]").forEach(x=>x.onclick=()=>{b=x.dataset.b;draw()}); document.querySelectorAll("#lbx [data-p]").forEach(x=>x.onclick=()=>{p=x.dataset.p;draw()}); draw(); }
 
 let N=null;
@@ -363,14 +363,14 @@ function load(){ // screens with no clock running open instantly from this devic
   const K="notesState:v2", safe=s=>!!s&&!s.locked&&!s.needProfile&&(!s.started||s.finished); let c=null; try{ c=JSON.parse(localStorage.getItem(K)||"null"); }catch(e){}
   const draw=d=>{N=d; if(d.locked) return locked(d); if(d.needProfile) return needProfile(); d.finished?result(d):d.started?game(d):intro(d)}; if(safe(c)){ document.body.classList.add("syncing"); try{ draw(c); }catch(e){ c=null; } }
   run("getNotes").then(st=>{ document.body.classList.remove("syncing"); try{ safe(st)?localStorage.setItem(K,JSON.stringify(st)):localStorage.removeItem(K); }catch(e){} resend(st); if(!(safe(c)&&JSON.stringify(c)===JSON.stringify(st))) draw(st); }).catch(e=>{ document.body.classList.remove("syncing"); fail(e); }); }
-function locked(d){ $("#card").innerHTML=`<p class="q">This one isn't for your year group</p><p>${esc(d.locked)}</p><p><a class="btn" href="${esc(HOME)}">Go to my games</a></p>` }   // key-stage lock (12 Nov 2026)
-function needProfile(){ $("#card").innerHTML=`<p class="q">First, tell us who you are</p><p class="note">Open the games menu once to choose your year group and class, then come back here.</p><p><a class="btn" href="${esc(HOME)}">Open the games menu</a></p>` }
+function locked(d){ $("#card").innerHTML=`<p class="q">This is for a different year group</p><p>${esc(d.locked)}</p><p><a class="btn" href="${esc(HOME)}">Home</a></p>` }   // key-stage lock (12 Nov 2026)
+function needProfile(){ $("#card").innerHTML=`<p class="q">First, tell us who you are</p><p class="note">Choose your year group and class on the home page, then come back here.</p><p><a class="btn" href="${esc(HOME)}">Home</a></p>` }
 // Stages from the weeks before the course (and from an older server) are turned into the same kind of question
 const gensOf=s=>s.gens||(s.kind==="read"?[["word",{c:["t"],min:s.min,max:s.max}]]:[["note",{c:["t"],ps:s.pos,acc:s.kind==="acc"?[1,-1]:null}]]);
 // A course week: the server says which unit; its stages and wording come from notes-course.js
 const norm=d=>{ if(d&&d.unit){ const u={y:d.unit.y,n:d.unit.n,hol:d.unit.hol}; d.info=NT.info(u); d.stages=NT.stages(u); d.startStage=Math.min(d.stages.length,d.unit.st||1); } return d; };
 const unitOf=d=>d.info||{title:"Treble clef note names",learn:["Spaces from the bottom: FACE in the space.","Lines from the bottom: Every Good Boy Deserves Football."]};
-function exampleOf(d){ const st=d.stages[Math.min(1,d.stages.length-1)], g=gensOf(st).find(x=>!(window.WI&&WI.is(x[0])))||gensOf(st)[0]; if(window.WI&&WI.is(g[0])) return null; for(let i=0;i<20;i++){ const b=NT.build(NT.make(g)); if(b.draw) return b; } return null; }
+function exampleOf(d){ const st=d.stages[Math.min(1,d.stages.length-1)], g=gensOf(st).find(x=>!(typeof WI!=="undefined"&&WI.is(x[0])))||gensOf(st)[0]; if(typeof WI!=="undefined"&&WI.is(g[0])) return null; for(let i=0;i<20;i++){ const b=NT.build(NT.make(g)); if(b.draw) return b; } return null; }
 /* 19 Dec 2026 (Ngoni): every unit of the course is listed. It opens on its Monday (a padlock until then); a pupil with 80% or more
    on the unit before it may try a locked one early. Early goes and goes at open units are saved as their own sittings. */
 function doneHtml(d){ const x=d.done; return x&&x.tries?`<div class="fb ok" style="margin:0 0 12px">Your last go: unit ${x.n}, ${NT.info({y:d.course||1,n:x.n}).title} · ${Math.round(x.pct*100)}% (${x.right} of ${x.tries})</div>`:""; }
@@ -393,7 +393,7 @@ function intro(d){ norm(d);
    <div class="mn">${u.learn.map(x=>`<div>${H(x)}</div>`).join("")}</div>
    ${ex?`<p class="note">Example: ${H(ex.ask)} <b>${H(ex.want)}</b></p><svg class="stave" id="demo"></svg>`:""}
    <p>You have <b>${d.mins} minutes</b> and up to <b>${d.maxQs||60} questions</b>. Get 8 out of 10 right to move up a stage.</p>
-   <p><button class="btn" id="go" type="button">${first?"See this week’s new ideas":`Start my ${d.mins} minutes`}</button> ${!first&&(pg.length||bk.length)?`<button class="btn ghost" id="pgs" type="button">${pg.length?"Read the new ideas again":"Look back at the ideas"}</button> `:""}<a class="btn ghost" href="${esc(HOME)}">Back to the games</a></p>
+   <p><button class="btn" id="go" type="button">${first?"See this week’s new ideas":`Start my ${d.mins} minutes`}</button> ${!first&&(pg.length||bk.length)?`<button class="btn ghost" id="pgs" type="button">${pg.length?"Read the new ideas again":"Look back at the ideas"}</button> `:""}<a class="btn ghost" href="${esc(HOME)}">Home</a></p>
    ${allHtml(d)}${d.isTest?pvHtml(d):""}${boardsHtml(d.lb)}`;
   boardsWire(d.lb); allWire(d);
   if(ex) render($("#demo"),ex.draw,{labels:!!(ex.draw.staves&&ex.draw.staves.length===1),col:ex.draw.staves?OKC:""});
@@ -425,7 +425,7 @@ function game(d){ norm(d);
         .catch(e=>{ queue.unshift(...x); outSave();
           if(n<4) return setTimeout(()=>finish(n+1),1500*(n+1));   // a dropped connection: try again on its own
           FINISHING=false;
-          $("#card").innerHTML='<p class="q">Your answers are safe on this device.</p><p class="note">We could not reach the server just now. Check the connection, then press the button to finish saving.</p><p><button class="btn" type="button" id="again">Finish saving</button></p>';
+          $("#card").innerHTML='<p class="q">Your answers are safe on this device.</p><p class="note">The server did not answer. Check the connection, then press Finish saving.</p><p><button class="btn" type="button" id="again">Finish saving</button></p>';
           $("#again").onclick=()=>{ $("#card").innerHTML='<p class="note">Saving your score…</p>'; FINISHING=true; finish(0); }; }); };
     finish(0); }
   const cfg=()=>ST[stage-1], words=()=>gensOf(cfg()).every(g=>g[0]==="word"), need=()=>words()?5:10, most=()=>words()?8:12;   // a stage never lasts longer than this, so everyone meets the whole week's work
@@ -487,8 +487,8 @@ function game(d){ norm(d);
     (hist[stage]=hist[stage]||[]).push(ok); nA++; if(ok) nR++;
     if(ok){ streak++; pts+=b.typed?want.length:1; } else streak=0;
     hush(); window.lgChime&&lgChime(ok); const fb=$("#fb"), svg=$("#st");
-    if(ok){ fb.className="fb ok"; fb.textContent=rnd(["Brilliant!","Yes, spot on!","Great work!","Nailed it!","Superb!"])+(streak>=5?` ${streak} in a row.`:""); }
-    else { fb.className="fb no"; fb.innerHTML=(timeUp?"⏱ Time’s up. ":"Nearly! ")+H(b.why); if(svg){ svg.hidden=false; svg.removeAttribute("hidden"); if(b.draw.staves) render(svg,b.draw,{labels:true,col:OKC}); } }
+    if(ok){ fb.className="fb ok"; fb.textContent=rnd(["Correct!","That’s right!","Well done!"])+(streak>=5?` ${streak} in a row.`:""); }
+    else { fb.className="fb no"; fb.innerHTML=(timeUp?"Time’s up. ":"Not quite. ")+H(b.why); if(svg){ svg.hidden=false; svg.removeAttribute("hidden"); if(b.draw.staves) render(svg,b.draw,{labels:true,col:OKC}); } }
     if(WU) WU.reveal({ok:ok,marks:WI.marks(b,ans),cols:b.cols,rh:b.rh});
     document.querySelectorAll("[data-k]").forEach(e=>{ if(e.dataset.k===want){e.style.background="var(--good-soft)";e.style.borderColor="var(--good)"} });
     stats();
@@ -509,14 +509,14 @@ function pvWire(d){ if($("#pvP")) $("#pvP").onclick=()=>{ const [y,n]=$("#pvW").
   if($("#pvG")) $("#pvG").onclick=()=>{ ac(); const [y,n]=$("#pvW").value.split(":").map(Number), un={y:y,n:n,st:Number($("#pvS").value)}; game(Object.assign({},d,{preview:true,unit:un,left:d.mins*60})); }; }
 function result(d){ norm(d);
   WHERE="KS3 Theory – finished"; const r=Object.assign({points:0,pct:0,tries:0,stage:1,words:0},d.result), u=unitOf(d), pl=NPG.own(d.unit).length?NPG.own(d.unit):NPG.back(d.unit); $("#sub").textContent=u.title+" · "+d.mins+" minutes a week";
-  const msg=r.pct>=0.8?"Superb work. Keep it up!":r.pct>=0.5?"Good work. You are getting stronger every week.":"Well done for sticking at it. Every week builds on the last.";
+  const msg=r.pct>=0.8?"Excellent score.":r.pct>=0.5?"Good work. You got at least half of them right.":"You finished this week’s unit. Read its explanations again before the next one.";
   $("#card").innerHTML=`${doneHtml(d)}<p class="q">Done for this week: ${H(u.title)}</p><p>${msg}</p>
     <div class="mn"><div><b style="font-size:28px">${r.points}</b><br>points</div><div><b style="font-size:28px">${Math.round(r.pct*100)}%</b><br>right (${r.right||0} of ${r.tries})</div>
     <div><b style="font-size:28px">Stage ${r.stage}</b><br>${H((d.stages[r.stage-1]||{}).name||"")}</div><div><b style="font-size:28px">${r.words}</b><br>words spelled</div></div>
     ${d.history&&d.history.length?`<p class="q" style="font-size:20px">Your last few weeks</p><table><tr><th>Week of</th><th>Points</th><th>Right</th><th>Stage</th></tr>${d.history.map(h=>`<tr><td>${esc(h.week)}</td><td>${h.points}</td><td>${Math.round(h.pct*100)}%</td><td>${h.stage}</td></tr>`).join("")}</table>`:""}
     ${boardsHtml(d.lb)}${d.isTest?pvHtml(d):""}
     <p class="note">Your teacher can see your score.</p>
-    <p><a class="btn" href="${esc(HOME)}">Back to the games</a> ${pl.length?'<button class="btn ghost" id="pgs" type="button">Read this week’s explanations</button>':""} ${d.isTest?'<button class="btn ghost" id="reset" type="button">Play again (test account)</button>':""}</p>${allHtml(d)}`;
+    <p><a class="btn" href="${esc(HOME)}">Home</a> ${pl.length?'<button class="btn ghost" id="pgs" type="button">Read this week’s explanations</button>':""} ${d.isTest?'<button class="btn ghost" id="reset" type="button">Play again (test account)</button>':""}</p>${allHtml(d)}`;
   boardsWire(d.lb); allWire(d); if(d.isTest) pvWire(d); if($("#pgs")) $("#pgs").onclick=()=>NPG.show(pl,{chip:"Page",label:"Done",go:()=>result(d)},()=>result(d));
   if($("#reset")) $("#reset").onclick=()=>{$("#card").innerHTML='<p class="note">Clearing…</p>'; run("resetNotes").then(x=>{N=x;intro(x)}).catch(fail)};
 }
