@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB">
 <head>
-<title>GCSE Theory – weekly challenge</title>
+<title>GCSE Theory</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Noto+Music&display=swap" rel="stylesheet">
@@ -231,7 +231,7 @@ window.lgChime=function(k){if(!on())return;var c=ac();if(!c)return;var t=c.curre
  tone(c,{f:196,f2:180,t:t+0.12,d:0.34,v:0.22,type:'triangle',a:0.004});tone(c,{f:196,f2:180,t:t+0.12,d:0.26,v:0.07,type:'square',lp:550,a:0.004});tone(c,{f:98,f2:92,t:t+0.12,d:0.3,v:0.14,a:0.004})};
 document.addEventListener('pointerdown',function(){if(on())ac()},{capture:true,once:true});
 var IC_ON='<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',IC_OFF='<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>';
-function paint(b){var s=on();b.setAttribute('aria-pressed',s?'true':'false');b.title=s?'Sound on – click to mute':'Sound off – click to turn on';b.setAttribute('aria-label',s?'Sound on':'Sound off');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(s?IC_ON:IC_OFF)+'</svg>'}
+function paint(b){var s=on();b.setAttribute('aria-pressed',s?'true':'false');b.title=s?'Sound on. Click to mute':'Sound off. Click to turn on';b.setAttribute('aria-label',s?'Sound on':'Sound off');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(s?IC_ON:IC_OFF)+'</svg>'}
 function ui(){var w=document.querySelector('.lg-theme');if(!w||w.querySelector('.lg-snd'))return;var b=document.createElement('button');b.type='button';b.className='lg-snd';paint(b);
  b.addEventListener('click',function(e){e.stopPropagation();try{localStorage.setItem(K,on()?'off':'on')}catch(x){}paint(b);if(on())lgChime(true)});w.appendChild(b)}
 window.addEventListener('storage',function(e){if(e.key===K){var b=document.querySelector('.lg-snd');if(b)paint(b)}});
@@ -279,7 +279,7 @@ html.dark .fb.up{color:#d4af37}
 <body>
 <header class="smma-bar"><div class="in"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.classList.add('fail')"><span class="smma-word">SMMA</span><span class="smma-sep" aria-hidden="true"></span><div class="smma-t"><b>Music department</b><span>GCSE theory</span></div></div></header>
 <div class="fbar" id="fbar" hidden><div class="fin">
-  <a class="fback" id="fBack" href="#">← Games</a>
+  <a class="fback" id="fBack" href="#">← Home</a>
   <div class="fwhere"><b>GCSE Theory</b><span id="fSub"></span></div>
   <div class="fscore" aria-live="polite"><div class="fnum"><b id="fNum">0/0</b><span>right</span></div><div class="fgrade" id="fGrade"><span>Grade</span><b id="fG">–</b></div></div>
 </div><div class="fprog"><i id="fProg" style="width:0"></i></div></div>
@@ -295,16 +295,16 @@ html.dark .fb.up{color:#d4af37}
   </header>
   <section class="panel" id="card" aria-live="polite"><p class="note">Loading…</p></section>
 </div>
-<script src="notes-course.js?v=20261219d"></script>
-<script src="gt-engine.js?v=20261219d"></script>
+<script src="notes-course.js?v=20261222w1"></script>
+<script src="gt-engine.js?v=20261222w1"></script>
 <script src="notes-write.js?v=20261219c"></script>
 <script src="metdemo-glyphs.js?v=20261219a"></script>
 <script src="gt-glyphs.js?v=20261219a"></script>
 <script src="notes-draw.js?v=20261219c"></script>
 <script src="notes-writeui.js?v=20261219c"></script>
-<script src="units-list.js?v=20261219c"></script>
+<script src="units-list.js?v=20261222w1"></script>
 <script src="notes-pages.js?v=20261219a"></script>
-<script src="gt-pages.js?v=20261219a"></script>
+<script src="gt-pages.js?v=20261222w1"></script>
 <script>
 /* GCSE Theory (Years 10 and 11), 18 Dec 2026. Same look and flow as Note Names, with one difference: the SERVER makes every question.
    The page gets a question, its options and a signed token, never the right answer; gtCheck gives the verdict after each answer.
@@ -320,7 +320,7 @@ const ping=()=>{if(document.visibilityState==="visible") run("ping","gtheory",WH
 setTimeout(ping,6000); setInterval(ping,60000);
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
-const fail=e=>{$("#card").innerHTML='<p class="err">Something went wrong.</p><p class="note">'+esc(e&&e.message||e)+'</p><p><button class="btn" type="button" id="again">Try again</button> <a class="btn ghost" href="'+esc(HOME)+'">Back to the games</a></p>'; const b=$("#again"); if(b) b.onclick=()=>location.reload(); };
+const fail=e=>{$("#card").innerHTML='<p class="err">That did not load.</p><p class="note">'+esc(e&&e.message||e)+'</p><p><button class="btn" type="button" id="again">Try again</button> <a class="btn ghost" href="'+esc(HOME)+'">Home</a></p>'; const b=$("#again"); if(b) b.onclick=()=>location.reload(); };
 
 /* ---------- answers kept on this device until the server has them ---------- */
 const OUTK="gtOut:v1";
@@ -346,7 +346,7 @@ function fontReady(){
 
 let N=null;
 const unitOf=u=>GT.info(u.n,u.hol), dd=s=>esc(s);
-function exampleOf(u){ const st=GT.stages(u.n,u.hol), s=st[Math.min(1,st.length-1)]; for(let i=0;i<20;i++){ try{ const g=rnd(s.gens); if(window.WI&&WI.is(g[0])) continue; const b=GT.build(GT.make(g)); if(b.draw) return b; }catch(e){} } return null; }
+function exampleOf(u){ const st=GT.stages(u.n,u.hol), s=st[Math.min(1,st.length-1)]; for(let i=0;i<20;i++){ try{ const g=rnd(s.gens); if(typeof WI!=="undefined"&&WI.is(g[0])) continue; const b=GT.build(GT.make(g)); if(b.draw) return b; }catch(e){} } return null; }
 function load(){
   run("getGcseTheory").then(st=>{ document.body.classList.remove("syncing"); resend(st); draw(st); }).catch(e=>{ document.body.classList.remove("syncing"); fail(e); }); }
 function draw(d){ N=d; document.body.classList.toggle("staff-view",!!d.isTest);
@@ -356,8 +356,8 @@ function draw(d){ N=d; document.body.classList.toggle("staff-view",!!d.isTest);
   if(d.mode==="rev") return units(d);
   if(d.mode==="before") return before(d);
   return intro(d); }
-function locked(d){ $("#card").innerHTML=`<p class="q">This one isn't for your year group</p><p>${esc(d.locked)}</p><p><a class="btn" href="${esc(HOME)}">Go to my games</a></p>` }
-function needProfile(){ $("#card").innerHTML=`<p class="q">First, tell us who you are</p><p class="note">Open the games menu once to choose your year group and class, then come back here.</p><p><a class="btn" href="${esc(HOME)}">Open the games menu</a></p>` }
+function locked(d){ $("#card").innerHTML=`<p class="q">This is for a different year group</p><p>${esc(d.locked)}</p><p><a class="btn" href="${esc(HOME)}">Home</a></p>` }
+function needProfile(){ $("#card").innerHTML=`<p class="q">First, tell us who you are</p><p class="note">Choose your year group and class on the home page, then come back here.</p><p><a class="btn" href="${esc(HOME)}">Home</a></p>` }
 const pagesFor=u=>{ const o=GTP.own(u); return o.length?{list:o,chip:"New idea"}:{list:GTP.back(u),chip:"Look back"}; };
 function shell(){ WHERE="GCSE Theory – start"; document.body.classList.remove("focus"); $("#fbar").hidden=true; }
 
@@ -366,7 +366,7 @@ function before(d){ shell(); const u={n:1};
   $("#sub").textContent="One new unit every week · "+d.mins+" minutes";
   $("#card").innerHTML=`<p class="q">Hello ${esc((d.name||"").split(" ")[0])}! Your GCSE Theory course starts on ${dd(d.before)}.</p>
     <p>By study leave you will have covered Grade 5 theory and every word on the GCSE word list.</p>
-    <p><button class="btn" type="button" id="pgs">Read week 1’s new ideas</button> <a class="btn ghost" href="${esc(HOME)}">Back to the games</a></p>${allHtml(d)}${d.isTest?pvHtml(d):""}`;
+    <p><button class="btn" type="button" id="pgs">Read week 1’s new ideas</button> <a class="btn ghost" href="${esc(HOME)}">Home</a></p>${allHtml(d)}${d.isTest?pvHtml(d):""}`;
   $("#pgs").onclick=()=>GTP.show(GTP.own(u),{chip:"New idea",label:"Done",go:()=>before(d)},()=>before(d)); allWire(d); pvWire(d); }
 
 // a teaching week: this week's unit
@@ -376,7 +376,7 @@ function intro(d){ shell(); const u=d.unit, info=unitOf(u), ex=exampleOf(u), pg=
    <div class="mn">${info.learn.map(x=>`<div>${H(x)}</div>`).join("")}</div>
    ${ex?`<p class="note">Example: ${H(ex.ask)} <b>${H(ex.want)}</b></p><svg class="stave" id="demo"></svg>`:""}
    <p>You have <b>${d.mins} minutes</b> and up to <b>${d.maxQs} questions</b>. Get 8 out of 10 right to move up a stage.</p>
-   <p><button class="btn" id="go" type="button">${first?"See this week’s new ideas":`Start my ${d.mins} minutes`}</button> ${!first&&P.list.length?`<button class="btn ghost" id="pgs" type="button">${pg.length?"Read the new ideas again":"Look back at the ideas"}</button> `:""}<a class="btn ghost" href="${esc(HOME)}">Back to the games</a></p>
+   <p><button class="btn" id="go" type="button">${first?"See this week’s new ideas":`Start my ${d.mins} minutes`}</button> ${!first&&P.list.length?`<button class="btn ghost" id="pgs" type="button">${pg.length?"Read the new ideas again":"Look back at the ideas"}</button> `:""}<a class="btn ghost" href="${esc(HOME)}">Home</a></p>
    ${allHtml(d)}${d.isTest?pvHtml(d):""}${histHtml(d)}`;
   allWire(d);
   if(ex) render($("#demo"),ex.draw,{labels:!!(ex.draw.staves&&ex.draw.staves.length===1&&!ex.draw.grand),col:ex.draw.staves?OKC:""});
@@ -391,7 +391,7 @@ function units(d){ shell(); WHERE="GCSE Theory – revision";
   const plan=GT.plan(), b=d.best||{}, row=p=>{ const x=b[p.n]; return `<button class="ub" type="button" data-u="${p.n}"><span class="un">${p.n}</span><span class="ut">${H(p.title)}</span><span class="us">${x?(d.isTest?x.plays+" played":"Best "+Math.round(x.best*100)+"% · "+x.plays+" played"):"Not played yet"}</span></button>`; };
   $("#card").innerHTML=`<p class="q">Hello ${esc((d.name||"").split(" ")[0])}! Choose any unit to revise.</p>
     ${UL.html(d.units||plan.map(p=>({n:p.n,open:true,best:(b[p.n]||{}).best,plays:(b[p.n]||{}).plays})),{title:n=>GT.info(n).title,groups:TERMS})}
-    <p><a class="btn ghost" href="${esc(HOME)}">Back to the games</a></p>${d.isTest?pvHtml(d):""}${histHtml(d)}`;
+    <p><a class="btn ghost" href="${esc(HOME)}">Home</a></p>${d.isTest?pvHtml(d):""}${histHtml(d)}`;
   UL.wire($("#card"),(n,e)=>unitPick(d,n,e)); pvWire(d); }
 /* 19 Dec 2026 (Ngoni): every unit is listed under the week's own one. It opens on its Monday (a padlock until then);
    a pupil with 80% or more on the unit before it may try a locked one early. */
@@ -405,7 +405,7 @@ function unitPick(d,n,early){ shell(); const u={n:n}, info=unitOf(u), P=pagesFor
   $("#go").onclick=()=>start(d,n); $("#bk").onclick=()=>d.mode==="rev"?units(d):draw(N||d);
   if($("#pgs")) $("#pgs").onclick=()=>GTP.show(P.list,{chip:P.chip,label:`Start my ${d.mins} minutes`,go:()=>start(d,n)},()=>unitPick(d,n)); }
 function histHtml(d){ const h=(d.history||[]).filter(x=>x.tries); if(!h.length||d.isTest) return "";
-  return `<p class="q" style="font-size:20px">Your last few goes</p><table><tr><th>Unit</th><th>Right</th><th>Stage</th></tr>${h.slice(0,6).map(x=>`<tr><td>${x.unit}. ${H(GT.info(x.unit,x.hol).title)}</td><td>${Math.round(x.pct*100)}% (${x.right} of ${x.tries})</td><td>${x.stage}</td></tr>`).join("")}</table>`; }
+  return `<p class="q" style="font-size:20px">Your recent goes</p><table><tr><th>Unit</th><th>Right</th><th>Stage</th></tr>${h.slice(0,6).map(x=>`<tr><td>${x.unit}. ${H(GT.info(x.unit,x.hol).title)}</td><td>${Math.round(x.pct*100)}% (${x.right} of ${x.tries})</td><td>${x.stage}</td></tr>`).join("")}</table>`; }
 
 /* ---------- playing ---------- */
 function game(d){
@@ -435,7 +435,7 @@ function game(d){
         .catch(e=>{ queue.unshift(...x); outSave();
           if(n<4) return setTimeout(()=>finish(n+1),1500*(n+1));
           FINISHING=false;
-          $("#card").innerHTML='<p class="q">Your answers are safe on this device.</p><p class="note">We could not reach the server just now. Check the connection, then press the button to finish saving.</p><p><button class="btn" type="button" id="again">Finish saving</button></p>';
+          $("#card").innerHTML='<p class="q">Your answers are safe on this device.</p><p class="note">The server did not answer. Check the connection, then press Finish saving.</p><p><button class="btn" type="button" id="again">Finish saving</button></p>';
           $("#again").onclick=()=>{ $("#card").innerHTML='<p class="note">Saving your score…</p>'; FINISHING=true; finish(0); }; }); };
     finish(0); }
   const need=()=>10, most=()=>12;
@@ -480,8 +480,8 @@ function game(d){
   function verdict(r,timeUp){ const ok=!!r.ok, fb=$("#fb"), svg=$("#st");
     (hist[stage]=hist[stage]||[]).push(ok); nA++; if(ok) nR++;
     hush(); window.lgChime&&lgChime(ok);
-    if(ok){ fb.className="fb ok"; fb.textContent=rnd(["Brilliant!","Yes, spot on!","Great work!","Nailed it!","Superb!"]); }
-    else { fb.className="fb no"; fb.innerHTML=(timeUp?"⏱ Time’s up. ":"Nearly! ")+(WU?"":"The answer is <b>"+H(r.want)+"</b>. ")+H(r.why||""); if(svg){ svg.hidden=false; svg.removeAttribute("hidden"); } }
+    if(ok){ fb.className="fb ok"; fb.textContent=rnd(["Correct!","That’s right!","Well done!"]); }
+    else { fb.className="fb no"; fb.innerHTML=(timeUp?"Time’s up. ":"Not quite. ")+(WU?"":"The answer is <b>"+H(r.want)+"</b>. ")+H(r.why||""); if(svg){ svg.hidden=false; svg.removeAttribute("hidden"); } }
     if(WU) WU.reveal(r);
     document.querySelectorAll("[data-k]").forEach(e=>{ if(e.dataset.k===r.want){e.style.background="var(--good-soft)";e.style.borderColor="var(--good)"} });
     stats();
@@ -503,12 +503,12 @@ function pvWire(d){
   if($("#pvG")) $("#pvG").onclick=()=>{ ac(); const u=pvUnit(); game(Object.assign({},d,{preview:true,unit:u,stage:Math.min(GT.stages(u.n,u.hol).length,Number($("#pvS").value)),left:d.mins*60})); }; }
 
 function result(d,r){ shell(); WHERE="GCSE Theory – finished"; const info=GT.info(r.unit,r.hol), st=GT.stages(r.unit,r.hol), u={n:r.unit,hol:r.hol}, P=pagesFor(u);
-  const msg=r.pct>=0.8?"Superb work. Keep it up!":r.pct>=0.5?"Good work. You are getting stronger every week.":"Well done for sticking at it. Every unit builds on the last.";
+  const msg=r.pct>=0.8?"Excellent score.":r.pct>=0.5?"Good work. You got at least half of them right.":"You finished the unit. Read its explanations again before your next go.";
   $("#sub").textContent="Unit "+r.unit+" · "+d.mins+" minutes";
   $("#card").innerHTML=`<p class="q">Done: ${H(info.title)}</p>${d.isTest?'<p class="note">Your answers were saved to the test log.</p>':`<p>${msg}</p>
     <div class="mn"><div><b style="font-size:28px">${Math.round(r.pct*100)}%</b><br>right (${r.right} of ${r.tries})</div><div><b style="font-size:28px">Stage ${r.stage}</b><br>${H((st[r.stage-1]||{}).name||"")}</div></div>`}
     <p class="note">Your teacher can see your score.</p>
-    <p>${d.mode==="rev"?'<button class="btn" id="more" type="button">Choose another unit</button> ':""}<a class="btn${d.mode==="rev"?" ghost":""}" href="${esc(HOME)}">Back to the games</a> ${P.list.length?'<button class="btn ghost" id="pgs" type="button">Read this unit’s explanations</button>':""} ${d.isTest?'<button class="btn ghost" id="reset" type="button">Start again (test account)</button>':""}</p>
+    <p>${d.mode==="rev"?'<button class="btn" id="more" type="button">Choose another unit</button> ':""}<a class="btn${d.mode==="rev"?" ghost":""}" href="${esc(HOME)}">Home</a> ${P.list.length?'<button class="btn ghost" id="pgs" type="button">Read this unit’s explanations</button>':""} ${d.isTest?'<button class="btn ghost" id="reset" type="button">Start again (test account)</button>':""}</p>
     ${d.mode!=="rev"?allHtml(d):""}${d.isTest?pvHtml(d):""}${histHtml(d)}`;
   if(d.mode!=="rev") allWire(d); if(d.isTest) pvWire(d); if($("#more")) $("#more").onclick=()=>units(d);
   if($("#pgs")) $("#pgs").onclick=()=>GTP.show(P.list,{chip:"Page",label:"Done",go:()=>result(d,r)},()=>result(d,r));
