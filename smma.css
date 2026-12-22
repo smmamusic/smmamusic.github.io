@@ -60,6 +60,10 @@ html.dark .btn.ghost.on, html.dark .lbtabs button.on, html.dark .tab.on, html.da
 .smma-bar, .fbar, html.dark .smma-bar, html.dark .fbar { background: #0b0f19 !important; border-color: #1f2937 !important; color: #e2e8f0; }
 .smma-bar a, .fbar .fback, .fbar a { color: #e2e8f0 !important; border-color: #1f2937 !important; border-radius: 10px !important; font-weight: 700 !important; font-size: 14px !important; min-height: 44px; }
 .smma-bar a:hover, .fbar .fback:hover { border-color: #d4af37 !important; color: #fff !important; }
+html body > .top, html.dark body > .top { background: #0b0f19 !important; border-bottom: 1px solid #1f2937 !important; color: #e2e8f0; }
+body > .top a.smma-home, body > .top a#home { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid #1f2937; border-radius: 10px; color: #e2e8f0 !important; font-weight: 700; font-size: 14px; text-decoration: none; }
+.smma-bar a.smma-home { margin-left: auto; }
+body > .top a.smma-home:hover, body > .top a#home:hover { border-color: #d4af37; color: #fff !important; }
 /* the school logo without its written name: only the "st MM" mark (the left 84 of the logo's 238 x 44 pixels), on the home and every page bar */
 #menu .brand img:not(.ic), .smma-bar img.smma-logo, .brand > img:not(.ic), img[src$="smmacademy.org/images/logo.png"] { width: auto !important; aspect-ratio: 84 / 44; object-fit: cover; object-position: left center; }
 #menu .bt, .smma-bar .smma-t, .brand .bt { display: none !important; }   /* no written school name beside the logo, on any screen */
@@ -72,6 +76,11 @@ html.dark :is(.seg button, .qtile, .pad button) { background: var(--surface); co
 :where(html.dark) :is(.key, .tile, .aud, .ms, .hint, .slots, .qtimer) { background: var(--surface); }
 html.dark :is(input, textarea, select) { background: var(--bg); color: var(--ink); border-color: var(--line); }
 
+/* 22 Dec 2026: the last navy left in the game pages – loading bars, the colour switch, the player and the timer */
+html.dark :is(.spin, .loading) { background: linear-gradient(90deg, #111725 0%, #1f2937 40%, #111725 80%) !important; background-size: 200% 100% !important; }
+html.dark :is(.lg-theme, .qtimer) { background: var(--surface) !important; }
+html.dark :is(.player, .lq-ctl, .lq-live, .wq, .target) { background: var(--bg) !important; }
+
 /* ---------- Light mode: cards lift off the grey page, outlines in the home's line colour ---------- */
 html:not(.dark) :is(.opt, button.ghost, .ghost, input, select, textarea, .tyBox, .lg-theme) { border-color: var(--line) !important; }
 html:not(.dark) :is(.card, .panel, .item, .row, .tile, #card, .empty) { box-shadow: 0 1px 3px rgba(14, 27, 51, .12); }
@@ -81,4 +90,7 @@ html:not(.dark) .chip.hot { border: 1px solid currentColor !important; }
 
 /* ---------- Game pages: "All games" went to the same place as Home; on a phone the bar is logo + Home + Hand in work ---------- */
 #allBtn { display: none !important; }
-@media (max-width: 560px) { .smma-bar .smma-t { display: none !important; } .smma-bar .in { justify-content: space-between; } .smma-bar a { padding: 0 12px !important; } }
+@media (max-width: 560px) { .smma-bar .smma-t { display: none !important; } .smma-bar .in { justify-content: flex-start; } .smma-bar .in > :is(.smma-logo, .smma-word) { margin-right: auto; } .smma-bar .smma-logo + .smma-word { margin-left: 0; } .smma-bar a { padding: 0 12px !important; }
+  /* the four scores in one row on a phone, not three and one */
+  .hero .stats { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .hero .stats .stat { min-width: 0 !important; padding: 8px 10px !important; } .hero .stats .stat span { font-size: 12px !important; line-height: 1.25; display: block; } }
+@media (max-width: 560px) { body > .top { gap: 10px !important; padding: 8px 12px !important; } body > .top:has(#pclk:not(:empty)) .t { font-size: 0 !important; } body > .top #qclk { min-width: 0 !important; font-size: 24px; } }

@@ -24,7 +24,7 @@
     '@media print{#xmas{display:none}}';
   if (app) css += '.page,#menu{top:var(--xt)!important;left:var(--xg)!important;right:var(--xg)!important;bottom:0!important}' +
     '.page{width:calc(100% - 2*var(--xg))!important;height:calc(100% - var(--xt))!important}' +
-    '#menu{padding-top:14px!important}#bar{top:var(--xt)!important;z-index:8!important}#cover{padding-top:calc(var(--xt) + 16px)!important}' +
+    '#menu{padding-top:0!important}#menu .hbar{padding-top:14px!important}#bar{top:var(--xt)!important;z-index:8!important}#cover{padding-top:calc(var(--xt) + 16px)!important}' +
     // the games menu scrolls, so it also ends with an arrangement of its own
     '#menu:after{content:"";display:block;width:min(260px,70%);aspect-ratio:480/317;margin:26px auto 0;background:url(' + D + 'corner-left.webp) 50%/contain no-repeat}';
   else css += 'body{padding-top:var(--xt)}@media print{body{padding-top:0}}';
