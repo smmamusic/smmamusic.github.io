@@ -16,9 +16,9 @@ window.SMMA_CONFIG = {
     riteofspring: 'game.html?g=riteofspring', petals: 'game.html?g=petals', oola: 'game.html?g=oola',
     oola13t: 'oola13t.html', oola12: 'oola12.html', theory: 'theory.html', puzzles: 'puzzles.html',   // 8 Dec 2026 (hardening): the ports that keep unsent answers on the device
     live: 'app.html?g=live', vocab: 'app.html?g=vocab', compose: 'compose.html',
-    dictation: 'page.html?g=dictation', gtheory: 'gtheory.html',
+    dictation: 'page.html?g=dictation', deepcuts: 'page.html?g=deepcuts', gtheory: 'gtheory.html',
     staff: 'page.html?g=staff', assess: 'page.html?g=assess', portal: 'page.html?g=portal', home: 'page.html?p=home' },   // 20 Dec 2026 (UI overhaul step 5): Staff area, Assessment, Hand in work and Teacher home (…/exec?p=home) open inside the app: page.html asks the server for the page (smmaAppPage) and draws it here, so it is always the server's latest
-  nativeArgs: (function () { var o = { staff: ['cls'] }; 'pathetique brandenburg purcell wenlock festeburg psycho killerqueen starwars defyinggravity houndsoflove claraschumann revolver pine berlioz batman release breathing samba estampes riteofspring petals'.split(' ').forEach(function (g) { o[g] = ['rv']; }); return o; })(),   // 22 Dec 2026: Practise now (?rv=topic) opens the app's own copy of the game
+  nativeArgs: (function () { var o = { staff: ['cls'], deepcuts: ['lv'] }; 'pathetique brandenburg purcell wenlock festeburg psycho killerqueen starwars defyinggravity houndsoflove claraschumann revolver pine berlioz batman release breathing samba estampes riteofspring petals'.split(' ').forEach(function (g) { o[g] = ['rv']; }); return o; })(),   // 22 Dec 2026: Practise now (?rv=topic) opens the app's own copy of the game
   // nativeArgs: the other address values these pages take with them (Staff area: the class to open)   // 18 Dec 2026: GCSE Theory (Years 10 and 11)   // 14 Dec 2026: Dictation opens the Apps Script page (…/exec?g=dictation) full window, so it works on every device
   start: 'menu'   // 20 Dec 2026 (UI overhaul): everyone lands on the home drawn in the app (to do, grades, every resource for their key stage). 'portal' = the old Apps Script portal home first
 };
@@ -52,7 +52,7 @@ window.SMMA_CONFIG = {
   });
   // 20 Dec 2026 (UI overhaul step 4): smma.css is the one style file for every page, in the home's colours (on for everyone).
   // ?style=old goes back to the styles above in this browser, ?style=new returns to smma.css.
-  var SHEET = new URL('smma.css?v=5', (document.currentScript && document.currentScript.src) || location.href).href, NEW = true;
+  var SHEET = new URL('smma.css?v=6', (document.currentScript && document.currentScript.src) || location.href).href, NEW = true;
   try { var q = /[?&]style=(new|old)\b/.exec(location.search); if (q) localStorage.setItem('smma-style', q[1]); NEW = localStorage.getItem('smma-style') !== 'old'; } catch (e) {}
   // the file's text is put in each page as a <style>, so it can be kept last without being fetched again
   // A page inside the app takes the copy the app window already has, so it is never drawn in its old colours first (22 Dec 2026).
@@ -108,7 +108,7 @@ window.SMMA_CONFIG = {
         if (a[i].className === 'fback') { if (t === '← Games' || t === '← KS3 games') a[i].textContent = '← Home'; continue; }
         if (a[i].id === 'allBtn') continue;
         if (t === 'Set works' && home) { a[i].style.display = 'none'; continue; }
-        if (/^(← )?(Games menu|Main menu|All games)$/.test(t)) a[i].textContent = t = 'Home';
+        if (/^(← )?(Games menu|Main menu|All games|Listening Games)$/.test(t)) { a[i].textContent = t = 'Home'; if (!a[i].closest('.smma-bar')) a[i].classList.add('smma-home'); }
         if (t === 'Home') home = home || a[i]; }
       if (b && !home) { home = doc.createElement('a'); home.className = 'smma-home'; home.href = window.SMMA_CONFIG.execUrl; home.textContent = 'Home'; home.addEventListener('click', toHome); (b.querySelector('.wrap') || b).appendChild(home); }
     } catch (e) {}
