@@ -2,11 +2,12 @@
    cards out by area of study. Each keeps its name, composer and work, number of questions, progress and comment, and stands on its own picture:
    the whole picture shows, its outer edge is drawn outwards to fill the sides, and the page beside each row takes its colours.
    The pictures come from the server after sign-in (getSetWorkPhotos, SetWorkPics.gs) and a copy is kept on this device; none are on GitHub.
-   FOR = 'owner': Mr Masiyakurima only, his view of the app as a pupil included. To open it to pupils: 'all' here, SWP.open = true on the server. */
+   A set work's own page (game.html, opened inside the app) takes the same picture: sharp in its title banner, blurred down both sides.
+   Opened to every GCSE and A level pupil on 22 Dec 2026. To close it: FOR = 'owner' here (his account only) and SWP.open = false on the server. */
 (function () {
   'use strict';
   if (window.SMMA_AREAS) return; window.SMMA_AREAS = 1;
-  var FOR = 'owner', BOX = 'smma-pics-v1', PH = {}, V = {}, asked = {};
+  var FOR = 'all', BOX = 'smma-pics-v1', PH = {}, V = {}, asked = {}, WAIT = {};
   var AREAS = {
     alevel: [['Vocal Music', ['festeburg', 'wenlock']], ['Instrumental Music', ['claraschumann', 'berlioz']], ['Music for Film', ['batman', 'psycho']],
       ['Popular Music and Jazz', ['pine', 'houndsoflove', 'revolver']], ['Fusions', ['estampes', 'breathing']], ['New Directions', ['petals', 'riteofspring']]],
@@ -25,6 +26,8 @@
     '#menu .ar h4 { margin:0 0 10px; font-size:1rem; line-height:1.3; color:var(--hi); }',
     '#menu .pw { flex:1; list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(var(--c,2),minmax(0,1fr)); gap:10px; position:relative; z-index:1; }',
     '#menu .pw > li { display:flex; flex-direction:column; min-width:0; }',
+    // a comment sits under its own card; the cards beside it keep their height
+    '#menu .aos:has(.fbn) { align-items:start; } #menu .pw:has(.fbn) > li { display:grid; grid-row:span 2; grid-template-rows:subgrid; row-gap:0; }',
     // always light words on a darkened picture, in both colour settings
     '#menu .sw { --hi:#fff; --tx:#e2e8f0; --mut:#d3dae6; --line:rgba(255,255,255,.28); --acc:#e3c04b; --ok:#4ade80; --mid:#fbbf24; --low:#fda4af; --R:1.2; position:relative; isolation:isolate; overflow:hidden; flex:1; width:100%; height:auto; min-height:0; display:flex; flex-direction:column; align-items:stretch; gap:0; text-align:left; padding:0; border:0; border-radius:14px; background:#141b2b; color:var(--tx); cursor:pointer; }',
     '#menu .sw::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px rgba(255,255,255,.14); pointer-events:none; } #menu .sw:hover::after, #menu .sw.busy::after { box-shadow:inset 0 0 0 2px var(--acc); }',
@@ -85,7 +88,7 @@
       return fetch(pics[id]).then(function (r) { return r.blob(); }).then(function (b) {
         return new Promise(function (ok) {
           var u = URL.createObjectURL(b), im = new Image();
-          function done() { PH[id] = { u: u, r: (im.naturalWidth / im.naturalHeight).toFixed(3), e: edges(im) }; show(id); ok(); }
+          function done() { PH[id] = { u: u, r: (im.naturalWidth / im.naturalHeight).toFixed(3), e: edges(im) }; show(id); (WAIT[id] || []).splice(0).forEach(function (f) { f(); }); ok(); }
           im.onerror = function () { ok(); };
           im.onload = function () {
             var t = TRIM[id]; if (!t || t[0] !== im.naturalWidth || t[1] !== im.naturalHeight) return done();
@@ -109,6 +112,44 @@
       .then(function (d) { if (!d || d.same || !d.pics) return; V[lv] = d.v; keep(lv, d); return take(d.pics); })
       .catch(function () { setTimeout(function () { asked[lv] = 0; }, 60000); });   // the names stand in the pictures' place meanwhile
   }
+
+  /* ---------- the set work's own page ---------- */
+  var GAME = [
+    'html body.swp.swp { background:transparent !important; } html:has(body.swp) { background:var(--bg) !important; }',
+    // tinted glass: the picture blurred under a dark layer, behind the top bar, the question bar and the title; the logo is left exactly as it is
+    '.swp-gl { position:absolute; inset:0; z-index:-1; overflow:hidden; border-radius:inherit; pointer-events:none; } .swp-gl i { position:absolute; inset:-30px; background:center/cover no-repeat; filter:blur(24px) saturate(1.35); } .swp-gl::after { content:""; position:absolute; inset:0; background:rgba(9,13,22,.7); } :is(.smma-bar, .fbar) > .swp-gl::after { background:rgba(9,13,22,.6); }',
+    'html body.swp.swp :is(.smma-bar, .fbar) { isolation:isolate; background:#0b0f19 !important; border-color:rgba(255,255,255,.2) !important; } html body.swp.swp .smma-bar.smma-bar a, html body.swp.swp .fbar.fbar .fback { border-color:rgba(255,255,255,.42) !important; color:#fff !important; background:rgba(9,13,22,.3) !important; } html body.swp.swp .smma-bar.smma-bar a:hover, html body.swp.swp .fbar.fbar .fback:hover { border-color:#fff !important; }',
+    'html body.swp.swp .fbar :is(.fwhere span, .fnum span) { color:#d3dae6 !important; }',
+    '.swp-bk { position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; opacity:.62; -webkit-mask:linear-gradient(90deg,#000 calc(50% - 640px),transparent calc(50% - 500px),transparent calc(50% + 500px),#000 calc(50% + 640px)); mask:linear-gradient(90deg,#000 calc(50% - 640px),transparent calc(50% - 500px),transparent calc(50% + 500px),#000 calc(50% + 640px)); }',
+    '.swp-bk i { position:absolute; inset:-80px; background:center/cover no-repeat; filter:blur(38px) saturate(1.3); }',
+    '@media (max-width:1180px) { .swp-bk { opacity:.34; -webkit-mask:linear-gradient(#000,transparent 85%); mask:linear-gradient(#000,transparent 85%); } }',
+    'body.swp header.hero { position:relative; isolation:isolate; overflow:hidden; flex-wrap:nowrap; align-items:center; gap:20px; min-height:176px; padding:0 20px 0 0 !important; border-radius:16px; background:#141b2b; color:#fff; box-shadow:inset 0 0 0 1px rgba(255,255,255,.14); }',
+    'body.swp header.hero .swp-ph { flex:none; align-self:stretch; height:176px; width:auto; max-width:38%; object-fit:cover; -webkit-mask:linear-gradient(90deg,#000 72%,transparent); mask:linear-gradient(90deg,#000 72%,transparent); }',
+    'body.swp header.hero h1 { flex:1; min-width:0; color:#fff !important; } body.swp header.hero h1 small { color:#d3dae6 !important; }',
+    'body.swp header.hero .stat { background:rgba(9,13,22,.55) !important; border-color:rgba(255,255,255,.28) !important; } body.swp header.hero .stat b { color:#fff !important; } body.swp header.hero .stat span { color:#d3dae6 !important; }',
+    'body.swp .who:not(:empty) { justify-self:start; max-width:100%; overflow-wrap:anywhere; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:8px 14px; }',
+    '@media (max-width:860px) { body.swp header.hero { flex-wrap:wrap; gap:0 14px; min-height:0; padding:0 0 14px !important; } body.swp header.hero .swp-ph { height:124px; max-width:44%; } body.swp header.hero h1 { font-size:clamp(20px,5.4vw,28px) !important; padding:10px 14px 0 0; } body.swp header.hero h1 small { font-size:14px; line-height:1.3; } body.swp header.hero .stats { width:100%; padding:14px 14px 0; } }',
+    '@media (prefers-reduced-motion:no-preference) { .swp-bk, .swp-gl, .swp-ph { animation:swpin .4s ease-out; } @keyframes swpin { from { opacity:0; } } }'
+  ].join('\n');
+  function levelOf(id) { return Object.keys(AREAS).filter(function (lv) { return AREAS[lv].some(function (x) { return x[1].indexOf(id) >= 0; }); })[0]; }
+  function dress(f) {
+    var d, w, id, lv, L = window.SMMA_MENU && window.SMMA_MENU.last;
+    try { w = f.contentWindow; d = w.document; if (!/\/game\.html$/.test(w.location.pathname)) return; id = new URLSearchParams(w.location.search).get('g'); } catch (e) { return; }
+    lv = levelOf(id); if (!lv || !(FOR === 'all' || on(L && L[0]))) return;
+    if (!PH[id]) { (WAIT[id] = WAIT[id] || []).push(function () { dress(f); }); ask(lv); return; }
+    var h = d.querySelector('header.hero'); if (!h || !d.body || d.querySelector('.swp-bk')) return;
+    var s = d.createElement('style'), b = d.createElement('div'), i = d.createElement('i'), p = d.createElement('img'), u = 'url(' + PH[id].u + ')';
+    s.textContent = GAME; (d.head || d.documentElement).appendChild(s);
+    b.className = 'swp-bk'; b.setAttribute('aria-hidden', 'true'); i.style.backgroundImage = u; b.appendChild(i); d.body.insertBefore(b, d.body.firstChild);
+    [h, d.querySelector('.smma-bar'), d.getElementById('fbar')].forEach(function (x) { if (!x) return; var g = d.createElement('span'), t = d.createElement('i'); g.className = 'swp-gl'; g.setAttribute('aria-hidden', 'true'); t.style.backgroundImage = u; g.appendChild(t); x.insertBefore(g, x.firstChild); });
+    p.className = 'swp-ph'; p.alt = ''; p.src = PH[id].u; h.insertBefore(p, h.children[1]);
+    d.body.classList.add('swp');
+  }
+  ['pageA', 'pageB'].forEach(function (n) { var f = document.getElementById(n); if (f) f.addEventListener('load', function () { dress(f); }); });
+  window.addEventListener('message', function (e) {   // as soon as the page says it is drawn, before it comes into view
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'smma-portal-ready') return;
+    ['pageA', 'pageB'].forEach(function (n) { var f = document.getElementById(n); if (f && f.contentWindow === e.source) dress(f); });
+  });
 
   /* ---------- in place of the plain cards, before the page is seen ---------- */
   function lay(m) {
