@@ -3,6 +3,8 @@
    - home: every other card has a picture along its top and the same dark glass; to-do rows and "Start here" show the picture too;
    - every other page (theory, dictation, tests, puzzles, hand in work, staff ...): the same tinted glass top bar, its colours down both sides.
    Every resource stands for one set work (OF below: a related one where there is one, otherwise simply its own), and always the same one.
+   Where a page mixes set works (OOLAs, exam trainers, harmony tests, puzzles) the picture and colours are those of the question on screen,
+   and change with it: the set work is read from the name the page itself prints beside the question, never from an answer.
    The pictures are those already on this device, softened by areas.js. Where there are none (Years 7 and 8) colours are drawn here.
    Looks only: no text, link, answer or mark is touched. To turn it off, take the look.js line out of crops.js. */
 (function () {
@@ -57,13 +59,33 @@
       b.insertBefore(span(b.classList.contains('start') ? 'lkh' + (a ? '' : ' c') : 'lkt', a ? a.u : tint(id)), b.firstChild); });
   }
 
+  /* ---------- the set work of the question on screen ---------- */
+  var NAMES = [['festeburg', /feste burg/i], ['wenlock', /wenlock edge|is my team plough|bredon hill/i], ['claraschumann', /clara schumann/i], ['berlioz', /symphonie fantastique|berlioz/i], ['batman', /batman returns/i], ['psycho', /\bpsycho\b/i],
+    ['pine', /courtney pine|back in the day|inner state|lady day|love and affection/i], ['houndsoflove', /hounds of love|cloudbusting|dream of sheep|under ice/i], ['revolver', /\brevolver\b|eleanor rigby|here, there and everywhere|i want to tell you|tomorrow never knows/i],
+    ['estampes', /estampes|pagodes|grenade/i], ['breathing', /breathing under ?water/i], ['petals', /\bpetals\b/i], ['riteofspring', /rite of spring/i], ['brandenburg', /brandenburg/i], ['pathetique', /path[e\u00e9]tique/i], ['purcell', /music for a while/i],
+    ['killerqueen', /killer queen/i], ['defyinggravity', /defying gravity/i], ['starwars', /star wars/i], ['release', /afro celt|\bRelease\b/], ['samba', /samba em/i]];
+  var SKIP = 'button, a, li, table, details, .list, .opts, .opt, .feedback, #fb, [data-fb], .sc, .score, .xsc, .lk-gl';
+  function named(t) { var L = t && t.length < 180 ? NAMES.filter(function (n) { return n[1].test(t); }) : []; return L.length === 1 ? L[0][0] : ''; }   // two names in one line ("On Wenlock Edge and Psycho") say nothing about this question
+  // several questions down one page: the last one whose heading has reached the upper part of the screen
+  function current(d, w) {
+    var at = '', y = w.innerHeight * .45, E = d.querySelectorAll('h1, h2, h3, .note, .mut, .work, .chip, .question');
+    for (var i = 0; i < E.length; i++) { var e = E[i]; if (e.closest(SKIP)) continue; var id = named(e.textContent); if (!id) continue; var b = e.getBoundingClientRect(); if (!b.width) continue; if (at && b.top > y) break; at = id; }
+    return at;
+  }
+  // one picture gives way to the next with a short fade
+  function layer(box, tag, bg) {
+    var L = [].filter.call(box.children, function (x) { return x.tagName === tag.toUpperCase() && !x.__out; }), old = L[L.length - 1]; if (old && old.__bg === bg) return;
+    var n = box.ownerDocument.createElement(tag); n.__bg = bg; if (bg) n.style.backgroundImage = bg; if (old) n.className = 'lkin'; box.insertBefore(n, old ? old.nextSibling : tag === 'b' ? null : box.firstChild);
+    L.forEach(function (x) { x.__out = 1; if (!bg || tag === 'b') x.style.opacity = 0; setTimeout(function () { x.remove(); }, 600); });
+  }
+
   /* ---------- the other pages ---------- */
   var BAR = ':is(.smma-bar, .fbar, body > .top, header.bar)', X = 'html body.lkp.lkp ';
   var PAGE = [
     'html body.lkp.lkp { background:transparent !important; } html:has(body.lkp) { background:var(--bg) !important; }',
     '.lk-bk { position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; } .lk-bk i { position:absolute; inset:0; background:center/cover no-repeat; }',
     '.lk-bk::after { content:""; position:absolute; inset:0; --w:color-mix(in srgb,var(--bg) 38%,transparent); --h:calc(var(--cw,1060px) / 2); background:linear-gradient(90deg,var(--w) calc(50% - var(--h) - 130px),var(--bg) calc(50% - var(--h)),var(--bg) calc(50% + var(--h)),var(--w) calc(50% + var(--h) + 130px)); }',
-    '.lk-gl { position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none; } .lk-gl i { position:absolute; inset:0; background:center/cover no-repeat; } .lk-gl::after { content:""; position:absolute; inset:0; background:rgba(9,13,22,.6); }',
+    '.lk-gl { position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none; } .lk-gl i { position:absolute; inset:0; background:center/cover no-repeat; } .lk-gl b { position:absolute; top:0; bottom:0; right:16%; width:min(300px,26%); background:50% 25%/cover no-repeat; transition:opacity .45s; -webkit-mask:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent); mask:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent); } :is(.lk-gl, .lk-bk) .lkin { animation:lkin .45s both; } @keyframes lkin { from { opacity:0; } } @media (max-width:860px) { .lk-gl b { display:none; } } @media (prefers-reduced-motion:reduce) { :is(.lk-gl, .lk-bk) .lkin { animation:none; } .lk-gl b { transition:none; } } .lk-gl::after { content:""; position:absolute; inset:0; background:rgba(9,13,22,.6); }',
     X + BAR + ' { isolation:isolate; background:#0b0f19 !important; border-color:rgba(255,255,255,.2) !important; } ' + X + BAR + '.lk-st { position:relative; }',
     X + ':is(.smma-bar a, .fbar .fback, .top .tab, .top a, header.bar .pill):not(.on):not([aria-pressed=true]):not([aria-current=page]) { border-color:rgba(255,255,255,.42) !important; color:#fff !important; background-color:rgba(9,13,22,.3) !important; }',
     X + ':is(.fbar .fwhere span, .fbar .fnum span) { color:#d3dae6 !important; }',
@@ -77,16 +99,17 @@
     id = new URLSearchParams(w.location.search).get('g') || (/\/(\w+)\.html$/.exec(w.location.pathname) || [])[1] || 'home'; if (id === 'page') id = 'home';
     set = /\/game\.html$/.test(w.location.pathname) && id !== 'oola' && id !== 'game'; if (set) return;   // areas.js dresses these
     if (!d.querySelector('.smma-bar, .fbar, body > .top, header.bar')) return;   // not drawn yet
-    u = tint(id);
     if (!d.getElementById('lk-css')) { var s = d.createElement('style'); s.id = 'lk-css'; s.textContent = PAGE; (d.head || d.documentElement).appendChild(s); }
-    b = d.querySelector('.lk-bk');
-    if (!b) { b = d.createElement('div'); b.className = 'lk-bk'; b.setAttribute('aria-hidden', 'true'); i = d.createElement('i'); i.style.backgroundImage = u; b.appendChild(i); d.body.appendChild(b); d.body.classList.add('lkp'); }
+    b = d.querySelector('.lk-bk'); if (!b) { b = d.createElement('div'); b.className = 'lk-bk'; b.setAttribute('aria-hidden', 'true'); d.body.appendChild(b); d.body.classList.add('lkp'); }
     // the middle stays plain behind the page's own column, however wide that is
     var c = d.querySelector('main.wrap, body > .wrap, #app, main'), cw = c ? Math.round(c.getBoundingClientRect().width) + 40 : 1100; if (cw > 60 && b.getAttribute('data-w') !== String(cw)) { b.setAttribute('data-w', cw); b.style.setProperty('--cw', cw + 'px'); }
-    if (d.__lk !== u) { d.__lk = u; [].forEach.call(d.querySelectorAll('.lk-bk i, .lk-gl i'), function (x) { x.style.backgroundImage = u; }); }   // the pictures came after the page
     bars.forEach(function (x) {
       if (w.getComputedStyle(x).position === 'static') x.classList.add('lk-st');
-      var g = d.createElement('span'), t = d.createElement('i'); g.className = 'lk-gl'; g.setAttribute('aria-hidden', 'true'); t.style.backgroundImage = u; g.appendChild(t); x.appendChild(g); });
+      var g = d.createElement('span'); g.className = 'lk-gl'; g.setAttribute('aria-hidden', 'true'); x.appendChild(g); });
+    if (!/^(staff|assess|portal|home)$/.test(id)) id = current(d, w) || id;
+    u = tint(id); i = art(id); layer(b, 'i', u); [].forEach.call(d.querySelectorAll('.lk-gl'), function (g) { layer(g, 'i', u); layer(g, 'b', i ? i.u : ''); });
+    if (!d.__lkw) { d.__lkw = 1; var due = 0, again = function () { if (!due) due = setTimeout(function () { due = 0; try { dress(f); } catch (e) {} }, 80); };   // the next question, or a scroll to it
+      new w.MutationObserver(again).observe(d.body, { childList: true, subtree: true }); d.addEventListener('scroll', again, { passive: true, capture: true }); }
   }
   function pages() { ['pageA', 'pageB'].forEach(function (n) { var f = document.getElementById(n); if (f) try { dress(f); } catch (e) {} }); }
 
