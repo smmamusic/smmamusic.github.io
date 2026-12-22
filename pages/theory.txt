@@ -72,7 +72,7 @@ input.ans:focus{outline:3px solid var(--accent);outline-offset:1px;border-color:
 <div class="bar"><i id="bar"></i></div>
 <div class="wrap"><div id="app" class="panel load">Loading…</div></div>
 <div class="toast" id="toast"></div>
-<script src="crops.js?v=20261222x1"></script>
+<script src="crops.js?v=20261222x2"></script>
 <script>
 {
 const HOME=<?!= JSON.stringify(home) ?>;
