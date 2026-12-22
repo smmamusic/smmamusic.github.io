@@ -285,7 +285,7 @@ function o12RespellWords_(t, vocab) {   // returns {text, fixes[]}
           <p><button class="btn" id="tp" type="button">▶ Play the extract</button> <span class="time" id="tt"></span></p>
           ${lockNote}
           ${q.typed?`<p>${tyBoxes("ta",q.mk,true)}</p><p><button class="btn locked" id="ts" type="button" disabled>Submit</button></p>`
-            :`<div class="opts">${q.opts.map((o,k)=>`<button class="opt locked" disabled type="button" data-i="${o.i}"><span class="k">${"ABCD"[k]}</span><span>${dyn(cleanOpts(q.opts.map(x=>x.t))[k])}</span></button>`).join("")}</div>`}<div id="tf"></div>${scoreBlock({score:q.score,bars:q.sbars||"the extract"})}`;
+            :`<div class="opts">${q.opts.map((o,k)=>`<button class="opt locked" disabled type="button" data-i="${o.i}"><span class="k">${"ABCD"[k]}</span><span>${dyn(cleanOpts(q.opts.map(x=>x.t))[k])}</span></button>`).join("")}</div>`}<div id="tf"></div>${scoreBlock({id:q.id,score:q.score,bars:q.sbars||"the extract"})}`;
         wireScore();
         if(y12()) unlockOpts();   // Year 12: answers open straight away
         // same rules as practice: play/pause only, no skipping, answers unlock once the whole extract has played
