@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   if (window.SMMA_X) return;
-  var MAPS = {}, PAGES = {}, V = '20261222x2';
+  var MAPS = {}, PAGES = {}, V = '20261222x3';
   var st = document.createElement('style');
   st.textContent = '.xsc{background:#fff;width:0;min-width:100%}.xcr{position:relative;overflow:hidden;background:#fff;margin:4px 0 8px;min-width:0}' +
     '.xcr img{position:absolute!important;display:block;max-width:none!important;height:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;min-width:0!important}' +
