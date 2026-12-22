@@ -50,6 +50,8 @@
       api('getAllLeaderboards').then(function (L) { if (k !== KEY) return; B = L; try { localStorage.setItem(k, JSON.stringify(L)); } catch (e) {} drawBoards(); },
         function () { AT = 0; FAIL = true; drawBoards(); }); }, 1200); }
   }
+  // "This week" is nearly empty on a Monday and in the holidays: until the reader chooses, a week with fewer than three names gives way to all time
+  function period(b) { if (!S.chose) S.per = b.week.list.length < 3 && b.all.list.length > b.week.list.length ? 'all' : 'week'; }
   function drawBoards() {
     var el = $('boardsIn'), L = B; if (!el) return;
     if (!L) { el.innerHTML = FAIL ? '<p class="muted">The leaderboards could not load.</p><p><button type="button" class="xb" data-lbretry>Try again</button></p>' : '<div class="skel"><i></i><i></i></div>'; return; }
@@ -69,13 +71,14 @@
       var K = L.ks3, kinds = []; if (K.lat) kinds.push(['lat', 'Theory and listening']); if (K.notes) kinds.push(['notes', 'KS3 Theory']);
       if (!kinds.some(function (x) { return x[0] === S.kind; })) S.kind = kinds[0][0];
       if (['y7', 'y8', 'ks3'].indexOf(S.yr) < 0) S.yr = +K.myYear === 8 ? 'y8' : +K.myYear === 7 ? 'y7' : 'ks3';
-      var kb = S.kind === 'lat' ? K.lat : K.notes, list = kb.boards[S.yr][S.per].list;
+      var kb = S.kind === 'lat' ? K.lat : K.notes; period(kb.boards[S.yr]); var list = kb.boards[S.yr][S.per].list;
       h += rows(set('kind', kinds), set('yr', [['y7', 'Year 7'], ['y8', 'Year 8'], ['ks3', 'Both']]), set('per', per)) +
         (S.kind === 'lat' ? table(['Place', 'Pupil', 'Right first time', 'Answered'], list, function (x) { return [x.pct + '%', x.n]; }) : table(['Place', 'Pupil', 'Points'], list, pts));
       note = S.kind === 'lat' ? 'Ranked by the percentage of questions right first time. You join once you have answered ' + (K.lat.min || 10) + ' questions.' : 'Points from the weekly theory units.';
     } else if (S.sec === 'dict') {
       var D = L.dict.filter(function (x) { return x.ks === S.dk; })[0] || L.dict.filter(function (x) { return x.ks === KS; })[0] || L.dict[0]; S.dk = D.ks;
       if (!D.boards[S.db]) S.db = D.mine && D.boards[D.mine] ? D.mine : 'ks';
+      period(D.boards[S.db]);
       h += rows(set('dk', L.dict.map(function (x) { return [x.ks, x.title]; })), set('db', D.tabs), set('per', per)) + table(['Place', 'Pupil', 'Marks'], D.boards[S.db][S.per].list, pts);
       note = 'Only your first attempt at each dictation counts. The top 10 are shown, plus your own place.';
     } else {
@@ -85,7 +88,7 @@
     }
     if (FULL) { el.innerHTML = h + '<p class="xn">' + esc(note) + '</p>'; return; }
     var t = h.slice(h.indexOf('<table') < 0 ? h.indexOf('<p class="muted">') : h.indexOf('<table'));   // the board alone, without the choices above it
-    var what = S.sec === 'ks3' ? { y7: 'Year 7', y8: 'Year 8', ks3: 'Years 7 and 8' }[S.yr] + ', ' + (S.kind === 'lat' ? 'theory and listening' : 'KS3 Theory') + (S.per === 'week' ? ', this week' : ', all time') : S.sec === 'dict' ? 'Dictation' : S.tab === 'school' ? 'Whole school' : 'My class (' + L.cls + ')';
+    var what = S.sec === 'ks3' ? { y7: 'Year 7', y8: 'Year 8', ks3: 'Years 7 and 8' }[S.yr] + ', ' + (S.kind === 'lat' ? 'theory and listening' : 'KS3 Theory') + (S.per === 'week' ? ', this week' : ', all time') : S.sec === 'dict' ? 'Dictation' + (S.per === 'week' ? ', this week' : ', all time') : S.tab === 'school' ? 'Whole school' : 'My class (' + L.cls + ')';
     el.innerHTML = '<p class="muted">' + esc(what) + '</p>' + t + '<p class="xm"><button type="button" class="xb" data-lbfull>Show all leaderboards</button></p>';
   }
 
@@ -166,7 +169,7 @@
     var t = ev.target.closest && ev.target.closest('#menu [data-lb],#menu [data-lbfull],#menu [data-lbretry],#menu [data-fbsave],#menu [data-fbnow],#menu [data-dis],#menu [data-dec]'); if (!t) return;
     var m = M() || {}, p, s;
     if (t.hasAttribute('data-lbfull')) { openBoards(); s = document.querySelector('#boardsIn [data-lb]'); if (s) s.focus({ preventScroll: true }); return; }
-    if (t.hasAttribute('data-lb')) { p = t.getAttribute('data-lb').split(':'); S[p[0]] = p[1]; drawBoards(); s = document.querySelector('#boardsIn [data-lb="' + p.join(':') + '"]'); if (s) s.focus({ preventScroll: true }); return; }
+    if (t.hasAttribute('data-lb')) { p = t.getAttribute('data-lb').split(':'); S[p[0]] = p[1]; if (p[0] === 'per') S.chose = true; drawBoards(); s = document.querySelector('#boardsIn [data-lb="' + p.join(':') + '"]'); if (s) s.focus({ preventScroll: true }); return; }
     if (t.hasAttribute('data-lbretry')) { AT = 0; FAIL = false; return mountBoards(m, KS); }
     if (t.hasAttribute('data-dis')) { disOpen = !disOpen; t.setAttribute('aria-expanded', disOpen); drawDis(); if (disOpen) loadDis(); return; }
     if (t.hasAttribute('data-fbnow')) { p = t.textContent; t.disabled = true; t.textContent = 'Sending\u2026';
