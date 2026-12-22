@@ -206,7 +206,7 @@
       setworks(m, al, live),
       group('Timed papers', '', [
         m.oola !== false ? card(g('oola'), 'Y13 OOLA', 'Seven set works in 50 minutes, in one sitting.') : '',
-        m.oola13t ? card(g('oola13t'), 'Y13 OOLA: cadences and intervals', 'Theory only. Typed answers that you mark yourself. One hour, in one sitting.') : '',
+        m.oola13t ? card(g('oola13t'), 'Y13 OOLA: cadences and intervals', 'Theory only. Type your answers: one hour, in one sitting.') : '',
         m.oola12 ? card(g('oola12'), 'Y12 OOLA', 'On Wenlock Edge and Psycho. Written answers, 55 minutes, in one sitting.') : '']),
       group('Exam skills', '', [tr ? card(g(tr.id), tr.title, 'Every Section A question type step by step, then past papers and practice on all 13 set works.', { meta: setworkMeta(m, tr, live), idle: !started(m, tr, live) }) : '', m.theory ? card(g('theory'), 'Harmony and tonality tests', 'Cadences, chords, keys and modes. 14 timed tests.') : '', card(g('dictation'), 'Dictation', 'Melodic and rhythmic dictation, set out like Question 4.')]),
       group('Coursework', '', [hand]),
