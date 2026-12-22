@@ -48,3 +48,5 @@
 if (document.getElementById('menu') && document.getElementById('pageA')) window.addEventListener('load', function () { var s = document.createElement('script'); s.src = 'pictures.js'; document.body.appendChild(s); });
 /* The set works by area of study, with their pictures (areas.js). */
 if (document.getElementById('menu') && document.getElementById('pageA')) (function () { var s = document.createElement('script'); s.src = 'areas.js'; document.head.appendChild(s); })();
+/* The set works' picture-and-colour design on everything else: the home's other cards and to-do rows, and every other page (look.js). */
+if (document.getElementById('menu') && document.getElementById('pageA')) (function () { var s = document.createElement('script'); s.src = 'look.js'; document.head.appendChild(s); })();
