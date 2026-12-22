@@ -25,7 +25,7 @@
       var k = b.querySelector('.bk'), i = b.querySelector('.ph img'); if (k && i && k.style.backgroundImage) P[b.getAttribute('data-sw')] = { u: 'url("' + i.src + '")', b: k.style.backgroundImage }; }); }
 
   /* ---------- the set work of the question on screen ---------- */
-  var NAMES = [['festeburg', /feste burg/i], ['wenlock', /wenlock edge|is my team plough|bredon hill/i], ['claraschumann', /clara schumann/i], ['berlioz', /symphonie fantastique|berlioz/i], ['batman', /batman returns/i], ['psycho', /\bpsycho\b/i],
+  var NAMES = [['festeburg', /feste burg/i], ['wenlock', /wenlock edge|is my team plough|bredon hill/i], ['claraschumann', /clara (wieck[ -]?)?schumann/i], ['berlioz', /symphonie fantastique|berlioz/i], ['batman', /batman returns/i], ['psycho', /\bpsycho\b/i],
     ['pine', /courtney pine|back in the day|inner state|lady day|love and affection/i], ['houndsoflove', /hounds of love|cloudbusting|dream of sheep|under ice/i], ['revolver', /\brevolver\b|eleanor rigby|here, there and everywhere|i want to tell you|tomorrow never knows/i],
     ['estampes', /estampes|pagodes|grenade/i], ['breathing', /breathing under ?water/i], ['petals', /\bpetals\b/i], ['riteofspring', /rite of spring/i], ['brandenburg', /brandenburg/i], ['pathetique', /path[e\u00e9]tique/i], ['purcell', /music for a while/i],
     ['killerqueen', /killer queen/i], ['defyinggravity', /defying gravity/i], ['starwars', /star wars/i], ['release', /afro celt|\bRelease\b/], ['samba', /samba em/i]];
@@ -35,7 +35,7 @@
   function current(d, w) {
     var at = '', y = w.innerHeight * .45, E = d.querySelectorAll('h1, h2, h3, .note, .mut, .work, .chip, .question');
     for (var i = 0; i < E.length; i++) { var e = E[i]; if (e.closest(SKIP)) continue; var id = named(e.textContent); if (!id) continue; var b = e.getBoundingClientRect(); if (!b.width) continue;
-      var q = e.closest('.head, .qh') || (e.matches('#card > .note') ? e : null); if (q && P[id]) { q.classList.add('lk-q'); if (q.__pic !== P[id].u) { q.__pic = P[id].u; q.style.setProperty('--pic', P[id].u); } }   // the picture for a phone, in this question's own heading
+      var q = e.closest('.head, .qh') || (e.matches('#card > .note, .hd > h1, #app > .mut') ? e : null); if (q && P[id]) { q.classList.add('lk-q'); if (q.__pic !== P[id].u) { q.__pic = P[id].u; q.style.setProperty('--pic', P[id].u); } }   // the picture for a phone, in this question's own heading
       if (!at || b.top <= y) at = id; }
     return at;
   }
