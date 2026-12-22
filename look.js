@@ -1,8 +1,8 @@
 /* The set works' pictures and colours inside the games (22 Dec 2026, Ngoni). The menu is left alone: areas.js draws its set work cards.
-   - A set work's game: its picture stands behind the line above each question and in the question bar (areas.js gives the page its colours).
-   - Every other game and page: tinted glass top bar, colours down both sides. Where a page mixes set works (OOLAs, exam trainers, harmony
-     tests, puzzles) the picture and colours are those of the question on screen and change with it. The set work is read from the name the
-     page itself prints beside the question, never from an answer. A page that names none keeps one set work of its own (OF below).
+   - Beside a question on a set work stands that work's picture, upright, as a portrait; on a phone or tablet it is a small one in the
+     line above the question. On pages that mix set works (OOLAs, exam trainers, harmony tests, puzzles) the portrait and the colours are
+     those of the question on screen and change with it. The set work is read from the name the page itself prints beside the question,
+     never from an answer. A question or page with no set work has no picture, only colours of its own.
    The pictures are those already on this device. Where there are none (Years 7 and 8) colours are drawn here.
    Looks only: no text, link, answer or mark is touched. To turn it off, take the look.js line out of crops.js. */
 (function () {
@@ -13,18 +13,10 @@
   var MIX = [['#b8860b', '#5b2a12'], ['#a3264a', '#3b1140'], ['#0f8a8a', '#123a63'], ['#6d4bc3', '#1c2a66'], ['#3f8f4f', '#0d3f46'], ['#2f6fc4', '#2a1a5e'], ['#c2562a', '#4a1230'], ['#c04f8a', '#43206b']];
   var NAMED = { notes: 0, k3values: 1, k3sums: 2, k3stave: 3, k3time: 4, k3tempo: 5, k3inst: 6, k3rhythm: 7, dictation: 2, gtheory: 0, vocab: 4, compose: 6, portal: 5, puzzles: 7, live: 3, deepcuts: 5, theory: 0, sectiona: 1, gcseexam: 1, oola: 6, oola13t: 3, oola12: 4, staff: 2, assess: 6, home: 0 };
 
-  // resource -> its set work: [at A level, at GCSE]
-  var OF = { sectiona: 'berlioz pathetique', gcseexam: 'psycho brandenburg', oola: 'riteofspring starwars', oola12: 'wenlock purcell', oola13t: 'festeburg brandenburg', theory: 'claraschumann pathetique', dictation: 'festeburg purcell',
-    gtheory: 'claraschumann brandenburg', vocab: 'batman killerqueen', compose: 'estampes defyinggravity', portal: 'houndsoflove release', puzzles: 'revolver samba', live: 'pine starwars', deepcuts: 'breathing killerqueen',
-    notes: 'claraschumann pathetique', staff: 'petals defyinggravity', assess: 'wenlock samba', home: 'berlioz brandenburg' };
-  // the picture for a resource: its own, or its set work's; the first of the two that this person has
-  function art(id) {
-    if (P[id]) return P[id]; var a = (OF[id] || '').split(' ').filter(function (k) { return P[k]; })[0]; if (a) return P[a];
-    var k = Object.keys(P).sort(); return k.length ? P[k[num(id) % k.length]] : null; }
   function num(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
-  // the colours of a resource: its picture's, else a pair of its own
+  // the colours of a set work: its picture's; of anything else: a pair of its own
   function tint(id) {
-    var a = art(id); if (a) return a.b;
+    if (P[id]) return P[id].b;
     var c = MIX[(NAMED[id] != null ? NAMED[id] : num(id)) % MIX.length];
     return 'radial-gradient(120% 140% at 12% 0%,' + c[0] + ' 0%,transparent 62%),radial-gradient(120% 150% at 100% 100%,' + c[0] + 'aa 0%,transparent 55%),linear-gradient(135deg,' + c[1] + ',' + c[1] + ')';
   }
@@ -43,7 +35,7 @@
   function current(d, w) {
     var at = '', y = w.innerHeight * .45, E = d.querySelectorAll('h1, h2, h3, .note, .mut, .work, .chip, .question');
     for (var i = 0; i < E.length; i++) { var e = E[i]; if (e.closest(SKIP)) continue; var id = named(e.textContent); if (!id) continue; var b = e.getBoundingClientRect(); if (!b.width) continue;
-      var q = e.closest('.head, .qh') || (e.matches('#card > .note') ? e : null); if (q && P[id]) { q.classList.add('lk-q'); if (q.__pic !== P[id].u) { q.__pic = P[id].u; q.style.setProperty('--pic', P[id].u); } }   // the picture behind this question's own heading
+      var q = e.closest('.head, .qh') || (e.matches('#card > .note') ? e : null); if (q && P[id]) { q.classList.add('lk-q'); if (q.__pic !== P[id].u) { q.__pic = P[id].u; q.style.setProperty('--pic', P[id].u); } }   // the picture for a phone, in this question's own heading
       if (!at || b.top <= y) at = id; }
     return at;
   }
@@ -59,32 +51,41 @@
   var PAGE = [
     'html body.lkp.lkp { background:transparent !important; } html:has(body.lkp) { background:var(--bg) !important; }',
     '.lk-bk { position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; } .lk-bk i { position:absolute; inset:0; background:center/cover no-repeat; }',
-    '.lk-bk::after { content:""; position:absolute; inset:0; --w:color-mix(in srgb,var(--bg) 38%,transparent); --h:calc(var(--cw,1060px) / 2); background:linear-gradient(90deg,var(--w) calc(50% - var(--h) - 130px),var(--bg) calc(50% - var(--h)),var(--bg) calc(50% + var(--h)),var(--w) calc(50% + var(--h) + 130px)); }',
-    '.lk-gl { position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none; } .lk-gl i { position:absolute; inset:0; background:center/cover no-repeat; } .lk-gl b { position:absolute; top:0; bottom:0; right:16%; width:min(300px,26%); background:50% 25%/cover no-repeat; transition:opacity .45s; -webkit-mask:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent); mask:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent); } :is(.lk-gl, .lk-bk) .lkin { animation:lkin .45s both; } @keyframes lkin { from { opacity:0; } } @media (max-width:860px) { .lk-gl b { display:none; } } @media (prefers-reduced-motion:reduce) { :is(.lk-gl, .lk-bk) .lkin { animation:none; } .lk-gl b { transition:none; } } .lk-gl::after { content:""; position:absolute; inset:0; background:rgba(9,13,22,.6); }',
+    '.lk-bk::after { content:""; position:absolute; inset:0; --w:color-mix(in srgb,var(--bg) 38%,transparent); --h:calc(var(--cw,1060px) / 2); background:linear-gradient(90deg,var(--w) calc(var(--cx,50%) - var(--h) - 130px),var(--bg) calc(var(--cx,50%) - var(--h)),var(--bg) calc(var(--cx,50%) + var(--h)),var(--w) calc(var(--cx,50%) + var(--h) + 130px)); }',
+    '.lk-gl { position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none; } .lk-gl i { position:absolute; inset:0; background:center/cover no-repeat; } :is(.lk-gl, .lk-bk) .lkin { animation:lkin .45s both; } @keyframes lkin { from { opacity:0; } } @media (prefers-reduced-motion:reduce) { :is(.lk-gl, .lk-bk) .lkin { animation:none; } } .lk-gl::after { content:""; position:absolute; inset:0; background:rgba(9,13,22,.6); }',
     X + BAR + ' { isolation:isolate; background:#0b0f19 !important; border-color:rgba(255,255,255,.2) !important; } ' + X + BAR + '.lk-st { position:relative; }',
     X + ':is(.smma-bar a, .fbar .fback, .top .tab, .top a, header.bar .pill):not(.on):not([aria-pressed=true]):not([aria-current=page]) { border-color:rgba(255,255,255,.42) !important; color:#fff !important; background-color:rgba(9,13,22,.3) !important; }',
     X + ':is(.fbar .fwhere span, .fbar .fnum span) { color:#d3dae6 !important; }',
     '@media print { .lk-bk, .lk-gl { display:none; } }'
   ].join('\n');
-  // the line above a question, on its set work's picture: dark where the words are, clear towards the right
-  var QUES = ':is(.lk-q, body.lk-g #card > .chips:first-child) { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-height:80px; box-sizing:border-box; padding:14px 16px !important; border:0 !important; border-radius:12px; color:#fff !important; background:linear-gradient(90deg,#0d1220 0%,#0d1220 52%,rgba(13,18,32,.15) 72%,rgba(13,18,32,.15) 100%),var(--pic) 100% 25%/50% auto no-repeat #0d1220 !important; }' +
-    '.lk-q { justify-content:space-between; } .lk-q :is(h1, h2, h3, p, .note, .mut, .work) { color:#fff !important; margin:0 !important; } :is(.lk-q .got, body.lk-g #card > .chips:first-child .qnum, .lk-q > .mut) { background:rgba(9,13,22,.78); color:#fff !important; border-radius:8px; padding:4px 10px; }' +
-    '@media (max-width:620px) { :is(.lk-q, body.lk-g #card > .chips:first-child) { min-height:68px; padding:12px !important; background:linear-gradient(rgba(9,13,22,.62),rgba(9,13,22,.62)),var(--pic) 50% 25%/cover no-repeat #141b2b !important; } }' +
-    '@media print { .lk-q, body.lk-g #card > .chips:first-child { background:none !important; color:#000 !important; } }';
-  var GAME = QUES + 'body.lk-g .fbar > .swp-gl::before { content:""; position:absolute; z-index:1; top:0; bottom:0; right:36%; width:min(300px,26%); background:var(--pic) 50% 25%/cover no-repeat; -webkit-mask:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent); mask:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent); } body.lk-g .fbar > .swp-gl::after { z-index:2; } @media (max-width:860px) { body.lk-g .fbar > .swp-gl::before { display:none; } }';
+  // the portrait: a column of its own to the left of the page's column (wide screens), or a small one in the line above the question
+  var ON = 'body.lk-has:is(.lkp, .focus)', LINE = 'body.lk-has :is(.lk-q, #card > .chips:first-child)';
+  var PORT = '.lk-pt { display:none; } @media (min-width:1180px) { ' + ON + ' { padding-left:236px !important; } ' + ON + ' > :is(.smma-bar, .fbar, .top, header.bar) { margin-left:-236px !important; } ' +
+    ON + ' > .lk-pt { display:block; position:fixed; z-index:3; left:20px; top:110px; width:204px; aspect-ratio:3/4; border-radius:16px; overflow:hidden; background:#141b2b; box-shadow:0 10px 30px rgba(0,0,0,.35); pointer-events:none; } ' +
+    '.lk-pt b { position:absolute; inset:0; background:50% 25%/cover no-repeat; transition:opacity .45s; } .lk-pt .lkin { animation:lkin .45s both; } .lk-pt::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px rgba(255,255,255,.22); } } @keyframes lkin { from { opacity:0; } }' +
+    '@media (max-width:1179px) { ' + LINE + ' { position:relative; min-height:112px; padding-right:98px !important; box-sizing:border-box; align-content:flex-start; } ' + LINE + '::after { content:""; position:absolute; right:0; top:0; width:84px; height:112px; border-radius:12px; background:var(--pic) 50% 25%/cover no-repeat; } }' +
+    '@media (prefers-reduced-motion:reduce) { .lk-pt .lkin { animation:none; } .lk-pt b { transition:none; } } @media print { .lk-pt { display:none !important; } ' + ON + ' { padding-left:0 !important; } }';
+  function portrait(d, w, url) {
+    var b = d.querySelector('.lk-pt'), has = !!url; if (!b) { if (!has) return; b = d.createElement('div'); b.className = 'lk-pt'; b.setAttribute('aria-hidden', 'true'); d.body.appendChild(b); }
+    d.body.classList.toggle('lk-has', has); if (!has) return; layer(b, 'b', url);
+    var c = d.querySelector('main.wrap, body > .wrap, #app, main'), bar = [].filter.call(d.querySelectorAll('.smma-bar, .fbar, body > .top, header.bar'), function (x) { return x.offsetHeight; })[0]; if (!c) return;
+    b.style.left = Math.max(12, Math.round(c.getBoundingClientRect().left + parseFloat(w.getComputedStyle(c).paddingLeft) - 224)) + 'px'; b.style.top = (bar ? bar.offsetHeight : 60) + 22 + 'px';
+  }
   function css(d, t) { if (d.getElementById('lk-css')) return; var s = d.createElement('style'); s.id = 'lk-css'; s.textContent = t; (d.head || d.documentElement).appendChild(s); }
   function dress(f) {
     var d, w, id, set, u, b, i;
     try { w = f.contentWindow; d = w.document; if (w.location.origin !== location.origin || !d.body || d.readyState === 'loading') return; } catch (e) { return; }
     if (d.body.classList.contains('dc')) return;   // Music Krillion keeps its sea
-    if (d.body.classList.contains('swp')) {   // a set work's game: areas.js has put its picture in the title; here it goes onto the questions
-      i = d.querySelector('.swp-ph'); if (!i || d.body.classList.contains('lk-g')) return;
-      css(d, GAME); d.body.style.setProperty('--pic', 'url("' + i.src + '")'); d.body.classList.add('lk-g'); return; }
+    if (d.body.classList.contains('swp')) {   // a set work's game: areas.js has put its picture in the title; here it stands beside the questions
+      i = d.querySelector('.swp-ph'); if (!i) return; u = 'url("' + i.src + '")';
+      css(d, PORT); if (d.body.__pic !== u) { d.body.__pic = u; d.body.style.setProperty('--pic', u); } portrait(d, w, u);
+      if (!d.__lkw) { d.__lkw = 1; new w.MutationObserver(function () { try { dress(f); } catch (e) {} }).observe(d.body, { attributes: true, attributeFilter: ['class'] }); }   // a section opens or closes
+      return; }
     var bars = [].filter.call(d.querySelectorAll('.smma-bar, .fbar, body > .top, header.bar'), function (x) { return x.parentNode && !x.querySelector('.lk-gl'); });
     id = new URLSearchParams(w.location.search).get('g') || (/\/(\w+)\.html$/.exec(w.location.pathname) || [])[1] || 'home'; if (id === 'page') id = 'home';
     set = /\/game\.html$/.test(w.location.pathname) && id !== 'oola' && id !== 'game'; if (set) return;   // areas.js dresses these
     if (!d.querySelector('.smma-bar, .fbar, body > .top, header.bar')) return;   // not drawn yet
-    css(d, PAGE + QUES);
+    css(d, PAGE + PORT);
     b = d.querySelector('.lk-bk'); if (!b) { b = d.createElement('div'); b.className = 'lk-bk'; b.setAttribute('aria-hidden', 'true'); d.body.appendChild(b); d.body.classList.add('lkp'); }
     // the middle stays plain behind the page's own column, however wide that is
     var c = d.querySelector('main.wrap, body > .wrap, #app, main'), cw = c ? Math.round(c.getBoundingClientRect().width) + 40 : 1100; if (cw > 60 && b.getAttribute('data-w') !== String(cw)) { b.setAttribute('data-w', cw); b.style.setProperty('--cw', cw + 'px'); }
@@ -92,7 +93,8 @@
       if (w.getComputedStyle(x).position === 'static') x.classList.add('lk-st');
       var g = d.createElement('span'); g.className = 'lk-gl'; g.setAttribute('aria-hidden', 'true'); x.appendChild(g); });
     if (!/^(staff|assess|portal|home)$/.test(id)) id = current(d, w) || id;
-    u = tint(id); i = art(id); layer(b, 'i', u); [].forEach.call(d.querySelectorAll('.lk-gl'), function (g) { layer(g, 'i', u); layer(g, 'b', i ? i.u : ''); });
+    u = tint(id); layer(b, 'i', u); portrait(d, w, P[id] ? P[id].u : ''); [].forEach.call(d.querySelectorAll('.lk-gl'), function (g) { layer(g, 'i', u); });
+    if (c) { i = c.getBoundingClientRect(); b.style.setProperty('--cx', Math.round(i.left + i.width / 2) + 'px'); }
     if (!d.__lkw) { d.__lkw = 1; var due = 0, again = function () { if (!due) due = setTimeout(function () { due = 0; try { dress(f); } catch (e) {} }, 80); };   // the next question, or a scroll to it
       new w.MutationObserver(again).observe(d.body, { childList: true, subtree: true }); d.addEventListener('scroll', again, { passive: true, capture: true }); }
   }
