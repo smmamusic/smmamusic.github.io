@@ -25,6 +25,8 @@
     '#menu .fbe .xb { margin-top:6px; } #menu .fbe .xn { display:inline-block; margin:0 0 0 10px; }',
     '#menu .cards > li:has(.fbn), #menu .cards > li:has(.fbe) { display:flex; flex-direction:column; } #menu .cards > li:has(.fbn) .rc, #menu .cards > li:has(.fbe) .rc { height:auto; flex:1; }',
     '#menu .xp { margin-top:14px; } #menu .xp h3 { margin:0 0 6px; } #menu .dis { border-top:1px solid var(--line); padding:14px 0; } #menu .dis p { margin:4px 0; } #menu .dis img { max-width:100%; border-radius:8px; background:#fff; }',
+    '#menu .ms { margin:10px 0; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:var(--bg); } #menu .ms p { margin:4px 0 0; } #menu .ms ol { margin:4px 0 0; padding-left:22px; }',
+    '#menu .xf.fl { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0; } #menu .xf.fl label { flex:1; min-width:140px; font-weight:700; } #menu .xf.fl select { margin-top:4px; }',
     '#menu .dis .xf { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; } #menu .dis .xf input { flex:1; width:auto; min-width:180px; }',
     '#menu .prof { max-width:560px; margin:24px auto 0; } #menu .prof label { display:block; margin:14px 0; font-weight:700; color:var(--hi); } #menu .prof label > * { margin-top:6px; font-weight:400; } #menu .prof .err { color:var(--low); font-weight:700; min-height:1.5em; }',
     '@media (max-width:640px) { #menu .boards { padding:16px 14px; } #menu .board th, #menu .board td { padding-left:4px; padding-right:4px; } }'
@@ -98,14 +100,14 @@
   function checks(m) {
     var L = (m && m.disputes) || []; if (!L.length || (m.staff && !m.mirror)) return '';
     return '<section class="panel xp"><h2>Answers you asked Mr Masiyakurima to check</h2><ul class="lines">' + L.slice(0, 6).map(function (x) {
-      return '<li>' + esc(x.work) + (x.n ? ', question ' + esc(x.n) : '') + ': \u201c' + esc(x.ans) + '\u201d. ' + (x.status === 'Open' ? 'Waiting to be checked.' : x.status === 'Accepted' ? 'Accepted. Your mark has been added.' : 'Checked. ' + esc(x.reason || 'Have another look at the mark scheme answer.')) + '</li>'; }).join('') + '</ul></section>';
+      return '<li>' + esc(x.work) + (x.n ? ', question ' + esc(x.n) : '') + ': \u201c' + esc(x.ans) + '\u201d. ' + (x.status === 'Open' ? 'Waiting to be checked.' : x.status === 'Accepted' ? 'Accepted. Your mark has been added.' : 'Checked. ' + esc(x.reason || 'Have another look at the mark scheme answer.') + (x.ms ? ' The mark scheme says: ' + esc(x.ms) : '')) + '</li>'; }).join('') + '</ul></section>';
   }
 
   /* ---------- teacher: disputed answers and lesson resources ---------- */
   var DIS = null, disOpen = false, disErr = '', WHY = {}, LES = null;
   function teacherCards(m) {
     if (!m.dev || m.mirror) return [];
-    return ['<li><button type="button" class="rc" data-dis aria-expanded="' + disOpen + '"><span class="nm">Disputed answers</span><span class="by">Close answers pupils have asked you to check.</span>' + (DIS && DIS.open.length ? '<span class="meta">' + DIS.open.length + ' to decide</span>' : '') + '</button></li>'];
+    return ['<li><button type="button" class="rc" data-dis aria-expanded="' + disOpen + '"><span class="nm">Disputed answers</span><span class="by">Answers pupils have asked you to check.</span>' + (DIS && DIS.open.length ? '<span class="meta">' + DIS.open.length + ' to decide</span>' : '') + '</button></li>'];
   }
   function teacherPanel(m) {
     if (!m.dev || m.mirror) return '';
@@ -113,19 +115,31 @@
       return '<li><button type="button" class="task" data-go="' + esc(window.SMMA_CONFIG.execUrl + '?view=lesson&r=' + encodeURIComponent(x.id)) + '"><span class="tx"><b>' + esc(x.title) + '</b><span>' + esc(x.cls + ': ' + x.blurb) + '</span></span><span class="when">' + esc(x.n) + ' steps</span></button></li>'; }).join('') + '</ul></details>' : '';
     return '<div id="disp"></div>' + les;
   }
+  var FC = '', FW = '';
+  function msText(m) {
+    if (!m) return '<p class="muted">The mark scheme for this question could not be read.</p>';
+    function or(l) { return esc(l[0]) + (l.length > 1 ? ' <span class="muted">or ' + l.slice(1).map(esc).join(', ') + '</span>' : ''); }
+    return '<div class="ms"><b>Mark scheme' + (m.marks > 1 ? ' (' + m.marks + ' marks)' : ' (1 mark)') + '</b>' +
+      (m.points ? '<p>One mark for each of these' + (m.ordered ? ', in this order' : '') + ':</p><ol>' + m.points.map(function (l) { return '<li>' + or(l) + '</li>'; }).join('') + '</ol>'
+        : '<p>' + esc(m.answer) + '</p>' + (m.accept.length ? '<p>Also accepted: ' + m.accept.map(esc).join(', ') + '</p>' : '')) +
+      (m.no && m.no.length ? '<p>Not accepted: ' + m.no.map(esc).join(', ') + '</p>' : '') + (m.exp ? '<p class="muted">' + esc(plain(m.exp)) + '</p>' : '') + '</div>';
+  }
+  function pickList(id, label, all, cur) { return all.length < 2 ? '' : '<label>' + label + '<select id="' + id + '"><option value="">All</option>' + all.map(function (x) { return '<option' + (x === cur ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>'; }
+  function uniq(a) { return a.filter(function (x, i) { return x && a.indexOf(x) === i; }).sort(); }
   function drawDis() {
     var el = $('disp'); if (!el) return; if (!disOpen) { el.innerHTML = ''; return; }
     if (!DIS) { el.innerHTML = '<section class="panel xp"><h2>Disputed answers</h2>' + (disErr ? '<p class="muted">' + esc(disErr) + '</p>' : '<div class="skel"><i></i><i></i></div>') + '</section>'; return; }
     el.innerHTML = '<section class="panel xp"><h2>Disputed answers</h2><p class="muted">Accept adds the wording to the mark scheme, credits every pupil who wrote it and marks it right from now on.</p>' +
-      (DIS.open.length ? DIS.open.map(function (g, i) {
-        return '<div class="dis" data-i="' + i + '"><p><b>' + g.pupils.length + (g.pupils.length > 1 ? ' pupils' : ' pupil') + ' wrote \u201c' + esc(g.ans) + '\u201d</b></p><p>' + esc(g.work) + (g.n ? ', question ' + esc(g.n) : '') + ': ' + esc(plain(g.q)) + '</p>' +
-          '<p class="muted">Mark scheme: ' + esc(g.key || '') + (g.scheme ? '. Also accepted: ' + esc(g.scheme) : '') + '</p>' + (g.why ? '<p class="muted">Why it is close: ' + esc(g.why) + '</p>' : '') +
+      (DIS.open.length ? '<div class="xf fl">' + pickList('disC', 'Class', uniq([].concat.apply([], DIS.open.map(function (g) { return g.pupils.map(function (p) { return p.cls; }); }))), FC) + pickList('disW', 'Set work', uniq(DIS.open.map(function (g) { return g.work; })), FW) + '</div>' + DIS.open.map(function (g, i) {
+        if ((FW && g.work !== FW) || (FC && !g.pupils.some(function (p) { return p.cls === FC; }))) return '';
+        return '<div class="dis" data-i="' + i + '"><p><b>' + g.pupils.length + (g.pupils.length > 1 ? ' pupils' : ' pupil') + ' wrote \u201c' + esc(g.ans) + '\u201d</b></p><p>' + esc(g.work) + (g.n ? ', question ' + esc(g.n) : '') + (g.bars ? ', ' + esc(g.bars.charAt(0).toLowerCase() + g.bars.slice(1)) : '') + ': ' + esc(plain(g.q)) + '</p>' +
+          msText(g.ms) + (g.why && !/^Not close/.test(g.why) ? '<p class="muted">Why it is close: ' + esc(g.why) + '</p>' : '') +
           '<p class="muted">' + g.pupils.map(function (p) { return esc(p.name) + (p.cls ? ' (' + esc(p.cls) + ')' : ''); }).join(', ') + '</p>' +
           (g.score || []).map(function (f) { return '<img alt="Score extract" data-g="' + esc(g.gid) + '" data-f="' + esc(f) + '">'; }).join('') +
           '<div class="xf"><button type="button" class="xb main" data-dec="accept">Accept</button><input type="text" aria-label="Reason, shown to the pupil" placeholder="Reason (optional, shown to the pupil)" value="' + esc(WHY[g.group] || '') + '"><button type="button" class="xb" data-dec="reject">Reject</button></div><p class="xn" role="status"></p></div>'; }).join('')
         : '<p class="clear">Nothing is waiting for you.</p>') +
       (DIS.history.length ? '<details class="more"><summary>Decided</summary><ul class="lines">' + DIS.history.slice(0, 80).map(function (h) {
-        return '<li>' + esc(h.name + ' ' + h.cls) + ', ' + esc(h.work) + (h.n ? ' question ' + esc(h.n) : '') + ': \u201c' + esc(h.ans) + '\u201d. ' + esc(h.status) + (h.reason ? ': ' + esc(h.reason) : '') + (h.credited ? ', ' + esc(h.credited) + ' answers credited' : '') + '</li>'; }).join('') + '</ul></details>' : '') + '</section>';
+        return '<li>' + esc(h.name + ' ' + h.cls) + ', ' + esc(h.work) + (h.n ? ' question ' + esc(h.n) : '') + ': \u201c' + esc(h.ans) + '\u201d. ' + esc(h.status) + (h.reason ? ': ' + esc(h.reason) : '') + (h.credited ? ', ' + esc(h.credited) + ' answers credited' : '') + (h.q ? '<p class="muted">' + esc(plain(h.q)) + '</p>' : '') + msText(h.ms) + '</li>'; }).join('') + '</ul></details>' : '') + '</section>';
     [].forEach.call(el.querySelectorAll('img[data-f]'), function (i) { api('getScore', i.getAttribute('data-g'), i.getAttribute('data-f')).then(function (s) { i.src = s; }, function () { i.remove(); }); });
   }
   function loadDis() { disErr = ''; api('getDisputes').then(function (d) { DIS = d; drawDis(); }, function (e) { disErr = 'The list could not load. ' + msg(e); drawDis(); }); }
@@ -139,6 +153,7 @@
     var t = ev.target, d = t.closest && t.closest('#menu [data-fbk]'); if (d) { DRAFT[d.getAttribute('data-fbk')] = t.value; return; }
     d = t.closest && t.closest('#menu .dis'); if (d && DIS) WHY[DIS.open[+d.getAttribute('data-i')].group] = t.value;
   });
+  document.addEventListener('change', function (ev) { var t = ev.target; if (t.id === 'disC') FC = t.value; else if (t.id === 'disW') FW = t.value; else return; drawDis(); var k = $(t.id); if (k) k.focus(); });
   document.addEventListener('toggle', function (ev) { var k = ev.target.getAttribute && ev.target.getAttribute('data-fbk'); if (k) OPEN[k] = ev.target.open; }, true);
   document.addEventListener('click', function (ev) {
     var t = ev.target.closest && ev.target.closest('#menu [data-lb],#menu [data-lbretry],#menu [data-fbsave],#menu [data-fbnow],#menu [data-dis],#menu [data-dec]'); if (!t) return;

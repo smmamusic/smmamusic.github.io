@@ -99,3 +99,15 @@ html:not(.dark) .chip.hot { border: 1px solid currentColor !important; }
   .hero .stats { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .hero .stats .stat { min-width: 0 !important; padding: 8px 10px !important; } .hero .stats .stat span { font-size: 12px !important; line-height: 1.25; display: block; } }
 @media (max-width: 560px) { body > .top { gap: 10px !important; padding: 8px 12px !important; } body > .top:has(#pclk:not(:empty)) .t { font-size: 0 !important; } body > .top #qclk { min-width: 0 !important; font-size: 24px; } }
 @media (max-width: 560px) { .wrap > #card.panel { padding: 18px 16px !important; } }
+/* ---------- Music Krillion: keeps its sea; its bar, buttons and type are the app's (22 Dec 2026) ---------- */
+body.dc > .top { max-width: none !important; padding: 10px 20px !important; }
+body.dc > .top .logo { font-weight: 700; font-size: 18px; letter-spacing: normal; }
+html body.dc .btn2 { background: #d4af37; color: #0b0f19; border-radius: 10px; box-shadow: none; font-weight: 700; font-size: 16px; min-height: 44px; box-sizing: border-box; padding: 12px 20px; }
+html body.dc .btn2.alt { background: rgba(2, 11, 26, .55); color: #fff; border: 1px solid #d4af37; }
+html body.dc .btn2.ghost { background: transparent; color: #e9f6ff; border: 1px solid rgba(255, 255, 255, .5); }
+html body.dc .btn2:focus-visible { outline: 3px solid #fff !important; outline-offset: 2px; }
+html body.dc .sub { letter-spacing: normal; font-size: 16px !important; color: #fff !important; }
+html body.dc { color: #e9f6ff !important; }
+html body.dc .play { background: none !important; }
+/* room to scroll the last buttons clear of the colour switch on a phone */
+@media (max-width: 560px) { body.focus .wrap { padding-bottom: 110px !important; } }
