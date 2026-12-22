@@ -44,6 +44,7 @@
     '#menu .notice.mir { margin-bottom:20px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; } #menu .notice.mir p { flex:1; margin:0; min-width:200px; }',
     '#menu .notice.mir button { min-height:44px; padding:0 16px; border-radius:10px; border:0; background:var(--acc); color:var(--accInk); font-weight:700; cursor:pointer; }',
     '#menu .top { display:grid; grid-template-columns:3fr 2fr; align-items:stretch; gap:16px; margin:24px 0 8px; }',
+    '#menu .top.solo { grid-template-columns:1fr; }',
     '#menu .panel { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px 20px; min-width:0; }',
     '#menu .panel h2 { margin:0 0 12px; font-size:1.05rem; color:var(--hi); }',
     '#menu .tasks, #menu .lines, #menu .cards { list-style:none; margin:0; padding:0; }',
@@ -61,6 +62,14 @@
     '#menu .muted { margin:0; color:var(--mut); }',
     '#menu .target { width:100%; display:grid; gap:2px; text-align:left; background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:12px 14px; cursor:pointer; }',
     '#menu .target b { color:var(--hi); font-size:1.05rem; } #menu .target span { color:var(--mut); font-size:.9rem; } #menu .target .why { color:var(--low); font-weight:700; } #menu .target .go { margin-top:6px; color:var(--acc); }',
+    // Start here: one thing to do now, chosen for the pupil; what comes after it sits beside it (below, on a phone)
+    '#menu .panel.st1 { border:2px solid var(--acc) !important; display:flex; flex-direction:column; }',
+    '#menu .start { flex:1; width:100%; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:4px; text-align:left; background:none; border:0; padding:0; cursor:pointer; }',
+    '#menu .start .why { color:var(--mut); font-weight:700; font-size:.95rem; } #menu .start .why.late { color:var(--low); }',
+    '#menu .start b { color:var(--hi); font-size:clamp(1.5rem,2.6vw,2rem); line-height:1.25; } #menu .start .sub { color:var(--mut); }',
+    '#menu .start .btn1 { margin-top:0; min-height:52px; min-width:160px; padding:0 24px; display:inline-flex; align-items:center; justify-content:center; border-radius:10px; background:var(--acc); color:var(--accInk); font-weight:700; font-size:1.1rem; } #menu .start .sub { margin-bottom:14px; }',
+    '#menu .start:hover .btn1 { filter:brightness(1.1); } #menu .start.busy .btn1 { opacity:.7; }',
+    '#menu .nxt .clear { margin-bottom:12px; } #menu .more .cards { margin-bottom:4px; } #menu .more .lines { margin-top:12px; }',
     '#menu .stage { margin-top:32px; }',
     '#menu .sth { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); padding-bottom:12px; }',
     '#menu .sth h2 { margin:0; color:var(--hi); font-size:1.5rem; } #menu .sth p { margin:2px 0 0; color:var(--mut); font-size:.9rem; }',
@@ -106,7 +115,9 @@
     '@media (prefers-reduced-motion:reduce) { #menu .more summary::after { transition:none; } #menu .skel i { animation:none; } #menu .rc:active, #menu .task:active { transform:none; } }',
     '@media (max-width:960px) { #menu .parts, #menu .staff .cards { grid-template-columns:repeat(2,minmax(0,1fr)); } #menu .parts .grp { grid-column:1 / -1; } #menu .cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }',
     '@media (max-width:760px) { #menu .top { grid-template-columns:1fr; } }',
-    '@media (max-width:640px) { #menu .bt { display:none; } #menu .hbar .in { padding:8px 12px; gap:8px; } #menu .brand img { height:28px; } #menu .pill { padding:0 11px; font-size:.85rem; } #menu .nav { gap:6px; } #menu .wrap { padding:18px 14px 0; } #menu .parts, #menu .cards, #menu .staff .cards { grid-template-columns:minmax(0,1fr); } #menu .cards { gap:8px; } #menu .rc { min-height:60px; padding:10px 14px; } #menu .rc .meta { padding-top:4px; } #menu .rc .idle { display:none; } #menu .sh { flex-direction:column; gap:2px; } #menu .sh .sub { text-align:left; } #menu .jump { margin:0 -14px; padding:10px 14px; } #menu .ks { width:100%; } #menu .ks button { flex:1; padding:0 6px; } #menu .task { flex-wrap:wrap; } #menu .task .tx { flex-basis:100%; } #menu .when { margin-right:auto; } }',
+    '@media (max-width:640px) { #menu .bt { display:none; } #menu .hbar .in { padding:8px 12px; gap:8px; } #menu .brand img { height:28px; } #menu .pill { padding:0 11px; font-size:.85rem; } #menu .nav { gap:6px; } #menu .wrap { padding:18px 14px 0; } #menu .parts, #menu .cards, #menu .staff .cards { grid-template-columns:minmax(0,1fr); } #menu .cards { gap:8px; } #menu .rc { min-height:60px; padding:10px 14px; } #menu .rc .meta { padding-top:4px; } #menu .rc .idle { display:none; } #menu .sh { flex-direction:column; gap:2px; } #menu .sh .sub { text-align:left; } #menu .jump { margin:0 -14px; padding:10px 14px; } #menu .ks { width:100%; } #menu .ks button { flex:1; padding:0 6px; } #menu .due1 .btn1 { width:100%; } }',
+    // on a phone the shorter groups stand two to a row by name; what each one is stays readable to a screen reader
+    '@media (max-width:640px) { #menu .cards.duo { grid-template-columns:repeat(2,minmax(0,1fr)); } #menu .cards.duo > li:last-child:nth-child(odd) { grid-column:1 / -1; } #menu .cards.duo .rc { justify-content:center; min-height:64px; } #menu .cards.duo .by, #menu .rc.feature .by { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } #menu .cards.duo .rc, #menu .rc.feature { position:relative; } #menu .grp { margin-top:18px; } #menu .parts { gap:20px 10px; margin-top:12px; } #menu .stage { margin-top:24px; } }',
     '@media (max-width:380px) { #menu .nav .pill[data-lbnav] { display:none; } }'
   ].join('\n');
   (function () {
@@ -134,13 +145,22 @@
       (opt.meta ? '<span class="meta' + (opt.idle ? ' idle' : '') + '">' + opt.meta + '</span>' : '') + (opt.feature ? '</span><span class="go">Open</span>' : '') + '</button>' + (CUR ? X.comment(CUR, url, name) : '') + '</li>';
   }
   // Wide screens have four columns: a group of one to three cards takes only the columns it needs, so small groups share a row.
-  function group(title, sub, items) {
+  function group(title, sub, items, after) {
     items = items.filter(Boolean); if (!items.length) return '';
     var one = items.length === 1 && /class="rc feature"/.test(items[0]), n = one ? 4 : Math.min(4, items.length);
-    return '<section class="grp" tabindex="-1" data-grp="' + esc(title) + '" style="--n:' + n + '"><div class="sh"><h3>' + esc(title) + '</h3>' + (sub ? '<span class="sub">' + esc(sub) + '</span>' : '') + '</div><ul class="cards' + (one ? ' one' : '') + '">' + items.join('') + '</ul></section>';
+    return '<section class="grp" tabindex="-1" data-grp="' + esc(title) + '" style="--n:' + n + '"><div class="sh"><h3>' + esc(title) + '</h3>' + (sub ? '<span class="sub">' + esc(sub) + '</span>' : '') + '</div><ul class="cards' + (one ? ' one' : title === 'Set works' || title === 'Teaching' ? '' : ' duo') + '">' + items.join('') + '</ul>' + (after || '') + '</section>';
   }
   function started(m, x, live) { return !!(live && ((m.prog || {})[x.id] || (H && (H.grades || []).some(function (y) { return y.id === x.id; })))); }
   function setwork(m, x, live) { return card(g(x.id), short(x.title), x.work, { meta: setworkMeta(m, x, live), idle: !started(m, x, live) }); }
+  // Set works: the ones a pupil has comments on or has started come first; the rest wait behind one press. Staff see them all.
+  function setworks(m, list, live) {
+    if (m.staff && !m.mirror) return group('Set works', 'Listening and score questions', list.map(function (x) { return setwork(m, x, live); }));
+    function rank(x) { var p = (m.prog || {})[x.id] || ((H && H.grades) || []).filter(function (y) { return y.id === x.id; })[0]; return live && (m.fb || {})[x.id] ? 0 : !started(m, x, live) ? 3 : p && p.total && p.answered >= p.total ? 2 : 1; }
+    var L = list.map(function (x, i) { return { x: x, i: i, r: rank(x) }; }).sort(function (a, b) { return a.r - b.r || a.i - b.i; });
+    var n = Math.max(4, L.filter(function (o) { return !o.r; }).length); if (L.length < n + 2) n = L.length;
+    var cards = L.map(function (o) { return setwork(m, o.x, live); });
+    return group('Set works', 'Listening and score questions', cards.slice(0, n), n < L.length ? more('sets', 'Show ' + (L.length - n) + ' more set works', '<ul class="cards">' + cards.slice(n).join('') + '</ul>') : '');
+  }
   // Progress on a set-work card: answered of total, grade and band once started
   function setworkMeta(m, x, live) {
     if (m.staff && !m.mirror) live = false;   // the teacher's own scores are never on screen
@@ -171,7 +191,7 @@
     var gc = games.filter(function (x) { return x.level === 'gcse'; });
     if (gc.length || m.gtheory || m.compose || m.vocab) out.push({ k: 'gcse', tab: 'GCSE', h: 'GCSE Music', d: 'Pearson Edexcel 1MU0 · Years 10 and 11', parts: [
       group('This week', '', [m.gtheory ? card(g('gtheory'), m.gtheory.title || 'GCSE Theory', 'A new unit every Monday: keys, intervals, chords and cadences. ' + m.gtheory.mins + ' minutes.' + (y === 11 ? ' Every unit is open for revision.' : ''), { feature: true }) : '']),
-      group('Set works', 'Listening and score questions', gc.map(function (x) { return setwork(m, x, live); })),
+      setworks(m, gc, live),
       group('Exam skills', '', [
         card(g('dictation'), 'Dictation', 'Melodic and rhythmic dictation, set out like Question 7.'),
         m.vocab ? card(g('vocab'), 'Vocabulary and exam questions', 'Every key term, Section A and B questions, guide sheets and essay tools.') : '']),
@@ -182,7 +202,7 @@
 
     var al = games.filter(function (x) { return x.level === 'alevel'; });
     if (al.length) out.push({ k: 'alevel', tab: 'A level', h: 'A level Music', d: 'Pearson Edexcel 9MU0 · Years 12 and 13', parts: [
-      group('Set works', 'Listening and score questions', al.map(function (x) { return setwork(m, x, live); })),
+      setworks(m, al, live),
       group('Timed papers', '', [
         m.oola !== false ? card(g('oola'), 'Y13 OOLA', 'Seven set works in 50 minutes, in one sitting.') : '',
         m.oola13t ? card(g('oola13t'), 'Y13 OOLA: cadences and intervals', 'Theory only. Typed answers that you mark yourself. One hour, in one sitting.') : '',
@@ -207,33 +227,60 @@
     return H && H.notices && H.notices.length ? H.notices.map(function (n) { return '<div class="notice" role="note"><b>Notice</b><p>' + esc(n.text).replace(/\n/g, '<br>') + '</p></div>'; }).join('') : '';
   }
   function rvUrl(r) { return r.id ? g(r.id) + (r.auto ? '&rv=' + encodeURIComponent(r.topic) : '') : ''; }
+  /* What to do, most useful first: unfinished homework (overdue at the top), a hand-in due within a week, this week's theory,
+     the weakest topic, later hand-ins, then what was started or opened last. Each row: u address (or j: a group on this page), t title, s detail, why. */
+  function weekKey(m) { var d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return 'smma-theory:' + String((m && m.email) || '').toLowerCase() + ':' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function queue(m) {
+    var q = [], tasks = H.tasks || [], y = yearOf(m), soon = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+    function hw(t) {
+      var nn = /note names|ks3 theory/i.test(t.title) && m.notes, u = t.game ? g(t.game) : nn ? g('notes') : '';
+      q.push({ u: u, j: u ? '' : y < 10 ? 'Theory practice' : 'Set works', t: t.title, s: String(t.kind || '').replace(/^Overdue · /, ''), late: t.late, why: (t.late ? 'Overdue homework' : 'Homework') + (t.due ? (t.late ? ', was due ' : ', due ') + fmtDate(t.due) : '') });
+    }
+    function hand(t) { q.push({ u: g('portal'), t: t.title, s: /^hand in/i.test(t.kind || '') ? '' : t.kind || '', why: 'Hand in' + (t.due ? ' by ' + fmtDate(t.due) : '') }); }
+    var home = tasks.filter(function (t) { return t.game || 'late' in t; }), work = tasks.filter(function (t) { return !(t.game || 'late' in t); });
+    home.filter(function (t) { return t.late; }).concat(home.filter(function (t) { return !t.late; })).forEach(hw);
+    work.filter(function (t) { return t.due && t.due <= soon; }).forEach(hand);
+    var th = m.notes ? 'notes' : m.gtheory ? 'gtheory' : '', T = m.notes || m.gtheory, had = th && q.some(function (x) { return x.u === g(th); });
+    // KS3: the to-do list says whether this week's 20 minutes are done. GCSE: until it has been opened this week on this device.
+    var due = th && !had && (th === 'notes' ? (H.todo || []).some(function (t) { return /note names/i.test(t); }) : !ls(weekKey(m)));
+    if (due) q.push({ u: g(th), t: T.title || 'Theory', s: T.mins ? T.mins + ' minutes' : '', why: 'This week\u2019s theory' });
+    var rv = (H.revisit || []).filter(function (r) { return rvUrl(r); }).slice(0, 6).map(function (r) {
+      return { u: rvUrl(r), t: r.topic, s: r.game, why: r.auto ? r.wrong + ' question' + (r.wrong === 1 ? '' : 's') + ' to put right' : pc(r.pct) + ' right first time' }; });
+    if (rv[0]) q.push(rv[0]);
+    work.filter(function (t) { return !(t.due && t.due <= soon); }).forEach(hand);
+    var last = lastOpened(m), un = (H.grades || []).filter(function (x) { return x.title && x.total && x.answered < x.total && (m.games || []).some(function (o) { return o.id === x.id; }); }).sort(function (a, b) { return b.answered / b.total - a.answered / a.total; })[0];
+    function add(x) { if (!q.some(function (o) { return o.u === x.u; })) q.push(x); }
+    if (last) add({ u: last.u, t: last.t, s: '', why: 'Last opened' });
+    q = q.concat(rv.slice(1));
+    if (un) add({ u: g(un.id), t: short(un.title), s: '', why: un.answered + ' of ' + un.total + ' answered' });
+    if (!q.length) {   // nothing recorded yet: the first resource of the pupil's own key stage
+      var f = th ? { u: g(th), t: T.title || 'Theory' } : (m.games || [])[0] ? { u: g(m.games[0].id), t: short(m.games[0].title) } : m.lat && (m.lat.games || [])[0] ? { u: g(m.lat.games[0].id), t: m.lat.games[0].title } : null;
+      if (f) q.push({ u: f.u, t: f.t, s: '', why: 'A good place to begin' });
+    }
+    q.busy = home.length + work.length;
+    return q;
+  }
+  function to(x) { return x.u ? 'data-go="' + esc(x.u) + '"' : 'data-jump="' + esc(x.j) + '" data-all'; }
   function dueBlock(m, live) {
     if (!live || (m.staff && !m.mirror)) return '';   // staff get the Teaching section instead
-    if (!H) return '<div class="top"><section class="panel due" aria-busy="true"><h2>To do</h2><div class="skel"><i></i><i></i></div></section><section class="panel nxt"><h2>Next revision target</h2><div class="skel"><i></i><i></i></div></section></div>';
-    var rows = (H.tasks || []).map(function (t) {
-      return '<li><button type="button" class="task" data-go="' + esc(t.game ? g(t.game) : g('portal')) + '"><span class="tx"><b>' + esc(t.title) + '</b><span>' + esc(t.kind || '') + '</span></span>' +
-        (t.due ? '<span class="when">Due ' + esc(fmtDate(t.due)) + '</span>' : '') + '<span class="go">Start</span></button></li>';
-    }).join('');
-    var todo = (H.todo || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
-    var dueIn = rows || todo ? (rows ? '<ul class="tasks">' + rows + '</ul>' : '') + (todo ? '<ul class="lines">' + todo + '</ul>' : '') : '<p class="clear">All done. Nothing is due.</p>';
-    var r = (H.revisit || [])[0], last = r ? null : lastOpened(m), title = last ? 'Last opened' : 'Next revision target';
-    var nx = r ? '<button type="button" class="target" data-go="' + esc(rvUrl(r)) + '"><b>' + esc(r.topic) + '</b><span>' + esc(r.game) + '</span><span class="why">' +
-      (r.auto ? r.wrong + ' question' + (r.wrong === 1 ? '' : 's') + ' not yet right' : pc(r.pct) + ' right first time') + '</span><span class="go">Practise now</span></button>'
-      : last ? '<button type="button" class="target" data-go="' + esc(last.u) + '"><b>' + esc(last.t) + '</b><span class="go">Open again</span></button>'
-      : '<p class="muted">Nothing to work on yet. Anything you get wrong appears here, so you know what to practise.</p>';
-    return '<div class="top"><section class="panel due"><h2>To do</h2>' + dueIn + '</section><section class="panel nxt"><h2>' + title + '</h2>' + nx + revisitBlock() + '</section></div>';
+    var wait = '<div class="skel"><i></i><i></i></div>';
+    if (!H) return '<div class="top"><section class="panel st1 due1" aria-busy="true"><h2>Start here</h2>' + wait + '</section><section class="panel nxt" aria-busy="true"><h2>After that</h2>' + wait + '</section></div>';
+    var q = queue(m), x = q[0], todo = (H.todo || []).filter(function (t) { return !/note names/i.test(t); }).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
+    if (!x) return '';
+    function row(o) { return '<li><button type="button" class="task" ' + to(o) + '><span class="tx"><b>' + esc(o.t) + '</b><span>' + esc([o.s, o.why].filter(Boolean).join(' · ')) + '</span></span><span class="go" aria-hidden="true"></span></button></li>'; }
+    var rest = q.slice(4), n = rest.length + (H.todo || []).filter(function (t) { return !/note names/i.test(t); }).length;
+    var after = q.length > 1 || todo || !q.busy;
+    return '<div class="top' + (after ? '' : ' solo') + '"><section class="panel st1 due1"><h2>Start here</h2><button type="button" class="start" ' + to(x) + '><span class="why' + (x.late ? ' late' : '') + '">' + esc(x.why) + '</span><b>' + esc(x.t) + '</b><span class="sub">' + esc(x.s) + '</span><span class="btn1">Start</span></button></section>' +
+      (!after ? '' : '<section class="panel nxt"><h2>' + (q.length > 1 || todo ? 'After that' : 'Homework') + '</h2>' + (q.busy ? '' : '<p class="clear">Homework done. Nothing is due.</p>') +
+      (q.length > 1 ? '<ul class="tasks">' + q.slice(1, 4).map(row).join('') + '</ul>' : '') +
+      (n ? more('todo', n + ' more', (rest.length ? '<ul class="tasks">' + rest.map(row).join('') + '</ul>' : '') + (todo ? '<ul class="lines">' + todo + '</ul>' : '')) : '') + '</section>') + '</div>';
   }
   // The last resource opened from this page on this device, kept under the pupil's own account
   function lastKey(m) { return 'smma-last:' + String((m && m.email) || '').toLowerCase(); }
   function lastOpened(m) { if (!m || m.staff || m.mirror || !m.email) return null; try { var x = JSON.parse(ls(lastKey(m)) || 'null'); return x && x.u && x.t ? x : null; } catch (e) { return null; } }
-  var moreOpen = false;
-  function revisitBlock() {
-    var L = (H && H.revisit || []).slice(1, 6); if (!L.length) return '';
-    return '<details class="more"' + (moreOpen ? ' open' : '') + '><summary>' + L.length + ' more to revisit</summary><ul class="tasks">' + L.map(function (r) {
-      return '<li><button type="button" class="task" data-go="' + esc(rvUrl(r)) + '"><span class="tx"><b>' + esc(r.topic) + '</b><span>' + esc(r.game) + '</span></span><span class="when">' +
-        (r.auto ? r.wrong + ' to fix' : pc(r.pct) + ' right') + '</span></button></li>';
-    }).join('') + '</ul></details>';
-  }
+  // A part of the page kept behind one press; it stays open when the page is drawn again
+  var OPENED = {};
+  function more(k, label, inner) { return '<details class="more" data-more="' + k + '"' + (OPENED[k] ? ' open' : '') + '><summary>' + esc(label) + '</summary>' + inner + '</details>'; }
   // Staff only: teaching tools, the Satchel One reminder and the mirror
   function staffBlock(m, live) {
     if (!live || !m.staff || m.mirror) return '';
@@ -320,14 +367,19 @@
     if (t.hasAttribute('data-theme-v')) { ls('lg-theme', t.getAttribute('data-theme-v')); theme(); return; }
     if (t.hasAttribute('data-home')) { ev.preventDefault(); var mn = document.getElementById('menu'); if (mn) mn.scrollTop = 0; window.scrollTo(0, 0); return; }
     if (t.dataset.k) { pick = t.dataset.k; ls('smma-home-ks', pick); if (window.SMMA_MENU.last) draw.apply(null, window.SMMA_MENU.last); return; }
-    if (t.hasAttribute('data-jump')) return jumpTo(t.getAttribute('data-jump'));
+    if (t.hasAttribute('data-jump')) {
+      if (t.getAttribute('data-jump') === 'Leaderboards') X.openBoards();
+      if (t.hasAttribute('data-all')) { var d = el.querySelector('[data-more=sets]'); if (d) d.open = true; }   // homework on several set works: show them all
+      return jumpTo(t.getAttribute('data-jump'));
+    }
     if (t.dataset.go && window.SMMA_OPEN) {
       var M = window.SMMA_MENU.last && window.SMMA_MENU.last[2] && window.SMMA_MENU.last[0], nm = t.classList.contains('rc') && t.querySelector('.nm');
+      if (M && !M.staff && !M.mirror && M.email && t.dataset.go === g('gtheory')) ls(weekKey(M), '1');
       if (M && nm && !M.staff && !M.mirror && M.email) ls(lastKey(M), JSON.stringify({ u: t.dataset.go, t: nm.textContent }));
       window.SMMA_OPEN(t.dataset.go);
     }
   });
-  document.addEventListener('toggle', function (ev) { if (ev.target && ev.target.classList && ev.target.classList.contains('more')) moreOpen = ev.target.open; }, true);
+  document.addEventListener('toggle', function (ev) { var k = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-more'); if (k) OPENED[k] = ev.target.open; }, true);
   // Arrow keys move between the key-stage tabs (staff)
   document.addEventListener('keydown', function (ev) {
     var t = ev.target; if (!t || !t.getAttribute || !t.getAttribute('data-k') || (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft')) return;
