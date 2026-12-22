@@ -1,5 +1,5 @@
 /* Full screen for the set-work games (22 Dec 2026, Ngoni): an option, never forced. Loaded by game.html only.
-   A button in the game's top bar (and on its Sections page) fills the whole screen: the browser's own bars, the app's garland and
+   The button sits in the menu at the bottom left, beside Light, Dark, System and the sound, and fills the whole screen: the browser's own bars, the app's garland and
    the empty sides are all covered. The page is only laid out wider; nothing about questions, marking or saving changes.
    Where the browser has no full screen (iPhone) or refuses it, the game covers the whole app window instead.
    Esc or the same button goes back. It also ends by itself when the game closes or the app needs a sign-in. */
@@ -11,10 +11,8 @@
 
   var st = D.createElement('style');
   st.textContent =
-    '.fullb{all:unset;box-sizing:border-box;cursor:pointer;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid #1f2937;border-radius:10px;color:#e2e8f0;font:700 14px/1 Arial,Arimo,sans-serif;white-space:nowrap}' +
-    '.fullb:hover{background:#151a27;border-color:#d4af37}.fullb:focus-visible{outline:2px solid #d4af37;outline-offset:2px}' +
-    '.fullb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
-    '@media (max-width:760px){.fullb{padding:0;width:44px;justify-content:center}.fullb span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}' +
+    '.lg-theme .fullb{border-left:1px solid var(--line);border-radius:0 10px 10px 0;margin-left:2px;white-space:nowrap}.lg-theme .fullb span{display:inline}' +
+    '@media (max-width:560px){.lg-theme .fullb span{display:none}}' +
     'html.full .wrap,html.full body.focus .wrap{max-width:none;padding:16px clamp(12px,2vw,36px) 64px}' +
     'html.full :is(.smma-bar .in,.fbar .fin){max-width:none;padding-left:clamp(12px,2vw,36px);padding-right:clamp(12px,2vw,36px)}' +
     'html.full body.focus #card{min-height:calc(100vh - 160px);align-content:start}' +
@@ -61,13 +59,14 @@
     if (covered) cover(false);
     if (el()) { try { var p = (D.exitFullscreen || D.webkitExitFullscreen).call(D); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
   }
-  function button(host, before) {
+  function button(host) {
     if (!host) return; var b = D.createElement('button'); b.type = 'button'; b.className = 'fullb';
-    b.addEventListener('click', function () { if (on()) leave(); else enter(); });
-    host.insertBefore(b, before || null); btns.push(b);
+    b.addEventListener('click', function (e) { e.stopPropagation(); if (on()) leave(); else enter(); });   // the menu's own click sets the colours
+    host.appendChild(b); btns.push(b);
+    // the colour switch marks every button in the menu as pressed or not; this one is neither
+    new MutationObserver(function () { if (b.hasAttribute('aria-pressed')) b.removeAttribute('aria-pressed'); }).observe(b, { attributes: true, attributeFilter: ['aria-pressed'] });
   }
-  button(D.querySelector('#fbar .fin'), D.querySelector('#fbar .fscore'));
-  button(D.querySelector('.smma-bar .in'));
+  button(D.querySelector('.lg-theme'));
   paint();
   D.addEventListener('fullscreenchange', paint); D.addEventListener('webkitfullscreenchange', paint);
   D.addEventListener('keydown', function (e) { var c = D.getElementById('card'); if (e.key === 'Escape' && covered && !(c && c.classList.contains('fsopen'))) leave(); });   // Esc closes an open full score first
