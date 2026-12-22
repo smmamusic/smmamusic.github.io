@@ -2,12 +2,15 @@
    cards out by area of study. Each keeps its name, composer and work, number of questions, progress and comment, and stands on its own picture:
    the picture fills the top of its card, sharp, straight from his file, and the page beside each row takes its colours.
    The pictures come from the server after sign-in (getSetWorkPhotos, SetWorkPics.gs) and a copy is kept on this device; none are on GitHub.
+   Until a picture is there its place is a plain panel: never the set work's name, never a broken picture. The finished pictures are kept
+   on this device (BOX), so on every later visit they are opened before the home is uncovered (picwait, crops.js).
+   A download that fails is tried again by itself.
    A set work's own page (game.html, opened inside the app) takes the same picture: sharp in its title banner, blurred down both sides.
    Opened to every GCSE and A level pupil on 22 Dec 2026. To close it: FOR = 'owner' here (his account only) and SWP.open = false on the server. */
 (function () {
   'use strict';
   if (window.SMMA_AREAS) return; window.SMMA_AREAS = 1;
-  var FOR = 'all', BOX = 'smma-pics-v1', PH = {}, V = {}, asked = {}, WAIT = {};
+  var FOR = 'all', BOX = 'smma-pics-v2', OLD = 'smma-pics-v1', PH = {}, V = {}, asked = {}, tries = {}, WAIT = {};
   var AREAS = {
     alevel: [['Vocal Music', ['festeburg', 'wenlock']], ['Instrumental Music', ['claraschumann', 'berlioz']], ['Music for Film', ['batman', 'psycho']],
       ['Popular Music and Jazz', ['pine', 'houndsoflove', 'revolver']], ['Fusions', ['estampes', 'breathing']], ['New Directions', ['petals', 'riteofspring']]],
@@ -32,9 +35,11 @@
     '#menu .sw { --hi:#fff; --tx:#e2e8f0; --mut:#d3dae6; --line:rgba(255,255,255,.28); --acc:#e3c04b; --ok:#4ade80; --mid:#fbbf24; --low:#fda4af; position:relative; isolation:isolate; overflow:hidden; flex:1; width:100%; height:auto; min-height:0; display:flex; flex-direction:column; align-items:stretch; gap:0; text-align:left; padding:0; border:0; border-radius:14px; background:#141b2b; color:var(--tx); cursor:pointer; }',
     '#menu .sw::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px rgba(255,255,255,.14); pointer-events:none; } #menu .sw:hover::after, #menu .sw.busy::after { box-shadow:inset 0 0 0 2px var(--acc); }',
     '#menu .sw .bk { position:absolute; inset:0; z-index:-1; background:center/cover no-repeat; }',
-    '#menu .sw .ph { position:relative; display:flex; align-items:center; justify-content:center; aspect-ratio:var(--R); overflow:hidden; padding:12px; text-align:center; font-weight:700; font-size:1.35rem; line-height:1.2; color:var(--acc); }',
+    '#menu .sw .ph { position:relative; display:flex; align-items:center; justify-content:center; aspect-ratio:var(--R); overflow:hidden; background:linear-gradient(100deg,#1a2234 35%,#273149 50%,#1a2234 65%) 0 0/300% 100%; animation:swwait 1.8s linear infinite; }',
+    '@keyframes swwait { from { background-position:100% 0; } to { background-position:0 0; } } @keyframes swin { from { opacity:0; } }',
     '#menu .sw .ph img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 25%; }',
-    '#menu .sw.has .ph { font-size:0; padding:0; }',
+    '#menu .sw.has .ph { background:#141b2b; animation:none; } #menu .sw.new .ph img, #menu .sw.new .bk { animation:swin .3s both; }',
+    '@media (prefers-reduced-motion:reduce) { #menu .sw .ph, #menu .sw.new .ph img, #menu .sw.new .bk { animation:none; } }',
     '#menu .sw .cap { flex:1; display:flex; flex-direction:column; gap:3px; padding:12px 14px 14px; background:rgba(9,13,22,.8); }',
     '#menu .sw .nm { font-weight:700; font-size:1.02rem; line-height:1.25; color:var(--hi); } #menu .sw .by { font-size:.84rem; line-height:1.4; color:var(--mut); overflow-wrap:break-word; }',
     '#menu .sw .meta { width:auto; margin-top:auto; padding-top:8px; display:grid; gap:5px; font-size:.84rem; color:var(--hi); } #menu .sw .prow { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 8px; }',
@@ -43,7 +48,7 @@
     '#menu .gl { display:none; }',
     '@media (min-width:1180px) { #menu .gl { display:block; position:absolute; top:-70px; bottom:-90px; width:calc((100vw - 1000px) / 2 + 30px); background:center/100% 100% no-repeat; opacity:.62; pointer-events:none; } #menu .gl.l { right:calc(100% - 30px); } #menu .gl.r { left:calc(100% - 30px); transform:scaleX(-1); } }',
     '@media (max-width:760px) { #menu .aos { grid-template-columns:minmax(0,1fr); } #menu .ar { grid-column:auto; } }',
-    '@media (max-width:640px) { #menu .aos { row-gap:22px; } #menu .pw { grid-template-columns:repeat(2,minmax(0,1fr)); } #menu .pw > li:last-child:nth-child(odd) { grid-column:1 / -1; } #menu .pw > li:last-child:nth-child(odd) .sw { --R:1.7; } #menu .pw > li:last-child:nth-child(odd) .sw:not(.has) { --R:3.4; } #menu .sw .cap { padding:10px 12px 12px; } }'
+    '@media (max-width:640px) { #menu .aos { row-gap:22px; } #menu .pw { grid-template-columns:repeat(2,minmax(0,1fr)); } #menu .pw > li:last-child:nth-child(odd) { grid-column:1 / -1; } #menu .pw > li:last-child:nth-child(odd) .sw { --R:1.7; } #menu .sw .cap { padding:10px 12px 12px; } }'
   ].join('\n');
   document.head.appendChild(st);
 
@@ -51,7 +56,8 @@
   function on(m) { return !!m && (FOR === 'all' || !!m.dev); }
   function bg(id, k) { return PH[id] ? ' style="background-image:url(' + PH[id][k] + ')"' : ''; }
   function first(ids) { return ids.filter(function (id) { return PH[id]; })[0]; }
-  function pic(id) { return PH[id] ? '<img alt="" decoding="sync" draggable="false" src="' + PH[id].u + '">' : ''; }
+  // the picture itself, already opened: the same one is moved into each new drawing of the menu, so a redraw never blinks
+  function place(root) { [].forEach.call(root.querySelectorAll('[data-sw]'), function (b) { var id = b.getAttribute('data-sw'), h = b.querySelector('.ph'); if (PH[id] && h.firstChild !== PH[id].im) { h.textContent = ''; h.appendChild(PH[id].im); } }); }
 
   // o: go(id) = the game's address, name(x), meta(x), comment(x)
   function html(list, o) {
@@ -62,7 +68,7 @@
     return '<div class="aos" style="--R:' + (lv === 'gcse' ? 1.5 : 1.2) + '">' + A.map(function (a, i) {
       var mate = A[i % 2 ? i - 1 : i + 1], n = a.w.length, w = mate ? Math.round(20 * n / (n + mate.w.length)) : 20, side = i % 2 ? 'r' : 'l', near = a.w.map(function (x) { return x.id; }); if (i % 2) near.reverse();
       return '<section class="ar" style="--w:' + w + ';--c:' + Math.min(n, 4) + '"><h4>' + esc(a.h) + '</h4><i class="gl ' + side + '" aria-hidden="true" data-gl="' + esc(near.join(' ')) + '"' + bg(first(near), 'g') + '></i><ul class="pw">' + a.w.map(function (x) {
-        return '<li><button type="button" class="rc sw' + (PH[x.id] ? ' has' : '') + '" data-sw="' + esc(x.id) + '" data-go="' + esc(o.go(x.id)) + '"><span class="bk"' + bg(x.id, 'b') + '></span><span class="ph" aria-hidden="true" data-t="' + esc(o.name(x)) + '">' + (pic(x.id) || esc(o.name(x))) + '</span>' +
+        return '<li><button type="button" class="rc sw' + (PH[x.id] ? ' has' : '') + '" data-sw="' + esc(x.id) + '" data-go="' + esc(o.go(x.id)) + '"><span class="bk"' + bg(x.id, 'b') + '></span><span class="ph" aria-hidden="true"></span>' +
           '<span class="cap"><span class="nm">' + esc(o.name(x)) + '</span>' + (x.work ? '<span class="by">' + esc(x.work).replace(/\b(No\.|Op\.|movement|Volume|Parts|Episode) (?=[\dIVX])/g, '$1\u00a0') + '</span>' : '') + '<span class="meta">' + o.meta(x) + '</span></span></button>' + o.comment(x) + '</li>'; }).join('') + '</ul></section>'; }).join('') + '</div>';
   }
 
@@ -83,35 +89,62 @@
     g = x.createLinearGradient(0, 0, 160, 0); g.addColorStop(0, '#000'); g.addColorStop(.45, '#000'); g.addColorStop(.72, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'transparent'); x.fillStyle = g; x.fillRect(0, 0, 160, 200);
     g = x.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, 'transparent'); g.addColorStop(.12, 'rgba(0,0,0,.35)'); g.addColorStop(.26, '#000'); g.addColorStop(.74, '#000'); g.addColorStop(.88, 'rgba(0,0,0,.35)'); g.addColorStop(1, 'transparent'); x.fillStyle = g; x.fillRect(0, 0, 160, 200); return c;
   }
-  function file(c, type) { return new Promise(function (ok) { c.toBlob(function (b) { ok(b ? URL.createObjectURL(b) : ''); }, type, .92); }); }
-  function take(pics) {
-    var ready = {};
-    return Promise.all(Object.keys(pics || {}).map(function (id) {
-      return fetch(pics[id]).then(function (r) { return r.blob(); }).then(function (b) {
-        return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = URL.createObjectURL(b); });
-      }).then(function (im) {
-        var t = TRIM[id], whole = !t || t[0] !== im.naturalWidth || t[1] !== im.naturalHeight, x = whole ? 0 : t[2], y = whole ? 0 : t[3], w = whole ? im.naturalWidth : t[4] - t[2], h = whole ? im.naturalHeight : t[5] - t[3], k = Math.min(1, 1200 / Math.max(w, h));
-        var c = sheet(Math.round(w * k), Math.round(h * k)); c.x.drawImage(im, x, y, w, h, 0, 0, c.width, c.height); var s = soften(c); URL.revokeObjectURL(im.src);
-        return Promise.all([file(c, 'image/jpeg'), file(s, 'image/jpeg'), file(fade(s), 'image/png')]);
-      }).then(function (u) {   // opened ready to draw before it is shown
-        return Promise.all(u.map(function (q) { var i = new Image(); i.src = q; return i.decode ? i.decode().catch(function () {}) : null; })).then(function () { ready[id] = { u: u[0], b: u[1], g: u[2] }; });
-      }).catch(function () {}); })).then(function () {   // all of them appear at the same moment
-        requestAnimationFrame(function () { Object.keys(ready).forEach(function (id) { PH[id] = ready[id]; }); Object.keys(ready).forEach(show); Object.keys(ready).forEach(function (id) { (WAIT[id] || []).splice(0).forEach(function (f) { f(); }); }); }); });
+  function file(c, type) { return new Promise(function (ok, no) { c.toBlob(function (b) { if (b) ok(b); else no(new Error('No picture')); }, type, .92); }); }
+  // each finished picture is opened, ready to draw, before it is shown; what is opened is held, so the browser never lets go of it
+  function open_(f) { var u = f.map(function (b) { return URL.createObjectURL(b); }), im = u.map(function (q) { var i = new Image(); i.alt = ''; i.draggable = false; i.decoding = 'sync'; i.src = q; return i; });
+    return Promise.all(im.map(function (i) { return i.decode ? i.decode() : new Promise(function (ok, no) { i.onload = ok; i.onerror = no; }); })).then(function () { return { u: u[0], b: u[1], g: u[2], im: im[0], hold: im, f: f }; }); }
+  function make(id, data) {
+    return fetch(data).then(function (r) { return r.blob(); }).then(function (b) {
+      return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = URL.createObjectURL(b); });
+    }).then(function (im) {
+      var t = TRIM[id], whole = !t || t[0] !== im.naturalWidth || t[1] !== im.naturalHeight, x = whole ? 0 : t[2], y = whole ? 0 : t[3], w = whole ? im.naturalWidth : t[4] - t[2], h = whole ? im.naturalHeight : t[5] - t[3], k = Math.min(1, 1200 / Math.max(w, h));
+      var c = sheet(Math.round(w * k), Math.round(h * k)); c.x.drawImage(im, x, y, w, h, 0, 0, c.width, c.height); var s = soften(c); URL.revokeObjectURL(im.src);
+      return Promise.all([file(c, 'image/jpeg'), file(s, 'image/jpeg'), file(fade(s), 'image/png')]);
+    }).then(open_);
+  }
+  // several at once, all shown at the same moment; one that will not open leaves its plain panel and never holds up the rest
+  function all(ids, f) { var ready = {}; return Promise.all(ids.map(function (id) { return Promise.resolve().then(function () { return f(id); }).then(function (x) { ready[id] = x; }).catch(function () {}); })).then(function () { return ready; }); }
+  function reveal(ready) {
+    var ids = Object.keys(ready); ids.forEach(function (id) { PH[id] = ready[id]; }); ids.forEach(show);
+    ids.forEach(function (id) { (WAIT[id] || []).splice(0).forEach(function (f) { try { f(); } catch (e) {} }); });
   }
   function show(id) {
     [].forEach.call(document.querySelectorAll('#menu [data-sw="' + id + '"]'), function (b) {
-      b.classList.add('has'); b.querySelector('.bk').style.backgroundImage = 'url(' + PH[id].b + ')'; b.querySelector('.ph').innerHTML = pic(id); });
+      if (!b.classList.contains('has')) { b.classList.add('new'); setTimeout(function () { b.classList.remove('new'); }, 400); }
+      b.classList.add('has'); b.querySelector('.bk').style.backgroundImage = 'url(' + PH[id].b + ')'; place(b.parentNode); });
     [].forEach.call(document.querySelectorAll('#menu [data-gl~="' + id + '"]'), function (g) { g.style.backgroundImage = 'url(' + PH[first(g.getAttribute('data-gl').split(' '))].g + ')'; });
   }
-  function kept(lv) { return window.caches ? caches.open(BOX).then(function (c) { return c.match('pics-' + lv); }).then(function (r) { return r ? r.json() : null; }).catch(function () { return null; }) : Promise.resolve(null); }
-  function keep(lv, d) { if (window.caches) caches.open(BOX).then(function (c) { return c.put('pics-' + lv, new Response(JSON.stringify(d), { headers: { 'Content-Type': 'application/json' } })); }).catch(function () {}); }
-  function ask(lv) {
-    if (asked[lv] || !window.SMMA_API) return; asked[lv] = 1;
-    kept(lv).then(function (d) { if (d && d.v) { V[lv] = d.v; return take(d.pics); } })
-      .then(function () { return SMMA_API.call('getSetWorkPhotos', lv, V[lv] || ''); })
-      .then(function (d) { if (!d || d.same || !d.pics) return; V[lv] = d.v; keep(lv, d); return take(d.pics); })
-      .catch(function () { setTimeout(function () { asked[lv] = 0; }, 60000); });   // the names stand in the pictures' place meanwhile
+
+  // On this device: the finished pictures, with the version they came from and how they were trimmed. A new version or a new trim makes them afresh.
+  var CUT = JSON.stringify(TRIM).split('').reduce(function (h, c) { return (h * 31 + c.charCodeAt(0)) >>> 0; }, 1), KEPT = {};
+  function kept(lv) {
+    if (!window.caches) return Promise.resolve();
+    return caches.open(BOX).then(function (c) { return c.match('pics-' + lv).then(function (r) { return r ? r.json() : null; }).then(function (d) {
+      if (!d || d.cut !== CUT) return null;
+      return all(d.ids, function (id) { return Promise.all(['u', 'b', 'g'].map(function (k) { return c.match('pic-' + id + '-' + k).then(function (r) { return r.blob(); }); })).then(open_); }).then(function (ready) {
+        if (d.ids.every(function (id) { return ready[id]; })) V[lv] = d.v;   // any missing: fetched again
+        reveal(ready); }); }); })
+      .then(function () { if (!V[lv]) return caches.has(OLD).then(function (y) { return y ? caches.open(OLD).then(function (c) { return c.match('pics-' + lv); }).then(function (r) { return r ? r.json() : null; }).then(function (d) { return d && d.pics ? take(lv, d) : null; }) : null; }); })   // the copy an earlier version kept
+      .catch(function () {});
   }
+  function keep(lv, v, ready) {
+    var ids = Object.keys(ready); if (!window.caches || !ids.length) return;
+    caches.open(BOX).then(function (c) { return c.delete('pics-' + lv).then(function () { return Promise.all(ids.map(function (id) { return Promise.all(['u', 'b', 'g'].map(function (k, i) { return c.put('pic-' + id + '-' + k, new Response(ready[id].f[i])); })); })); })
+      .then(function () { return c.put('pics-' + lv, new Response(JSON.stringify({ v: v, cut: CUT, ids: ids }), { headers: { 'Content-Type': 'application/json' } })); }); }).catch(function () {});
+  }
+  function take(lv, d) {
+    var ids = Object.keys(d.pics);
+    return all(ids, function (id) { return make(id, d.pics[id]); }).then(function (ready) {
+      reveal(ready); if (!ids.every(function (id) { return ready[id]; })) throw new Error('A picture did not open');
+      V[lv] = d.v; keep(lv, d.v, ready); });
+  }
+  function ask(lv) {
+    if (!AREAS[lv] || asked[lv] || !window.SMMA_API) return; asked[lv] = 1;
+    (KEPT[lv] || Promise.resolve()).then(function () { return SMMA_API.call('getSetWorkPhotos', lv, V[lv] || ''); })
+      .then(function (d) { if (d && !d.same && d.pics) return take(lv, d); })
+      .then(function () { tries[lv] = 0; }, function () { var n = tries[lv] = (tries[lv] || 0) + 1; setTimeout(function () { asked[lv] = 0; ask(lv); }, Math.min(300000, 2000 * Math.pow(2, n - 1))); });   // 2, 4, 8 seconds and so on, up to 5 minutes
+  }
+  Object.keys(AREAS).forEach(function (lv) { KEPT[lv] = kept(lv); });
 
   /* ---------- the set work's own page ---------- */
   var GAME = [
@@ -168,12 +201,14 @@
       meta: function (x) { var t = was[x.id].b.querySelector('.meta'); return t ? t.innerHTML : ''; }, comment: function () { return ''; } });
     list.forEach(function (x) { var to = d.querySelector('[data-sw="' + x.id + '"]').parentNode, o = was[x.id]; o.b.remove(); while (o.li.firstChild) to.appendChild(o.li.firstChild); });   // his comments move across as they are
     [].forEach.call(s.querySelectorAll('.cards, .more'), function (o) { o.remove(); });
-    s.appendChild(d.firstChild);
+    place(d); s.appendChild(d.firstChild);
+    if (m.staff && !m.mirror) Object.keys(AREAS).forEach(ask);   // staff switch between GCSE and A level: both are fetched
   }
   function start() {
     var X = window.SMMA_EXTRA; if (!X || !X.mount || !window.SMMA_MENU) return;
     var mount = X.mount; X.mount = function (m) { try { lay(m); } catch (e) {} return mount.apply(X, arguments); };
     var L = window.SMMA_MENU.last; if (L && on(L[0])) lay(L[0]);
+    Promise.all([KEPT.alevel, KEPT.gcse]).then(function () { document.documentElement.classList.remove('picwait'); });
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  if (document.readyState === 'loading' && !(window.SMMA_EXTRA && window.SMMA_MENU)) document.addEventListener('DOMContentLoaded', start); else start();
 })();

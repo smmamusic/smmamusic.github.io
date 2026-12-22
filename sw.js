@@ -1,13 +1,14 @@
-const CACHE = 'smma-shell-v22';
-const SHELL = ['./', 'index.html', 'config.js', 'smma.css', 'api.js', 'menu.js', 'lat.html', 'page.html', 'app.html', 'manifest.webmanifest', 'icon.svg',
+const CACHE = 'smma-shell-v23';
+const SHELL = ['./', 'index.html', 'config.js', 'smma.css', 'api.js', 'menu.js', 'crops.js', 'extras.js', 'areas.js', 'look.js', 'lat.html', 'page.html', 'app.html', 'manifest.webmanifest', 'icon.svg',
   'icon-192.png', 'icon-512.png', 'favicon.png',
   'xmas.js', 'xmas/garland.webp', 'xmas/side-left.webp', 'xmas/side-right.webp', 'xmas/corner-left.webp', 'xmas/corner-right.webp'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });
+// The set works' pictures (areas.js) have a store of their own, which an update here leaves alone.
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && !/^smma-pics-/.test(k)).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 // Shell only: network first, cache as offline fallback. The portal itself is never cached.

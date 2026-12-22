@@ -46,7 +46,10 @@
 })();
 /* The drop page for set work pictures (pictures.js), on the app's home only; it draws itself for Mr Masiyakurima's account and nobody else. */
 if (document.getElementById('menu') && document.getElementById('pageA')) window.addEventListener('load', function () { var s = document.createElement('script'); s.src = 'pictures.js'; document.body.appendChild(s); });
-/* The set works by area of study, with their pictures (areas.js). */
-if (document.getElementById('menu') && document.getElementById('pageA')) (function () { var s = document.createElement('script'); s.src = 'areas.js'; document.head.appendChild(s); })();
+/* The set works by area of study, with their pictures (areas.js). The opening screen stays up until areas.js has them in place, 1.5 seconds at most. */
+if (document.getElementById('menu') && document.getElementById('pageA')) (function () {
+  var r = document.documentElement, c = document.createElement('style'), s = document.createElement('script');
+  c.textContent = 'html.picwait #cover.hidden { opacity:1; pointer-events:auto; }'; document.head.appendChild(c); r.classList.add('picwait'); setTimeout(function () { r.classList.remove('picwait'); }, 1500);
+  s.src = 'areas.js'; document.head.appendChild(s); })();
 /* The set works' picture-and-colour design on everything else: the home's other cards and to-do rows, and every other page (look.js). */
 if (document.getElementById('menu') && document.getElementById('pageA')) (function () { var s = document.createElement('script'); s.src = 'look.js'; document.head.appendChild(s); })();
