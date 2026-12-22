@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   if (window.SMMA_X) return;
-  var MAPS = {}, PAGES = {}, V = '20261222x1';
+  var MAPS = {}, PAGES = {}, V = '20261222x2';
   var st = document.createElement('style');
   st.textContent = '.xsc{background:#fff;width:0;min-width:100%}.xcr{position:relative;overflow:hidden;background:#fff;margin:4px 0 8px;min-width:0}' +
     '.xcr img{position:absolute!important;display:block;max-width:none!important;height:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;min-width:0!important}' +
@@ -27,10 +27,10 @@
     return { l: L.map(function (k) { return { c: X.c[k], m: M.filter(function (a) { return a[0] === k; }) }; }) };
   }
   function html(g, r, alt) {
-    var W = Math.max.apply(null, r.l.map(function (z) { return z.c[4] - z.c[2]; })), n = r.l.length;
+    var W = Math.max.apply(null, r.l.map(function (z) { return (z.c[4] - z.c[2]) / z.c[6]; })), n = r.l.length;   // pages of different sizes keep the same scale
     return '<div class="xsc"><div>' + r.l.map(function (z, j) {
       var c = z.c, w = c[4] - c[2], h = c[5] - c[3], p = function (a, b) { return (100 * a / b).toFixed(3) + '%'; };
-      return '<div class="xcr" style="width:' + p(w, W) + ';aspect-ratio:' + w + '/' + h + '"><p>Loading the score…</p><img alt="' + alt + (n > 1 ? ', line ' + (j + 1) + ' of ' + n : '') + '" data-xg="' + (c[0] || g) + '" data-xf="' + c[1] + '.png" style="visibility:hidden;width:' + p(c[6], w) + ';left:' + p(-c[2], w) + ';top:' + p(-c[3], h) + '">' +
+      return '<div class="xcr" style="width:' + p(w / c[6], W) + ';aspect-ratio:' + w + '/' + h + '"><p>Loading the score…</p><img alt="' + alt + (n > 1 ? ', line ' + (j + 1) + ' of ' + n : '') + '" data-xg="' + (c[0] || g) + '" data-xf="' + c[1] + '.png" style="visibility:hidden;width:' + p(c[6], w) + ';left:' + p(-c[2], w) + ';top:' + p(-c[3], h) + '">' +
         z.m.map(function (a) { return '<i style="left:' + p(a[1] - c[2], w) + ';top:' + p(a[2] - c[3], h) + ';width:' + p(a[3], w) + ';height:' + p(a[4], h) + '"></i>'; }).join('') + '</div>'; }).join('') + '</div></div>';
   }
   function page(g, f, get) { var k = g + '/' + f; return PAGES[k] || (PAGES[k] = get(g, f).catch(function (e) { delete PAGES[k]; throw e; })); }
