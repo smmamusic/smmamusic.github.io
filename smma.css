@@ -16,7 +16,11 @@ h1, h2, h3, h4, .question, .q, .smma-word { font-family: var(--display) !importa
 h1, h2, h3, h4 { font-weight: 700 !important; }
 button, input, select, textarea, .btn { font-family: var(--body) !important; }
 body *:not(svg):not(svg *) { text-transform: none !important; }
-h1, h2, h3, h4, h5, h6, button, .btn, a, label, small, span, p, li, div { letter-spacing: normal !important; }
+h1, h2, h3, h4, h5, h6, button, .btn, a, label, small, span, p, li, div, b, input, textarea { letter-spacing: normal !important; }
+/* a page's column never grows wider than the screen (22 Dec 2026: question boxes ran off the right edge on a phone) */
+:where(.wrap) { grid-template-columns: minmax(0, 1fr); }
+:where(.wrap > *) { min-width: 0; }
+.ans > input { min-width: 0; max-width: 100%; }
 
 /* ---------- Colours: exactly the home's (menu.js): bg, panel, line, text, headings, gold, ok / mid / low ---------- */
 html:not(.dark) {
@@ -94,3 +98,4 @@ html:not(.dark) .chip.hot { border: 1px solid currentColor !important; }
   /* the four scores in one row on a phone, not three and one */
   .hero .stats { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .hero .stats .stat { min-width: 0 !important; padding: 8px 10px !important; } .hero .stats .stat span { font-size: 12px !important; line-height: 1.25; display: block; } }
 @media (max-width: 560px) { body > .top { gap: 10px !important; padding: 8px 12px !important; } body > .top:has(#pclk:not(:empty)) .t { font-size: 0 !important; } body > .top #qclk { min-width: 0 !important; font-size: 24px; } }
+@media (max-width: 560px) { .wrap > #card.panel { padding: 18px 16px !important; } }
