@@ -15,7 +15,7 @@
    After the Theme block comes the app look: Montserrat, uppercase headings, gold #d4af37 on navy #0e1b33, Light / Dark / System kept.
    After a change to one of these pages in Apps Script, copy it into pages/<g>.txt again and raise V. */
 (function () {
-  var V = '20261222p3';
+  var V = '20261222p4';
   var THEME_START = '<script>/* Light / Dark / System colour setting', THEME_END = '.lg-theme .lg-snd[aria-pressed=false]{color:var(--bad)}</style>\n';
 
   function bridge(O) {
@@ -64,7 +64,7 @@
       }, function (e) {
         if (w) W--; done(); if (k && !lost(e)) drop(k, at); if (FIRST.indexOf(fn) >= 0) setTimeout(window.smmaReady, 0);
         // the bridge gave up waiting: the answer may still arrive, so it is reported like a dropped connection (the page tries again)
-        if (/no reply/i.test(String(e && e.message || e))) e = new Error('Connection timed out – no reply from the server');
+        if (/no reply/i.test(String(e && e.message || e))) e = new Error('Connection timed out: no reply from the server');
         if (fail) fail(e, uo); else if (window.console) console.error(e);
       });
     }
@@ -138,7 +138,7 @@
     function fail(e) {
       if (++tries < 3) return setTimeout(function () { load('reload').then(write, fail); }, 800 * tries);
       document.body.innerHTML = '<div style="min-height:100vh;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Montserrat,system-ui,sans-serif;color:#f4f1e8">' +
-        '<p style="margin:0">This page could not open just now.</p><p style="margin:0;opacity:.7;font-size:.9rem">' + esc(e && e.message || e) + '</p>' +
+        '<p style="margin:0">This page could not open.</p><p style="margin:0;opacity:.7;font-size:.9rem">' + esc(e && e.message || e) + '</p>' +
         '<button type="button" onclick="location.reload()" style="font:700 1rem Montserrat,system-ui,sans-serif;padding:12px 24px;border-radius:12px;border:0;background:#d4af37;color:#0e1b33;cursor:pointer">Try again</button></div>';
       try { if (window.parent !== window) window.parent.postMessage({ type: 'smma-portal-ready', title: o.title }, location.origin); } catch (x) {}
     }

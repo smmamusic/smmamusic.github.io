@@ -75,7 +75,7 @@ function load(){ // 24 Nov 2026 (speed): screens with no clock running open inst
   run("getOola12").then(st=>{ document.body.classList.remove("syncing"); try{ safe(st)?localStorage.setItem(K,JSON.stringify(st)):localStorage.removeItem(K); }catch(e){} if(!(safe(c)&&JSON.stringify(c)===JSON.stringify(st))) draw(st); }).catch(e=>{ document.body.classList.remove("syncing"); fail(e); }); }
 function show(st){ setTimeout(()=>{ try{ pre(st&&st.next); }catch(e){} },300);
   S=st; clearInterval(timer); app.className="panel";
-  if(st.gate){ $("#tt").textContent="Y12 OOLA"; app.innerHTML=`<h2>Y12 OOLA</h2><p>${esc(st.gate)}</p><p><a class="btn" target="_top" href="${esc(HOME)}">Listening Games menu</a></p>`; return; }
+  if(st.gate){ $("#tt").textContent="Y12 OOLA"; app.innerHTML=`<h2>Y12 OOLA</h2><p>${esc(st.gate)}</p><p><a class="btn" target="_top" href="${esc(HOME)}">Home</a></p>`; return; }
   $("#tt").textContent=`${st.title} · ${st.name||""}`;
   if(!st.started) return intro(st);
   if(st.finished) return done(st);
@@ -104,7 +104,7 @@ function question(st){
       <textarea data-p="${esc(p.id)}" spellcheck="false" autocomplete="off" aria-label="Answer ${esc(p.id)}">${esc(drafts[p.id]||"")}</textarea></div>`).join("")}</div></div>
       <div class="score" id="score">${q.scores.map(k=>`<figure><div class="load" data-k="${esc(k)}">Loading score…</div><figcaption>${esc(CAP[k]||k)}</figcaption></figure>`).join("")}</div></div>
     <div class="foot"><span class="note">${st.idx===st.count-1?"This is the last question.":`Question ${st.idx+1} of ${st.count}.`}</span><button class="btn" id="save">${st.idx===st.count-1?"Save and finish":"Save and continue"}</button></div>`;
-  q.scores.forEach(k=>img(k).then(u=>{const d=document.querySelector(`.load[data-k="${k}"]`); if(d) d.outerHTML=`<img src="${u}" alt="Score extract: ${esc(CAP[k]||k)}">`; }).catch(()=>{const d=document.querySelector(`.load[data-k="${k}"]`); if(d) d.textContent="Score extract could not load – use your Anthology score.";}));
+  q.scores.forEach(k=>img(k).then(u=>{const d=document.querySelector(`.load[data-k="${k}"]`); if(d) d.outerHTML=`<img src="${u}" alt="Score extract: ${esc(CAP[k]||k)}">`; }).catch(()=>{const d=document.querySelector(`.load[data-k="${k}"]`); if(d) d.textContent="Score extract could not load. Use your Anthology score.";}));
   document.querySelectorAll("#parts textarea").forEach(t=>{
     t.addEventListener("input",()=>{ drafts[t.dataset.p]=t.value; dirty=true; });
     t.addEventListener("paste",e=>e.preventDefault()); t.addEventListener("drop",e=>e.preventDefault());
@@ -113,7 +113,7 @@ function question(st){
   const f=$("#parts textarea"); if(f) f.focus({preventScroll:true}); window.scrollTo(0,0);
   let armed=false;
   $("#save").onclick=()=>{ const blank=[...document.querySelectorAll("#parts textarea")].some(t=>!t.value.trim());
-    if(blank&&!armed){ armed=true; $("#save").textContent="One answer is blank – press again to save"; setTimeout(()=>{armed=false; if($("#save")) $("#save").textContent=st.idx===st.count-1?"Save and finish":"Save and continue";},3000); return; }
+    if(blank&&!armed){ armed=true; $("#save").textContent="One answer is blank. Press again to save"; setTimeout(()=>{armed=false; if($("#save")) $("#save").textContent=st.idx===st.count-1?"Save and finish":"Save and continue";},3000); return; }
     lock(false); };
   const end=Date.now()+st.left*1000;
   const tick=()=>{ const left=(end-Date.now())/1000, frac=Math.max(0,left/q.secs);
@@ -126,7 +126,7 @@ function lock(byClock){
   if(busy) return; busy=true; clearInterval(timer); stopAll();
   document.querySelectorAll("#parts textarea").forEach(t=>{ drafts[t.dataset.p]=t.value; t.disabled=true; });
   if($("#save")){ $("#save").disabled=true; $("#save").textContent="Saving…"; }
-  if(byClock) toast("Time – answers saved");
+  if(byClock) toast("Time is up. Your answers are saved.");
   const a=away, ms=awayMs; away=0; awayMs=0;
   // 24 Nov 2026 (no wait after answering): the next question was sent in advance, so it opens at once; saving carries on
   // in the background, one answer after another in order, retrying if the connection drops.
@@ -165,19 +165,19 @@ function wireAudio(q){
       play.onclick=()=>{ stopAll(); el.currentTime=0; cur={el,btn:play,bar}; play.textContent="Playing…"; PLAYS[x.f]=(PLAYS[x.f]||0)+1; showN();
         el.play().catch(()=>{ play.textContent="Play"; cur=null; }); };
       stop.onclick=()=>{ if(cur&&cur.el===el) stopAll(); };
-    }).catch(()=>{ play.textContent="Recording unavailable"; n.textContent="Tell your teacher – use the score for now."; });
+    }).catch(()=>{ play.textContent="Recording unavailable"; n.textContent="Use the score for now, and tell your teacher."; });
   });
 }
 function done(st){
   $("#qclk").textContent="00:00"; $("#qclk").className="clk"; $("#pclk").textContent=""; $("#bar").style.width="0%";
   const R=null;   // marks and grades are never shown to pupils
-  app.innerHTML=R?`<h1>Your OOLA result</h1><p>Well done for completing it, ${esc((st.name||"").split(" ")[0])}. Here is how you did.</p>
+  app.innerHTML=R?`<h1>Your OOLA result</h1><p>Well done, ${esc((st.name||"").split(" ")[0])}. Here are your marks.</p>
     <div class="stats"><div><b>${R.got}/${R.total}</b>marks</div><div><b>${R.pct}%</b>score</div><div><b>${esc(R.grade)}</b>grade</div></div>
-    <p class="note">Grades use the A level bands (Pearson 9MU0/03, highest June boundary since 2018 – June 2026): E 40%, D 47%, C 54%, B 61%, A 68%, A* 76%.</p>
+    <p class="note">Grades use the A level bands (Pearson 9MU0/03, highest June boundary from 2018 to 2026): E 40%, D 47%, C 54%, B 61%, A 68%, A* 76%.</p>
     <table class="res"><thead><tr><th>Question</th><th>Your answer</th><th>Mark</th><th>Feedback</th></tr></thead><tbody>${R.parts.map(x=>`<tr><td><b>${esc(x.id)}</b><br><span class="note">${esc(x.text)}</span></td><td>${esc(x.their)}</td><td class="m">${x.got}/${x.marks}</td><td>${esc(x.fb)}</td></tr>`).join("")}</tbody></table>`
   :`<h1>OOLA complete</h1><p>Well done, ${esc((st.name||"").split(" ")[0])}. Your answers are saved and have gone to Mr Masiyakurima, who will go through your marks with you.</p>
     <div class="stats"><div><b>${st.answered||0}</b>answers written</div><div><b>${st.marks}</b>marks available</div></div>
-    <p><a class="btn ghost" target="_top" href="${esc(HOME)}">Back to the Listening Games</a>${st.test?' <button class="btn ghost" id="reset">Reset (test account)</button>':''}</p>`;
+    <p><a class="btn ghost" target="_top" href="${esc(HOME)}">Home</a>${st.test?' <button class="btn ghost" id="reset">Reset (test account)</button>':''}</p>`;
   if($("#reset")) $("#reset").onclick=()=>run("resetOola12").then(show).catch(fail);
 }
 // drafts save every 5 seconds while typing, so a closed page loses nothing
