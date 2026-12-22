@@ -18,6 +18,7 @@
     '#menu .board { width:100%; border-collapse:collapse; } #menu .board th { text-align:left; color:var(--mut); font-size:.85rem; font-weight:700; padding:6px 8px; } #menu .board td { padding:10px 8px; border-top:1px solid var(--line); }',
     '#menu .board .n { text-align:right; font-variant-numeric:tabular-nums; } #menu .board th:first-child, #menu .board td:first-child { width:44px; }',
     '#menu .board .me td { color:var(--hi); font-weight:700; background:var(--bg); } #menu .board .top3 { color:var(--acc); font-weight:700; }',
+    '#menu .xm { margin:12px 0 0; }',
     '#menu .xn { margin:10px 0 0; color:var(--mut); font-size:.85rem; }',
     '#menu .fbn { margin:6px 0 0; padding:10px 14px; border-left:3px solid var(--acc); background:var(--panel); border-radius:0 10px 10px 0; font-size:.9rem; } #menu .fbn b { color:var(--acc); } #menu .fbn p { margin:2px 0 0; white-space:pre-line; }',
     '#menu .fbe { margin-top:6px; } #menu .fbe summary { min-height:44px; display:flex; align-items:center; cursor:pointer; color:var(--acc); font-weight:700; font-size:.9rem; }',
@@ -36,6 +37,8 @@
   /* ---------- leaderboards ---------- */
   // The last copy on this device shows at once; a fresh one is fetched when the page has settled, at most once a minute.
   var B = null, KEY = '', AT = 0, FAIL = false, S = { sec: '', tab: 'cls', yr: '', per: 'week', kind: '', dk: '', db: '' }, KS = '';
+  var FULL = false;   // the home shows the top three and the pupil's own place; one press shows every board
+  function openBoards() { if (!FULL) { FULL = true; drawBoards(); } }
   function boardsHtml() { return '<section class="boards" id="boards" tabindex="-1" data-grp="Leaderboards"><h2>Leaderboards</h2><div id="boardsIn" aria-live="polite"></div></section>'; }
   function mountBoards(m, ks) {
     if (!$('boardsIn')) return;
@@ -57,6 +60,7 @@
     function set(f, items) { return items.length < 2 ? '' : '<div class="bt-set">' + items.map(function (x) { return '<button type="button" class="xb" aria-pressed="' + (S[f] === x[0]) + '" data-lb="' + f + ':' + esc(x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>'; }
     function rows() { return '<div class="bt-row">' + [].slice.call(arguments).join('') + '</div>'; }
     function table(h, list, cols) {
+      if (list && !FULL) list = list.filter(function (x, i) { return i < 3 || x.me; });
       return list && list.length ? '<table class="board"><tr>' + h.map(function (y, i) { return '<th' + (i > 1 ? ' class="n"' : '') + '>' + y + '</th>'; }).join('') + '</tr>' + list.map(function (x) {
         return '<tr' + (x.me ? ' class="me"' : '') + '><td' + (x.rank <= 3 ? ' class="top3"' : '') + '>' + esc(x.rank) + '</td><td>' + esc(x.who) + (x.me ? ' (you)' : '') + '</td>' + cols(x).map(function (c) { return '<td class="n">' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>'
         : '<p class="muted">No scores yet. Be the first!</p>'; }
@@ -79,7 +83,10 @@
       h += (L.cls ? rows(set('tab', [['cls', 'My class (' + L.cls + ')'], ['school', 'Whole school']])) : '') + table(['Place', 'Pupil', 'Points'], S.tab === 'school' ? l.school : l.cls, pts);
       note = '1 point for each question right first time and each test question right. Retries do not score.';
     }
-    el.innerHTML = h + '<p class="xn">' + esc(note) + '</p>';
+    if (FULL) { el.innerHTML = h + '<p class="xn">' + esc(note) + '</p>'; return; }
+    var t = h.slice(h.indexOf('<table') < 0 ? h.indexOf('<p class="muted">') : h.indexOf('<table'));   // the board alone, without the choices above it
+    var what = S.sec === 'ks3' ? { y7: 'Year 7', y8: 'Year 8', ks3: 'Years 7 and 8' }[S.yr] + ', ' + (S.kind === 'lat' ? 'theory and listening' : 'KS3 Theory') + (S.per === 'week' ? ', this week' : ', all time') : S.sec === 'dict' ? 'Dictation' : S.tab === 'school' ? 'Whole school' : 'My class (' + L.cls + ')';
+    el.innerHTML = '<p class="muted">' + esc(what) + '</p>' + t + '<p class="xm"><button type="button" class="xb" data-lbfull>Show all leaderboards</button></p>';
   }
 
   /* ---------- comments from Mr Masiyakurima: a pupil reads them under the card; in mirror view he writes them there ---------- */
@@ -156,8 +163,9 @@
   document.addEventListener('change', function (ev) { var t = ev.target; if (t.id === 'disC') FC = t.value; else if (t.id === 'disW') FW = t.value; else return; drawDis(); var k = $(t.id); if (k) k.focus(); });
   document.addEventListener('toggle', function (ev) { var k = ev.target.getAttribute && ev.target.getAttribute('data-fbk'); if (k) OPEN[k] = ev.target.open; }, true);
   document.addEventListener('click', function (ev) {
-    var t = ev.target.closest && ev.target.closest('#menu [data-lb],#menu [data-lbretry],#menu [data-fbsave],#menu [data-fbnow],#menu [data-dis],#menu [data-dec]'); if (!t) return;
+    var t = ev.target.closest && ev.target.closest('#menu [data-lb],#menu [data-lbfull],#menu [data-lbretry],#menu [data-fbsave],#menu [data-fbnow],#menu [data-dis],#menu [data-dec]'); if (!t) return;
     var m = M() || {}, p, s;
+    if (t.hasAttribute('data-lbfull')) { openBoards(); s = document.querySelector('#boardsIn [data-lb]'); if (s) s.focus({ preventScroll: true }); return; }
     if (t.hasAttribute('data-lb')) { p = t.getAttribute('data-lb').split(':'); S[p[0]] = p[1]; drawBoards(); s = document.querySelector('#boardsIn [data-lb="' + p.join(':') + '"]'); if (s) s.focus({ preventScroll: true }); return; }
     if (t.hasAttribute('data-lbretry')) { AT = 0; FAIL = false; return mountBoards(m, KS); }
     if (t.hasAttribute('data-dis')) { disOpen = !disOpen; t.setAttribute('aria-expanded', disOpen); drawDis(); if (disOpen) loadDis(); return; }
@@ -203,5 +211,5 @@
     draw(); api('profileMenu').then(function (x) { P = x || P; draw(); }, function () {});
   }
 
-  window.SMMA_EXTRA = { boardsHtml: boardsHtml, comment: comment, mirrorTools: mirrorTools, checks: checks, teacherCards: teacherCards, teacherPanel: teacherPanel, mount: mount, profile: profile };
+  window.SMMA_EXTRA = { boardsHtml: boardsHtml, comment: comment, mirrorTools: mirrorTools, checks: checks, teacherCards: teacherCards, teacherPanel: teacherPanel, mount: mount, profile: profile, openBoards: openBoards };
 })();

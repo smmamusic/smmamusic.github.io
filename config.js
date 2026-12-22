@@ -52,7 +52,7 @@ window.SMMA_CONFIG = {
   });
   // 20 Dec 2026 (UI overhaul step 4): smma.css is the one style file for every page, in the home's colours (on for everyone).
   // ?style=old goes back to the styles above in this browser, ?style=new returns to smma.css.
-  var SHEET = new URL('smma.css?v=7', (document.currentScript && document.currentScript.src) || location.href).href, NEW = true;
+  var SHEET = new URL('smma.css?v=8', (document.currentScript && document.currentScript.src) || location.href).href, NEW = true;
   try { var q = /[?&]style=(new|old)\b/.exec(location.search); if (q) localStorage.setItem('smma-style', q[1]); NEW = localStorage.getItem('smma-style') !== 'old'; } catch (e) {}
   // the file's text is put in each page as a <style>, so it can be kept last without being fetched again
   // A page inside the app takes the copy the app window already has, so it is never drawn in its old colours first (22 Dec 2026).

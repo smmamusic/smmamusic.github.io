@@ -115,7 +115,7 @@ html body.dc .play { background: none !important; }
 /* names and totals were white on white in light mode: these pages call the heading colour --white */
 html:not(.dark) { --white: #0e1b33 !important; --amber: #b45309 !important; --green: #15803d !important; }
 /* the bar is dark in both modes, so what stands on it keeps the dark-mode colours */
-header.bar, body > .top { --ink: #e2e8f0 !important; --white: #fff !important; --line: #1f2937 !important; --muted: #94a3b8 !important; --mute: #94a3b8 !important; --cyan: #d4af37 !important; }
+header.bar, #menu .hbar, body > .top { --ink: #e2e8f0 !important; --white: #fff !important; --line: #1f2937 !important; --muted: #94a3b8 !important; --mute: #94a3b8 !important; --cyan: #d4af37 !important; }
 header.bar { background: #0b0f19 !important; border-color: #1f2937 !important; color: #e2e8f0; }
 .pill { font-size: 14px !important; font-weight: 700 !important; min-height: 44px; padding: 0 14px !important; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px !important; box-sizing: border-box; }
 header.bar .more .mm a { font-size: 15px !important; min-height: 44px; display: flex; align-items: center; }
