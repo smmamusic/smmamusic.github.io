@@ -3,7 +3,8 @@
    - The banner is the bar at the top that is showing (question bar, or the page's own). Where a page has none, or it has been scrolled out of view,
      the button waits at the bottom right, so the question being read is still the one sent.
    - Pupils, and the mirror view of a pupil, never see it, and the server checks the account again (saveQuestionReview, QuestionReview.gs).
-   - Sent: the game, the question, everything on screen with it, and a picture of any drawn notation (the theory
+   - The press opens a small box to say why, which may be left empty.
+   - Sent: the game, the reason, the question, everything on screen with it, and a picture of any drawn notation (the theory
      questions are made up afresh each time, so the picture is the only record of them).
    - It goes to the Sheet in the private Drive folder "Check these questions". With no connection it is kept here and sent later.
    - The same question is sent once only. Its report ID is made from the question itself, so this device refuses a second press
@@ -42,7 +43,7 @@
       st ? st.innerHTML.replace(/ (class|style|id)="[^"]*"/g, '') : ''].join('|'));
   }
   function spot(x) { return x.e.querySelector('.question, .qtext, .q, .clue-bar') || x.e; }
-  function already(x) { return here.get(spot(x)) === x.q || sent().indexOf(x.key) >= 0; }
+  function already(x) { return here.get(x.at) === x.q || sent().indexOf(x.key) >= 0; }
 
   /* ---------- what is on screen ---------- */
   function game(w, d) {
@@ -97,14 +98,14 @@
     } catch (x) { return ''; }
   }
 
-  /* ---------- the button: one press sends the question on screen ---------- */
-  // Where several questions share a page, the press lists them (the one in view is marked) and choosing one sends it.
+  /* ---------- the button: a press opens a small box to say why, then Send ---------- */
+  // Where several questions share a page, the press lists them (the one in view is marked) and one is chosen first.
   var CSS = ':host{all:initial}*{box-sizing:border-box;font-family:Arial,Arimo,sans-serif}[hidden]{display:none!important}button{font:inherit;color:inherit;cursor:pointer}' +
     '.go,.f,.m{color:#0f172a;background:#fff;border:1px solid #6b7280;font-size:15px;line-height:1.4}.f,.m{position:fixed;right:12px;bottom:calc(var(--up,12px) + 52px);z-index:2147482100;box-shadow:0 2px 10px rgba(0,0,0,.3)}' +
     '.go{position:fixed;right:12px;bottom:var(--up,12px);z-index:2147482100;box-shadow:0 2px 10px rgba(0,0,0,.3);min-height:44px;padding:0 16px;border-radius:22px;font-weight:700;white-space:nowrap}.go:disabled{opacity:.7}.m{margin:0;max-width:min(380px,calc(100vw - 24px));padding:10px 14px;border-radius:10px}.m:empty{display:none}' +
     '.f{width:min(420px,calc(100vw - 24px));max-height:min(520px,calc(100vh - 76px - var(--up,12px)));overflow:auto;border-radius:14px;padding:14px;display:grid;gap:8px}h2{margin:0;font-size:17px}' +
-    '.f button{min-height:44px;padding:8px 12px;border:1px solid #6b7280;border-radius:10px;background:transparent;text-align:left}.f .on{border:2px solid #1d4ed8;font-weight:700}.f [aria-disabled]{opacity:.6}.f .x{text-align:center}' +
-    '.d :is(.go,.f,.m){background:#141b2b;color:#e8edf5;border-color:#7f8aa0}.d .f button{border-color:#7f8aa0}.d .f .on{border-color:#06afd9}' +
+    '.f button{min-height:44px;padding:8px 12px;border:1px solid #6b7280;border-radius:10px;background:transparent;text-align:left}.f .on{border:2px solid #1d4ed8;font-weight:700}.f [aria-disabled]{opacity:.6}.f .x{text-align:center}.qq{margin:0;font-weight:700;overflow-wrap:anywhere;white-space:pre-line}textarea{width:100%;font:inherit;font-size:16px;color:inherit;background:transparent;border:1px solid #6b7280;border-radius:10px;padding:8px 10px;resize:vertical}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.f .send{background:#0b1a33;border-color:#0b1a33;color:#fff;font-weight:700}' +
+    '.d :is(.go,.f,.m){background:#141b2b;color:#e8edf5;border-color:#7f8aa0}.d .f button,.d textarea{border-color:#7f8aa0}.d .f .send{background:#d4af37;border-color:#d4af37;color:#0b0f19}.d .f .on{border-color:#06afd9}' +
     // in the banner: drawn like the banner's other buttons; the list and the message open just below it
     '.r.b .go{position:static;width:100%;box-shadow:none;border-radius:10px;padding:0 14px;font-size:14px;color:#fff;background:rgba(9,13,22,.3);border-color:rgba(255,255,255,.42)}.r.b .go:hover{border-color:#d4af37}' +
     '.r.b :is(.f,.m){top:var(--dn,80px);right:var(--rt,12px);bottom:auto}.r.b .f{max-height:min(520px,calc(100vh - var(--dn,80px) - var(--up,12px)))}' +
@@ -130,22 +131,32 @@
     function report(x) {
       var G = game(w, d), short = x.q.replace(/\n/g, ' '); short = short.length > 90 ? short.slice(0, 90) + '\u2026' : short;
       if (already(x)) return say('You have already sent this question: ' + short);
-      var p = spot(x); mark(x.key, true); here.set(p, x.q);
-      var o = { rid: x.key, at: Date.now(), game: G.id, title: G.title, where: x.where, ref: x.ref, q: x.q, screen: x.text, pic: x.pic };
+      var p = x.at; mark(x.key, true); here.set(p, x.q);
+      var o = { rid: x.key, at: Date.now(), game: G.id, title: G.title, where: x.where, ref: x.ref, q: x.q, why: x.why || '', screen: x.text, pic: x.pic };
       go.disabled = true; say('Sending\u2026');
       send(o).then(function () { go.disabled = false; say('Sent to Check these questions: ' + short); }, function () {
         go.disabled = false; var B = box(); B.push(o); if (!keep(B)) { o.pic = ''; if (!keep(B)) { mark(x.key, false); here.delete(p); return say('That did not send. Please press again.'); } }
         say('Kept on this device. It will be sent as soon as the server answers.'); });
+    }
+    function ask(x) {   // the small box: why this question needs looking at
+      if (already(x)) { if (!f.hidden) close(); return report(x); }
+      f.setAttribute('aria-label', 'Review this question');
+      f.innerHTML = '<p class="qq"></p><label for="why">Why does it need looking at?</label><textarea id="why" rows="3" maxlength="1000"></textarea><div class="two"><button type="button" class="x">Cancel</button><button type="button" class="x send">Send</button></div>';
+      f.querySelector('.qq').textContent = x.q.length > 160 ? x.q.slice(0, 160) + '\u2026' : x.q;
+      var t = f.querySelector('textarea'), done = function () { x.why = t.value.trim(); close(); report(x); };
+      f.querySelector('.x').onclick = close; f.querySelector('.send').onclick = done;
+      t.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); done(); } };
+      clearTimeout(timer); m.textContent = ''; f.hidden = false; lift(); t.focus();
     }
     go.onclick = function () {
       if (!f.hidden) return close();
       var L = list(d).slice(0, 200), at = nearest(L, w);
       // taken now, so a timed page that moves on does not change what is sent
       var id = game(w, d).id;
-      L.forEach(function (x, i) { x.key = same(x, id); x.text = words(x.e); x.where = where(d, x.e); x.pic = Math.abs(i - at) < 4 ? picture(x.e, w) : ''; });
-      if (L.length === 1) return report(L[0]);
-      f.innerHTML = '<h2>Which question?</h2>';
-      L.forEach(function (x, i) { var b = d.createElement('button'); b.type = 'button'; b.textContent = (already(x) ? 'Already sent: ' : '') + x.q.slice(0, 160); if (already(x)) b.setAttribute('aria-disabled', 'true'); if (i === at) b.className = 'on'; b.onclick = function () { close(); report(x); }; f.appendChild(b); });
+      L.forEach(function (x, i) { x.key = same(x, id); x.at = spot(x); x.text = words(x.e); x.where = where(d, x.e); x.pic = Math.abs(i - at) < 4 ? picture(x.e, w) : ''; });
+      if (L.length === 1) return ask(L[0]);
+      f.setAttribute('aria-label', 'Which question?'); f.innerHTML = '<h2>Which question?</h2>';
+      L.forEach(function (x, i) { var b = d.createElement('button'); b.type = 'button'; b.textContent = (already(x) ? 'Already sent: ' : '') + x.q.slice(0, 160); if (already(x)) b.setAttribute('aria-disabled', 'true'); if (i === at) b.className = 'on'; b.onclick = function () { ask(x); }; f.appendChild(b); });
       var c = d.createElement('button'); c.type = 'button'; c.className = 'x'; c.textContent = 'Cancel'; c.onclick = close; f.appendChild(c);
       m.textContent = ''; f.hidden = false; lift(); f.querySelector('.on').focus();
     };
