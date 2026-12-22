@@ -107,6 +107,11 @@
     const say=x=>x.status==="Open"?"Waiting for Mr M to check":x.status==="Accepted"?"Mr M agreed – your mark has been added. Well spotted!":"Mr M checked it. "+(x.reason?esc(x.reason):"Keep going – have another look at the mark scheme answer.");
     return `<div class="fbnote" style="margin:8px 0"><b>Answers you asked Mr M to check</b>${L.slice(0,6).map(x=>`<p style="margin:4px 0">${esc(x.work)}${x.n?" · Question "+esc(x.n):""}: “${esc(x.ans)}” – ${say(x)}</p>`).join("")}</div>`; }
   function askBtn(){ return `<span class="askwrap" style="display:block;margin-top:6px"><button class="btn ghost askm" type="button">Ask Mr M to check</button> <span class="askms note"></span></span>`; }
+  // 22 Dec 2026 (Ngoni): what the mark scheme says, word for word as the marking uses it, under every wrong typed answer
+  function msHtml(m){ const or=l=>esc(l[0])+(l.length>1?` <span class="note">or ${l.slice(1).map(esc).join(", ")}</span>`:"");
+    return `<b>What the mark scheme says</b>`+(m.points?`<p style="margin:4px 0">${m.marks} marks, one for each of these${m.ordered?", in this order":""}:</p><ol style="margin:4px 0;padding-left:22px">${m.points.map(l=>`<li>${or(l)}</li>`).join("")}</ol>${m.points.length>m.marks?`<p style="margin:4px 0">Any ${m.marks} of them earn full marks.</p>`:""}`
+      :`<p style="margin:4px 0">1 mark for: <b style="display:inline">${esc(m.answer)}</b></p>${m.accept.length?`<p style="margin:4px 0">Also accepted: ${m.accept.map(esc).join(", ")}</p>`:""}`); }
+  function msLoad(box,qid){ if(!box) return; run("getMarkScheme",qid).then(m=>{ if(document.body.contains(box)) box.innerHTML=msHtml(m); }).catch(()=>{ box.remove(); }); }
   function wireAsk(root,qid,ans,where,gid){ const b=root&&root.querySelector(".askm"); if(!b) return; const st=root.querySelector(".askms");
     b.addEventListener("click",()=>{ b.disabled=true; st.textContent="Sending…"; (gid?run0("submitDispute",gid,qid,ans,where):run("submitDispute",qid,ans,where)).then(r=>{ st.textContent=(r&&r.msg)||"Sent to Mr M"; b.remove(); }).catch(e=>{ st.textContent=String(e.message||e); b.disabled=false; }); }); }
   function showDisputes(){ audio.pause(); WHERE="Disputed answers"; $("#card").innerHTML='<p class="spin">Loading…</p>';

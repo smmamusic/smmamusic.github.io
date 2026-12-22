@@ -164,13 +164,14 @@ window.SMMA_HOST=function(slug){try{localStorage.setItem('smma-host','1')}catch(
   // Each resource has its own address (smmamusic.github.io/#/pathetique): it can be put in a Satchel One task, and a refresh stays on the page.
   function slugOf(u) {
     try { var x = new URL(u, location.href), n = CFG.native || {}, q = x.searchParams, keys = [];
-      if (x.origin === location.origin) { for (var k in n) if (new URL(n[k], location.href).href === x.href) return k; return ''; }
+      if (x.origin === location.origin) { if (q.get('g') === 'deepcuts') return q.get('lv') === 'gcse' ? 'krilliongcse' : 'krillion'; for (var k in n) if (new URL(n[k], location.href).href === x.href) return k; return ''; }
       q.forEach(function (v, k) { if (k !== 'shell') keys.push(k); });
+      if (q.get('g') === 'deepcuts') return q.get('lv') === 'gcse' ? 'krilliongcse' : 'krillion';
       if (keys.length !== 1) return ''; if (keys[0] === 'g' && n[q.get('g')]) return q.get('g'); if (keys[0] === 'p' && q.get('p') === 'home' && n.home) return 'home'; } catch (e) {}
     return '';
   }
   function addr(s) { return location.pathname + location.search + (s ? '#/' + s : ''); }
-  function slugUrl(s) { var n = CFG.native || {}; return /^[a-z0-9]{1,30}$/.test(s) && Object.prototype.hasOwnProperty.call(n, s) ? url + (s === 'home' ? '?p=home' : '?g=' + s) : ''; }
+  function slugUrl(s) { var n = CFG.native || {}; if (s === 'krillion' || s === 'krilliongcse') return url + '?g=deepcuts' + (s === 'krillion' ? '' : '&lv=gcse'); return /^[a-z0-9]{1,30}$/.test(s) && Object.prototype.hasOwnProperty.call(n, s) ? url + (s === 'home' ? '?p=home' : '?g=' + s) : ''; }
   var wantedSlug = (/^#\/([a-z0-9]+)$/.exec(location.hash) || [])[1] || '', wanted = slugUrl(wantedSlug);
   if (location.hash) try { history.replaceState(null, '', addr('')); } catch (x) {}
   function openWanted() { if (!wanted) return; var w = wanted; wanted = ''; window.SMMA_OPEN(w); }
@@ -196,7 +197,7 @@ window.SMMA_HOST=function(slug){try{localStorage.setItem('smma-host','1')}catch(
       if (!m) return;
       if (m.needProfile) { try { localStorage.removeItem(MKEY); } catch (x) {} hideCover(); return SMMA_EXTRA.profile(m, loadMenu); }   // first visit: name and class
       if (!m.mirror) try { localStorage.setItem(MKEY, JSON.stringify({ m: strip(m), p: p ? { sets: p.sets, krillion: p.krillion, krillionGcse: p.krillionGcse } : null })); } catch (x) {}
-      flushOld(m);
+      flushOld(m); keepKrillion(m, p);
       if (!pending && !document.body.classList.contains('paged')) { SMMA_MENU.draw(m, p, true); hideCover(); openWanted(); }
       else SMMA_MENU.last = [m, p, true];
       warm(m);
@@ -208,6 +209,33 @@ window.SMMA_HOST=function(slug){try{localStorage.setItem('smma-host','1')}catch(
   // A game moved to GitHub keeps no link to answers its old Apps Script page could not send. Once per device, that old page
   // is opened out of sight for 25 seconds, so it resends anything it was still holding, exactly as it would on the pupil's next visit.
   var SETWORK_ = ['pathetique', 'brandenburg', 'purcell', 'wenlock', 'festeburg', 'psycho', 'killerqueen', 'starwars', 'defyinggravity', 'houndsoflove', 'claraschumann', 'revolver', 'pine', 'berlioz', 'batman', 'release', 'breathing', 'samba', 'estampes', 'riteofspring', 'petals', 'oola'];
+  // Music Krillion's records (22 Dec 2026): its Endless best, today's dives and unsent answers were kept on this device by the old
+  // Google copy of the game. Once per device they are copied into the app; the best of the two is kept, nothing is overwritten.
+  var KEEP = 'smma-krillion-kept';
+  function keepKrillion(m, p) {
+    try { if (localStorage.getItem(KEEP) || m.mirror || !p || !(p.krillion || p.krillionGcse)) return; } catch (e) { return; }
+    var f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden';
+    function inside(w) { try { for (var i = 0; w && i < 5; i++) { if (w === f.contentWindow) return true; if (w === w.parent) break; w = w.parent; } } catch (e) {} return false; }
+    function got(e) {
+      var d = e.data || {}; if (d.type !== 'smma-keep' || !/^https:\/\/[\w-]+\.googleusercontent\.com$/.test(e.origin) || !inside(e.source)) return;
+      window.removeEventListener('message', got);
+      try {
+        var V = d.items || {}, num = function (x) { return Number(JSON.parse(x || '0')) || 0; };
+        Object.keys(V).forEach(function (k) { var v = String(V[k]).slice(0, 5000);
+          if (/^dcg?:best2$/.test(k)) localStorage.setItem(k, JSON.stringify(Math.max(num(v), num(localStorage.getItem(k)))));
+          else if (/^dcg?:(mins|(day|w):[\d-]{10})$/.test(k) && localStorage.getItem(k) === null) { JSON.parse(v); localStorage.setItem(k, v); } });
+        var out = []; try { out = JSON.parse(V['dc:out'] || '[]'); } catch (x) {}
+        var ans = out.filter(function (j) { return j && j.fn === 'dcSaveAnswer' && j.a; }).map(function (j) { return j.a; });
+        if (ans.length) SMMA_API.save('dcSaveAnswers', ans.slice(0, 400));
+        out.forEach(function (j) { if (j && j.fn === 'dcFinish' && j.a) SMMA_API.save('dcFinish', j.a); });
+        localStorage.setItem(KEEP, String(Date.now()));
+        e.source.postMessage({ type: 'smma-keep-ok' }, e.origin);
+      } catch (x) {}
+      setTimeout(function () { f.remove(); }, 1000);
+    }
+    window.addEventListener('message', got); f.src = url + '?g=keep'; document.body.appendChild(f);
+    setTimeout(function () { window.removeEventListener('message', got); f.remove(); }, 30000);   // no answer: tried again on the next visit
+  }
   function flushOld(m) {
     var n = CFG.native || {}, todo = [];
     if (m.lat && Object.keys(n).some(function (k) { return /^k3/.test(k); })) todo.push('lat');
