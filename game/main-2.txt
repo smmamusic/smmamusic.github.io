@@ -232,6 +232,14 @@
   (function(){
     if(!GID||GID==="oola") return;
     let FS=null, at=0, open=false, zoom=false; const pg={};
+    // Wider listening (22 Dec 2026, Ngoni): the full score of each piece, chosen from the list at the top. In a wider listening round the piece comes up first.
+    // g = the game whose folder holds the pages (another set work's own score), otherwise this one
+    const pp=(a,n,m)=>Array.from({length:n-m+1},(_,i)=>a+String(m+i).padStart(a==="fs"?3:2,"0")+".png");
+    const WIDER=({
+      wenlock:[["x9","Schubert, Das Wandern",0,pp("fw_sch",1,1)],["x11","Fauré, Après un rêve",0,pp("fw_fau",2,1)],["x12","Butterworth, Is my team ploughing?",0,pp("fw_bw",2,1)]],
+      psycho:[["x9","Elfman, Batman vs the Circus","batman",pp("fs",19,9)],["x11","Saariaho, Petals","petals",pp("fs",9,1)],["x12","Stravinsky, The Rite of Spring: Introduction","riteofspring",pp("fs",14,1)]]
+    }[GID]||[]).map(w=>({r:w[0],work:w[1],g:w[2]||GID,pages:w[3]}));
+    let OWN=null;
     const st=document.createElement("style");
     st.textContent=`#fsBtn{position:fixed;right:14px;bottom:14px;z-index:60;font:inherit;font-weight:700;padding:10px 16px;border-radius:999px;border:1px solid var(--line,#888);background:var(--gold,#d4b84a);color:#111;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35)}
 #fsBtn[hidden]{display:none}
@@ -241,6 +249,7 @@
 #fsBox .fsh b{flex:1 1 200px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #fsBox .fsh button{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid #889;background:#1d2236;color:#fff;cursor:pointer}
 #fsBox .fsh button:disabled{opacity:.4;cursor:default}
+#fsBox .fsh select{font:inherit;font-weight:700;flex:1 1 200px;min-width:0;max-width:460px;padding:7px 10px;border-radius:8px;border:1px solid #889;background:#1d2236;color:#fff}
 #fsBox .fsn{min-width:96px;text-align:center}
 #fsBox .fsb{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 8px 12px;touch-action:pan-x pan-y pinch-zoom}
 #fsBox .fsb img{display:block;margin:0 auto;background:#fff;width:100%;max-width:1000px;height:auto;border-radius:4px}
@@ -252,16 +261,20 @@
     box.innerHTML=`<div class="fsh"><b id="fsT">Score</b><button type="button" id="fsP" aria-label="Previous page">‹ Previous</button><span class="fsn" id="fsN"></span><button type="button" id="fsX" aria-label="Next page">Next ›</button><button type="button" id="fsZ">Zoom</button><button type="button" id="fsC" aria-label="Close the score">Close ✕</button></div><div class="fsb" id="fsB"><p class="fsw">Loading the score…</p></div>`;
     document.body.appendChild(btn); document.body.appendChild(box);
     const B=box.querySelector("#fsB"), N=box.querySelector("#fsN"), P=box.querySelector("#fsP"), X=box.querySelector("#fsX"), Z=box.querySelector("#fsZ");
-    const load=f=>pg[f]||(pg[f]=run("getScore",f).catch(e=>{ delete pg[f]; throw e; }));
+    const load=f=>{ const g=FS.g||GID, k=g+"/"+f; return pg[k]||(pg[k]=run0("getScore",g,f).catch(e=>{ delete pg[k]; throw e; })); };
     function show(i){
       if(!FS||!FS.pages.length) return; at=Math.max(0,Math.min(FS.pages.length-1,i));
       N.textContent="Page "+(at+1)+" of "+FS.pages.length; P.disabled=at===0; X.disabled=at===FS.pages.length-1;
       const f=FS.pages[at]; B.innerHTML='<p class="fsw">Loading page '+(at+1)+'…</p>'; B.scrollTop=0; B.scrollLeft=0;
-      load(f).then(src=>{ if(FS.pages[at]!==f) return; B.innerHTML='<img alt="Score, page '+(at+1)+' of '+FS.pages.length+'">'; B.querySelector("img").src=src; })
-        .catch(()=>{ if(FS.pages[at]===f) B.innerHTML='<p class="fsw">This page could not load. Check the connection and press Next or Previous to try again.</p>'; });
+      const S0=FS; load(f).then(src=>{ if(FS!==S0||FS.pages[at]!==f) return; B.innerHTML='<img alt="Score, page '+(at+1)+' of '+FS.pages.length+'">'; B.querySelector("img").src=src; })
+        .catch(()=>{ if(FS===S0&&FS.pages[at]===f) B.innerHTML='<p class="fsw">This page could not load. Check the connection and press Next or Previous to try again.</p>'; });
       [at+1,at-1].forEach(j=>{ if(j>=0&&j<FS.pages.length) load(FS.pages[j]).catch(()=>{}); });
     }
-    function openFs(){ open=true; box.hidden=false; document.body.style.overflow="hidden"; if(FS) show(at); }
+    // the piece for the question on screen: its own round, also when the question comes back in a practice list
+    function wide(){ if(!WIDER.length) return null; const i=$("#card [data-wr]"), q=cur&&cur.list&&cur.list[cur.pos], id=String(i?i.dataset.wr:q&&(q.id||q)||cur&&cur.round||""), m=/^x\d+/.exec(id); return m?WIDER.find(w=>w.r===m[0])||null:null; }
+    let lastW;
+    function pick(w){ if(FS===w) return; FS=w; at=0; const s=box.querySelector("#fsW"); if(s) s.value=String(w===OWN?-1:WIDER.indexOf(w)); if(open) show(0); }
+    function openFs(){ const w=wide(); if(OWN&&w!==lastW){ lastW=w; pick(w||OWN); } open=true; box.hidden=false; document.body.style.overflow="hidden"; if(FS) show(at); }
     function closeFs(){ open=false; box.hidden=true; document.body.style.overflow=""; }
     btn.addEventListener("click",openFs);
     box.querySelector("#fsC").addEventListener("click",closeFs);
@@ -274,7 +287,11 @@
     B.addEventListener("touchstart",e=>{ two=e.touches.length>1; sx=e.touches[0].clientX; sy=e.touches[0].clientY; },{passive:true});
     B.addEventListener("touchend",e=>{ if(two||zoom||(window.visualViewport&&window.visualViewport.scale>1.05)) return; const t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy;
       if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy)) show(at+(dx<0?1:-1)); },{passive:true});
-    run("getFullScore").then(r=>{ FS=r||{pages:[]}; if(!FS.pages.length) return; box.querySelector("#fsT").textContent="Score – "+(FS.work||""); btn.hidden=false; if(open) show(at); }).catch(()=>{});
+    run("getFullScore").then(r=>{ OWN=FS=r||{pages:[]}; if(!FS.pages.length) return; lastW=null;
+      if(WIDER.length){ const s=document.createElement("select"); s.id="fsW"; s.setAttribute("aria-label","Choose a score");
+        s.innerHTML=`<option value="-1">${esc(FS.work||"Set work")}</option><optgroup label="Wider listening">${WIDER.map((w,i)=>`<option value="${i}">${esc(w.work)}</option>`).join("")}</optgroup>`;
+        s.addEventListener("change",()=>pick(s.value==="-1"?OWN:WIDER[+s.value])); box.querySelector("#fsT").replaceWith(s); }
+      else box.querySelector("#fsT").textContent="Score – "+(FS.work||""); btn.hidden=false; if(open) show(at); }).catch(()=>{});
   })();
 
   // ---------- extension tests (24 Nov 2026): the five tests sit under the sections, not behind a separate button ----------
@@ -293,7 +310,7 @@
   function introHtml(r){ const I=r.intro||{}, L=a=>(a||[]).length?`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"";
     return `${I.about?`<h3 class="sub-h">About the piece</h3><p>${esc(I.about)}</p>`:""}${I.link?`<h3 class="sub-h">Why it links to the set work</h3><p>${esc(I.link)}</p>`:""}${(I.common||[]).length?`<h3 class="sub-h">What it has in common with the set work</h3>${L(I.common)}`:""}${(I.differ||[]).length?`<h3 class="sub-h">How it is different</h3>${L(I.differ)}`:""}${(I.listen||[]).length?`<h3 class="sub-h">Listen out for</h3>${L(I.listen)}`:""}${(I.words||[]).length?`<p class="note"><b>Key words:</b> ${I.words.map(esc).join(" · ")}</p>`:""}`; }
   function showIntro(r,go){ audio.pause(); WHERE=r.title||"Introduction";
-    $("#card").innerHTML=`<p class="question">${esc(r.title||"")}</p><p class="note">Read this first. It tells you about the piece and how it links to the set work – the questions build on it.</p>${introHtml(r)}<div class="nav"><button class="btn" id="goIntro" type="button">Start the questions</button></div>`;
+    $("#card").innerHTML=`<p class="question" data-wr="${esc(r.id)}">${esc(r.title||"")}</p><p class="note">Read this first. It tells you about the piece and how it links to the set work – the questions build on it.</p>${introHtml(r)}<div class="nav"><button class="btn" id="goIntro" type="button">Start the questions</button></div>`;
     $("#goIntro").addEventListener("click",go); $("#card").scrollIntoView({behavior:"smooth",block:"start"}); }
   function showWlIntro(t){ audio.pause(); WHERE="Wider listening test "+(t-10); const R=(D.rounds||[]).filter(r=>r.intro&&/^Wider listening/.test(r.title||""));
     $("#card").innerHTML=`<p class="question">Wider listening test ${t-10}: before you start</p><p class="note">This test mixes questions on all the wider listening pieces below. Read about each piece and why it links to the set work, then start. One attempt per question.</p>${R.map(r=>`<details class="wlintro"><summary><b>${esc(String(r.title).replace(/^Wider listening \d+ · /,""))}</b></summary>${introHtml(r)}</details>`).join("")}<div class="nav"><button class="btn ghost" id="tbk" type="button">Back</button><button class="btn" id="goWT" type="button">Start the test</button></div>`;
