@@ -19,6 +19,8 @@
   var CFG = window.SMMA_CONFIG, BASE = CFG.execUrl, OUTBOX = 'smma-outbox-v1', CACHE = 'smma-cache-v1:', TOKEN = 'smma-signin-v1';
   var DIRECT = !!(CFG.apiUrl && CFG.clientId);
   var frame = null, target = null, targetOrigin = '*', ready = false, waiters = [], calls = {}, seq = 0, flushing = false;
+  // Shown inside the school Google page (…/exec?g=app, for iPhone, iPad and Safari): that page passes each call on, so no hidden frame is needed
+  var HOSTED = !DIRECT && window.parent !== window && /[?&]host=1(&|$)/.test(location.search);
   var ORIGIN_RX = /(^https:\/\/script\.google\.com$)|(\.googleusercontent\.com$)/;
 
   function ls(k, v) {
@@ -40,6 +42,10 @@
   }
   function mount() {
     ready = false; target = null;
+    if (HOSTED) {
+      var n = 0; (function ping() { if (ready || n++ > 60) return; try { window.parent.postMessage({ type: 'smma-rpc-ping' }, '*'); } catch (x) {} setTimeout(ping, 500); })();
+      return;
+    }
     if (frame) frame.remove();
     frame = document.createElement('iframe');
     frame.id = 'rpc'; frame.title = 'data bridge'; frame.setAttribute('aria-hidden', 'true');
@@ -48,9 +54,9 @@
     document.body.appendChild(frame);
   }
   window.addEventListener('message', function (e) {
-    if (DIRECT || !ORIGIN_RX.test(e.origin) || !frame || !inside(e.source, frame.contentWindow)) return;
+    if (DIRECT || !ORIGIN_RX.test(e.origin) || (HOSTED ? e.source !== window.parent : !frame || !inside(e.source, frame.contentWindow))) return;
     var d = e.data || {};
-    if (d.type === 'smma-rpc-ready') { target = e.source; targetOrigin = e.origin; setReady(); }
+    if (d.type === 'smma-rpc-ready' && !(HOSTED && ready)) { target = e.source; targetOrigin = e.origin; setReady(); }
     if (d.type === 'smma-rpc-result' && calls[d.id]) {
       var c = calls[d.id]; delete calls[d.id]; clearTimeout(c.t);
       d.ok ? c.res(d.value) : c.rej(new Error(d.error || 'Server error'));
@@ -204,6 +210,7 @@
     ready: function () { return ready; },
     reconnect: DIRECT ? function () { if (current()) signedIn(); else { ready = false; renew(); } } : mount,
     direct: DIRECT,
+    hosted: HOSTED,
     user: function () { var s = DIRECT && current(); return s ? { email: s.email, name: s.name } : null; },
     signInButton: function (el) {
       if (!DIRECT || !el) return;

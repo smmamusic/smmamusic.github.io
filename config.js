@@ -18,7 +18,8 @@ window.SMMA_CONFIG = {
     live: 'app.html?g=live', vocab: 'app.html?g=vocab', compose: 'compose.html',
     dictation: 'dictation-go.html', gtheory: 'gtheory.html',
     staff: 'page.html?g=staff', assess: 'page.html?g=assess', portal: 'page.html?g=portal', home: 'page.html?p=home' },   // 20 Dec 2026 (UI overhaul step 5): Staff area, Assessment, Hand in work and Teacher home (…/exec?p=home) open inside the app: page.html asks the server for the page (smmaAppPage) and draws it here, so it is always the server's latest
-  nativeArgs: { staff: ['cls'] },   // the other address values these pages take with them (Staff area: the class to open)   // 18 Dec 2026: GCSE Theory (Years 10 and 11)   // 14 Dec 2026: Dictation opens the Apps Script page (…/exec?g=dictation) full window, so it works on every device
+  nativeArgs: (function () { var o = { staff: ['cls'] }; 'pathetique brandenburg purcell wenlock festeburg psycho killerqueen starwars defyinggravity houndsoflove claraschumann revolver pine berlioz batman release breathing samba estampes riteofspring petals'.split(' ').forEach(function (g) { o[g] = ['rv']; }); return o; })(),   // 22 Dec 2026: Practise now (?rv=topic) opens the app's own copy of the game
+  // nativeArgs: the other address values these pages take with them (Staff area: the class to open)   // 18 Dec 2026: GCSE Theory (Years 10 and 11)   // 14 Dec 2026: Dictation opens the Apps Script page (…/exec?g=dictation) full window, so it works on every device
   start: 'menu'   // 20 Dec 2026 (UI overhaul): everyone lands on the home drawn in the app (to do, grades, every resource for their key stage). 'portal' = the old Apps Script portal home first
 };
 
@@ -51,11 +52,13 @@ window.SMMA_CONFIG = {
   });
   // 20 Dec 2026 (UI overhaul step 4): smma.css is the one style file for every page, in the home's colours (on for everyone).
   // ?style=old goes back to the styles above in this browser, ?style=new returns to smma.css.
-  var SHEET = new URL('smma.css?v=3', (document.currentScript && document.currentScript.src) || location.href).href, NEW = true;
+  var SHEET = new URL('smma.css?v=4', (document.currentScript && document.currentScript.src) || location.href).href, NEW = true;
   try { var q = /[?&]style=(new|old)\b/.exec(location.search); if (q) localStorage.setItem('smma-style', q[1]); NEW = localStorage.getItem('smma-style') !== 'old'; } catch (e) {}
   // the file's text is put in each page as a <style>, so it can be kept last without being fetched again
+  // A page inside the app takes the copy the app window already has, so it is never drawn in its old colours first (22 Dec 2026).
   var TEXT = '';
-  if (NEW && window.fetch) fetch(SHEET).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { if (!t) return; TEXT = t;
+  try { if (window.parent !== window) TEXT = window.parent.SMMA_STYLE || ''; } catch (e) {}
+  if (NEW && !TEXT && window.fetch) fetch(SHEET).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { if (!t) return; TEXT = window.SMMA_STYLE = t;
     var docs = [document]; var f = document.querySelectorAll('iframe'); for (var i = 0; i < f.length; i++) { try { if (f[i].contentDocument) docs.push(f[i].contentDocument); } catch (e) {} }
     docs.forEach(function (d) { var k = d.getElementById('smma-font'); if (k && k.hasAttribute('data-smma')) k.textContent = TEXT; });
   }).catch(function () {});
@@ -88,7 +91,29 @@ window.SMMA_CONFIG = {
       if (TEXT && k.textContent !== TEXT) k.textContent = TEXT;
       var all = doc.querySelectorAll('style, link[rel=stylesheet]'); if (all[all.length - 1] !== k) (doc.body || doc.head).appendChild(k); } catch (e) {}
   }
-  function go() { add(document); frames(); last(document); var f = document.querySelectorAll('iframe'); for (var i = 0; i < f.length; i++) { try { last(f[i].contentDocument); } catch (e) {} } }
+  // 22 Dec 2026: every page shown in the app has the same way out, a Home button in its top bar. Several had none (KS3 Theory, GCSE
+  // Theory, the OOLAs, the harmony tests, the puzzles), and others called it Games menu, Main menu or Set works.
+  function toHome(e) {
+    var d = this.ownerDocument, c = d.getElementById('pclk'), on = !!(c && /\d/.test(c.textContent));   // time left shows only while a test is running
+    e.preventDefault(); e.stopPropagation();
+    if (on && !d.defaultView.confirm('Leave this timed test? The clock keeps running.')) return;
+    window.SMMA_OPEN(window.SMMA_CONFIG.execUrl);
+  }
+  function bar(doc) {
+    try {
+      if (typeof window.SMMA_OPEN !== 'function' || !doc.body) return;
+      var b = doc.querySelector('.smma-bar .in, body > .top, header.bar .in'), a, i, home = null, t;
+      a = doc.querySelectorAll('.smma-bar a, body > .top a, header.bar a, .fbar a.fback');
+      for (i = 0; i < a.length; i++) { t = a[i].textContent.trim();
+        if (a[i].className === 'fback') { if (t === '← Games') a[i].textContent = '← Home'; continue; }
+        if (a[i].id === 'allBtn') continue;
+        if (t === 'Set works' && home) { a[i].style.display = 'none'; continue; }
+        if (/^(← )?(Games menu|Main menu|All games)$/.test(t)) a[i].textContent = t = 'Home';
+        if (t === 'Home') home = home || a[i]; }
+      if (b && !home) { home = doc.createElement('a'); home.className = 'smma-home'; home.href = window.SMMA_CONFIG.execUrl; home.textContent = 'Home'; home.addEventListener('click', toHome); (b.querySelector('.wrap') || b).appendChild(home); }
+    } catch (e) {}
+  }
+  function go() { add(document); frames(); last(document); var f = document.querySelectorAll('iframe'); for (var i = 0; i < f.length; i++) { try { last(f[i].contentDocument); bar(f[i].contentDocument); } catch (e) {} } }
   if (document.head) go(); else document.addEventListener('DOMContentLoaded', go);
   document.addEventListener('DOMContentLoaded', go);
   document.addEventListener('load', function (e) { if (e.target && e.target.tagName === 'IFRAME') { try { add(e.target.contentDocument); } catch (x) {} } }, true);
