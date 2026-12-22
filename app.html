@@ -34,9 +34,9 @@ html.light,html.light body{background:#e8ebf1;color:#1f2937}</style>
   try { if (P !== window && P.location.origin === location.origin && P.SMMA_API && P.SMMA_OPEN) API = P.SMMA_API; } catch (e) {}
   if (!API) { location.replace('./'); return; }   // opened on its own: go through the app
 
-  var V = '20261208a';
-  var LOCAL = { oola13t: 'Y13 OOLA – Cadences and Intervals', oola12: 'Y12 OOLA', theory: 'Harmony and Tonality Tests',
-    puzzles: 'Interactive Games', compose: 'GCSE Composition Planner' };
+  var V = '20261222b';
+  var LOCAL = { oola13t: 'Y13 OOLA: cadences and intervals', oola12: 'Y12 OOLA', theory: 'Harmony and tonality tests',
+    puzzles: 'Set-work puzzles', compose: 'GCSE Composition Planner' };
   var C = P.SMMA_CONFIG || {}, q = {};
   new URLSearchParams(location.search).forEach(function (v, k) { if (k !== 'shell') q[k] = v; });
   var g = q.g || '';
@@ -44,7 +44,7 @@ html.light,html.light body{background:#e8ebf1;color:#1f2937}</style>
   function ready(title) { try { P.postMessage({ type: 'smma-portal-ready', title: title || document.title }, location.origin); } catch (e) {} }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fail(e) {
-    document.body.innerHTML = '<div class="msg"><p>This page could not open just now.</p><p style="opacity:.7;font-size:.9rem">' + esc(e && e.message || e) +
+    document.body.innerHTML = '<div class="msg"><p>This page could not open.</p><p style="opacity:.7;font-size:.9rem">' + esc(e && e.message || e) +
       '</p><button type="button" id="again">Try again</button></div>';
     document.getElementById('again').onclick = function () { location.reload(); };
     ready('SMMA Music');
@@ -66,7 +66,7 @@ html.light,html.light body{background:#e8ebf1;color:#1f2937}</style>
       }, function (e) {
         if (w) W--; if (DRAFT.test(fn)) unsent[fn] = my;
         // the bridge gave up waiting: the answer may still arrive, so it is reported like a dropped connection (the page tries again)
-        if (/no reply/i.test(String(e && e.message || e))) e = new Error('Connection timed out – no reply from the server');
+        if (/no reply/i.test(String(e && e.message || e))) e = new Error('Connection timed out: no reply from the server');
         if (fail) fail(e, uo); else if (window.console) console.error(e);
       });
     }

@@ -104,21 +104,21 @@
 
   // ---------- Disputed answers (2 Dec 2026) ----------
   function myChecks(m){ const L=(m&&m.disputes)||[]; if(!L.length) return "";
-    const say=x=>x.status==="Open"?"Waiting for Mr M to check":x.status==="Accepted"?"Mr M agreed – your mark has been added. Well spotted!":"Mr M checked it. "+(x.reason?esc(x.reason):"Keep going – have another look at the mark scheme answer.");
-    return `<div class="fbnote" style="margin:8px 0"><b>Answers you asked Mr M to check</b>${L.slice(0,6).map(x=>`<p style="margin:4px 0">${esc(x.work)}${x.n?" · Question "+esc(x.n):""}: “${esc(x.ans)}” – ${say(x)}</p>`).join("")}</div>`; }
-  function askBtn(){ return `<span class="askwrap" style="display:block;margin-top:6px"><button class="btn ghost askm" type="button">Ask Mr M to check</button> <span class="askms note"></span></span>`; }
+    const say=x=>x.status==="Open"?"Waiting to be checked.":x.status==="Accepted"?"Accepted. Your mark has been added.":"Checked. "+(x.reason?esc(x.reason):"Have another look at the mark scheme answer.");
+    return `<div class="fbnote" style="margin:8px 0"><b>Answers you asked Mr Masiyakurima to check</b>${L.slice(0,6).map(x=>`<p style="margin:4px 0">${esc(x.work)}${x.n?" · Question "+esc(x.n):""}: “${esc(x.ans)}”. ${say(x)}</p>`).join("")}</div>`; }
+  function askBtn(){ return `<span class="askwrap" style="display:block;margin-top:6px"><button class="btn ghost askm" type="button">Ask Mr Masiyakurima to check</button> <span class="askms note"></span></span>`; }
   // 22 Dec 2026 (Ngoni): what the mark scheme says, word for word as the marking uses it, under every wrong typed answer
   function msHtml(m){ const or=l=>esc(l[0])+(l.length>1?` <span class="note">or ${l.slice(1).map(esc).join(", ")}</span>`:"");
     return `<b>What the mark scheme says</b>`+(m.points?`<p style="margin:4px 0">${m.marks} marks, one for each of these${m.ordered?", in this order":""}:</p><ol style="margin:4px 0;padding-left:22px">${m.points.map(l=>`<li>${or(l)}</li>`).join("")}</ol>${m.points.length>m.marks?`<p style="margin:4px 0">Any ${m.marks} of them earn full marks.</p>`:""}`
       :`<p style="margin:4px 0">1 mark for: <b style="display:inline">${esc(m.answer)}</b></p>${m.accept.length?`<p style="margin:4px 0">Also accepted: ${m.accept.map(esc).join(", ")}</p>`:""}`); }
   function msLoad(box,qid){ if(!box) return; run("getMarkScheme",qid).then(m=>{ if(document.body.contains(box)) box.innerHTML=msHtml(m); }).catch(()=>{ box.remove(); }); }
   function wireAsk(root,qid,ans,where,gid){ const b=root&&root.querySelector(".askm"); if(!b) return; const st=root.querySelector(".askms");
-    b.addEventListener("click",()=>{ b.disabled=true; st.textContent="Sending…"; (gid?run0("submitDispute",gid,qid,ans,where):run("submitDispute",qid,ans,where)).then(r=>{ st.textContent=(r&&r.msg)||"Sent to Mr M"; b.remove(); }).catch(e=>{ st.textContent=String(e.message||e); b.disabled=false; }); }); }
+    b.addEventListener("click",()=>{ b.disabled=true; st.textContent="Sending…"; (gid?run0("submitDispute",gid,qid,ans,where):run("submitDispute",qid,ans,where)).then(r=>{ st.textContent=(r&&r.msg)||"Sent to Mr Masiyakurima"; b.remove(); }).catch(e=>{ st.textContent=String(e.message||e); b.disabled=false; }); }); }
   function showDisputes(){ audio.pause(); WHERE="Disputed answers"; $("#card").innerHTML='<p class="spin">Loading…</p>';
     run0("getDisputes").then(D0=>{ let cls="", work="";
       const draw=()=>{ const open=D0.open.filter(g=>(!work||g.work===work)&&(!cls||g.pupils.some(p=>p.cls===cls)));
         const classes=[...new Set([].concat(...D0.open.map(g=>g.pupils.map(p=>p.cls))))].filter(Boolean).sort(), works=[...new Set(D0.open.map(g=>g.work))].sort();
-        $("#card").innerHTML=`<div class="miss"><p class="question" style="margin:0">Disputed answers</p><p class="note" style="margin:0">Only very close answers can be sent. Accept adds the wording to the mark scheme, credits every pupil who wrote it, and marks it right automatically from now on.</p>
+        $("#card").innerHTML=`<div class="miss"><p class="question" style="margin:0">Disputed answers</p><p class="note" style="margin:0">Accept adds the wording to the mark scheme, credits every pupil who wrote it, and marks it right from now on.</p>
           <p><label>Class <select id="dCls"><option value="">All</option>${classes.map(c=>`<option${c===cls?" selected":""}>${esc(c)}</option>`).join("")}</select></label> <label>Set work <select id="dWork"><option value="">All</option>${works.map(w=>`<option${w===work?" selected":""}>${esc(w)}</option>`).join("")}</select></label> <button class="btn ghost" id="dBack" type="button">Back to the menu</button></p>
           ${open.length?open.map((g,i)=>`<div class="dgrp" data-i="${D0.open.indexOf(g)}" style="border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0">
             <p style="margin:0"><b>${g.pupils.length} pupil${g.pupils.length>1?"s":""} wrote “${esc(g.ans)}”</b> · ${esc(g.work)}${g.n?" · Question "+esc(g.n):""}</p>
@@ -133,7 +133,7 @@
           if(!window.SMMA_X){ old(); return; } SMMA_X.map(g.gid).then(X=>{ const r=SMMA_X.find(X,g.qid||String(g.group||"").split("|")[1],g.score); if(r&&r.l){ sb.innerHTML=SMMA_X.html(g.gid,r,"Score extract"); SMMA_X.fill(sb,get); } else old(); }); });
         document.querySelectorAll(".dgrp").forEach(box=>{ const g=D0.open[+box.dataset.i], st=box.querySelector(".dSt");
           const go=dec=>{ box.querySelectorAll("button").forEach(b=>b.disabled=true); st.textContent="Saving…";
-            run0("decideDispute",g.group,dec,box.querySelector(".dWhy").value).then(r=>{ st.textContent=dec==="accept"?`Accepted – ${r.credited||0} answers credited`:"Rejected"; D0.open.splice(D0.open.indexOf(g),1); setTimeout(draw,1200); })
+            run0("decideDispute",g.group,dec,box.querySelector(".dWhy").value).then(r=>{ st.textContent=dec==="accept"?`Accepted. ${r.credited||0} answers credited`:"Rejected"; D0.open.splice(D0.open.indexOf(g),1); setTimeout(draw,1200); })
               .catch(e=>{ st.textContent=String(e.message||e); box.querySelectorAll("button").forEach(b=>b.disabled=false); }); };
           box.querySelector(".dAcc").addEventListener("click",()=>go("accept")); box.querySelector(".dRej").addEventListener("click",()=>go("reject")); }); };
       draw(); }).catch(e=>{ $("#card").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'; }); }
@@ -145,7 +145,7 @@
   function tyRead(id){ const b=[...document.querySelectorAll(`[data-tb="${id}"]`)].map(x=>x.value.trim().replace(/\s*\|\s*/g," ")); if(!b.some(Boolean)) return ""; return b.length>1?b.join(" | "):b[0]; }
   function tyWire(id,go){ const B=[...document.querySelectorAll(`[data-tb="${id}"]`)]; B.forEach((b,k)=>b.addEventListener("keydown",e=>{ if(e.key!=="Enter") return; e.preventDefault(); if(k<B.length-1) B[k+1].focus(); else go(); })); }
   function tyOff(id){ document.querySelectorAll(`[data-tb="${id}"]`).forEach(b=>b.disabled=true); }
-  function mkFb(m,c){ return m.got>=m.marks?"Correct"+(m.marks>1?" – "+m.marks+" out of "+m.marks+" marks.":"."):(m.got?m.got+" out of "+m.marks+" marks. A full answer: "+esc(c)+".":"Good try – the answer is: "+esc(c)+"."); }
+  function mkFb(m,c){ return m.got>=m.marks?"Correct"+(m.marks>1?": "+m.marks+" out of "+m.marks+" marks.":"."):(m.got?m.got+" out of "+m.marks+" marks. A full answer: "+esc(c)+".":"Good try. The answer is: "+esc(c)+"."); }
   // Class resources (16 Nov 2026): rounds marked class are taught in lessons and never count towards the grade, points or 'finished'
   let CQ={}; function markCQ(){CQ={};(D.questions||[]).forEach(q=>{if(q.c)CQ[q.id]=1})}
   function gIds(){return Object.keys(prog).filter(k=>!CQ[k])}
@@ -154,7 +154,7 @@
   // ---------- boot / sign-in ----------
   $("#allBtn").href=gl("home"); $("#allBtn").target=TGT;
   if(VIEW==="live"){ showLive(); } else if(GID==="oola"){ showOola(); } else if(!GID){ showMenu(); } else
-  (function boot(n){ return run("getBoot",LS.get("pg-name"),LS.get("pg-class")).catch(e=>{ if(n>=4) throw e; $("#card").innerHTML='<p class="spin">Busy – trying again…</p>'; return new Promise(r=>setTimeout(r,1200*(n+1))).then(()=>boot(n+1)); }); })(0).then(b=>{
+  (function boot(n){ return run("getBoot",LS.get("pg-name"),LS.get("pg-class")).catch(e=>{ if(n>=4) throw e; $("#card").innerHTML='<p class="spin">Busy. Trying again…</p>'; return new Promise(r=>setTimeout(r,1200*(n+1))).then(()=>boot(n+1)); }); })(0).then(b=>{
     D=b; me={email:b.email,name:b.name,cls:b.cls}; prog=b.progress||{}; document.body.classList.toggle("staff-view",!!b.staff); markCQ();
     $("#gTitle").textContent=b.title||"Listening Challenge"; $("#gSub").textContent=b.subtitle||""; document.title=b.title||document.title;
     if(b.locked) return showLocked(b.locked);   // key-stage lock (12 Nov 2026)
@@ -167,7 +167,7 @@
   // ---------- key-stage lock (12 Nov 2026): the wrong year group gets a friendly message and a way back ----------
   function showLocked(msg){
     document.querySelector(".stats").hidden=true;
-    $("#card").innerHTML=`<div class="form"><p class="question">This game is for a different year group</p><p>${esc(msg)}</p><p><a class="btn" target="${TGT}" href="${esc(gl("home"))}">Go to my games</a></p></div>`;
+    $("#card").innerHTML=`<div class="form"><p class="question">This game is for a different year group</p><p>${esc(msg)}</p><p><a class="btn" target="${TGT}" href="${esc(gl("home"))}">Home</a></p></div>`;
   }
 
   // ---------- teacher: who is online ----------
@@ -218,7 +218,7 @@
         return f?`<div class="fbnote"><b>Feedback from Mr Masiyakurima${f.at?" · "+esc(f.at):""}</b><p>${esc(f.c)}</p></div>`:""; };
       const devOpts=()=>{ if(!DEVLIST) return '<option disabled>Loading pupils…</option>'; let y=null,s=""; DEVLIST.forEach(p=>{ if(p.year!==y){ if(y!==null) s+="</optgroup>"; y=p.year; s+=`<optgroup label="${y?"Year "+y:"Year not set"}">`; } s+=`<option value="${esc(p.email)}"${p.email===VA?" selected":""}>${esc(p.name||p.email)}${p.cls?" · "+esc(p.cls):""}</option>`; }); return s+(y!==null?"</optgroup>":""); };
       const devBar=()=>DEVME?`<div class="devbar"><label for="devPick">Mirror a pupil</label><select id="devPick"><option value="">Off: my own view</option>${devOpts()}</select>${VA?`<span class="devnow">Viewing as <b>${esc(m.name||VA)}</b>${m.cls?", "+esc(m.cls):""}</span><button class="btn ghost" id="fbNow" type="button">Send ${esc(first)}'s feedback now</button><span class="fbx-s" id="fbNowS"></span>`:""}</div>`:"";
-      const wireDev=()=>{ const fn=$("#fbNow"); if(fn) fn.addEventListener("click",()=>{ const s=$("#fbNowS"); fn.disabled=true; s.textContent="Sending…"; run0("sendFeedbackNow",VA).then(r=>{ fn.disabled=false; Object.keys(FBm).forEach(k=>{ if(FBm[k]) FBm[k].q=false; }); document.querySelectorAll(".fbx .fbx-s").forEach(x=>{ if(/Waiting|gets it/.test(x.textContent)) x.textContent="Emailed just now"; }); s.textContent=r.comments?"Sent: "+r.comments+(r.comments>1?" comments in one email":" comment"):"Nothing waiting to send"; }).catch(e=>{ fn.disabled=false; s.textContent="Not sent: "+(e.message||e); }); });
+      const wireDev=()=>{ const fn=$("#fbNow"); if(fn) fn.addEventListener("click",()=>{ const s=$("#fbNowS"); fn.disabled=true; s.textContent="Sending…"; run0("sendFeedbackNow",VA).then(r=>{ fn.disabled=false; Object.keys(FBm).forEach(k=>{ if(FBm[k]) FBm[k].q=false; }); document.querySelectorAll(".fbx .fbx-s").forEach(x=>{ if(/Waiting|gets it/.test(x.textContent)) x.textContent="Emailed"; }); s.textContent=r.comments?"Sent: "+r.comments+(r.comments>1?" comments in one email":" comment"):"Nothing waiting to send"; }).catch(e=>{ fn.disabled=false; s.textContent="Not sent: "+(e.message||e); }); });
         const dp=$("#devPick"); if(dp) dp.addEventListener("change",()=>mirrorTo(dp.value,DRAWM));
         document.querySelectorAll(".fbx").forEach(b=>{ const btn=b.querySelector("button"), ta=b.querySelector("textarea"), st=b.querySelector(".fbx-s");
           btn.addEventListener("click",()=>{ btn.disabled=true; st.textContent="Saving…";

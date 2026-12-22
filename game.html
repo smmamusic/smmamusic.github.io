@@ -15,12 +15,12 @@
   var inApp=false; try{ inApp=window.parent!==window&&!!window.parent.SMMA_OPEN&&window.parent.location.origin===location.origin; }catch(e){}
   window.SMMA_IN_APP=inApp;
   var C=window.SMMA_CONFIG||{}, Q=new URLSearchParams(location.search), g=Q.get('g')||'';
-  var GAMES={"pathetique": "Pathétique Listening Challenge", "brandenburg": "Brandenburg Listening Challenge", "purcell": "Music for a While Listening Challenge", "wenlock": "On Wenlock Edge Listening Challenge", "vivaldi": "Vivaldi Op. 3 No. 11 Listening Challenge", "festeburg": "Ein feste Burg Listening Challenge", "psycho": "Psycho Listening Challenge", "killerqueen": "Killer Queen Listening Challenge", "starwars": "Star Wars Listening Challenge", "defyinggravity": "Defying Gravity Listening Challenge", "houndsoflove": "Hounds of Love Listening Challenge", "claraschumann": "Clara Schumann Piano Trio Listening Challenge", "revolver": "Revolver Listening Challenge", "pine": "Courtney Pine Listening Challenge", "berlioz": "Symphonie fantastique Listening Challenge", "batman": "Batman Returns Listening Challenge", "release": "Release Listening Challenge", "breathing": "Breathing Under Water Listening Challenge", "samba": "Samba em Prelúdio Listening Challenge", "estampes": "Estampes Listening Challenge", "riteofspring": "Rite of Spring Listening Challenge", "petals": "Petals Listening Challenge"}, OOLA_TITLE="Y13 OOLA – 8 December 2026 (50 minutes)", HUB_TITLE="SMMA Listening Games";
+  var GAMES={"pathetique": "Pathétique Listening Challenge", "brandenburg": "Brandenburg Listening Challenge", "purcell": "Music for a While Listening Challenge", "wenlock": "On Wenlock Edge Listening Challenge", "vivaldi": "Vivaldi Op. 3 No. 11 Listening Challenge", "festeburg": "Ein feste Burg Listening Challenge", "psycho": "Psycho Listening Challenge", "killerqueen": "Killer Queen Listening Challenge", "starwars": "Star Wars Listening Challenge", "defyinggravity": "Defying Gravity Listening Challenge", "houndsoflove": "Hounds of Love Listening Challenge", "claraschumann": "Clara Schumann Piano Trio Listening Challenge", "revolver": "Revolver Listening Challenge", "pine": "Courtney Pine Listening Challenge", "berlioz": "Symphonie fantastique Listening Challenge", "batman": "Batman Returns Listening Challenge", "release": "Release Listening Challenge", "breathing": "Breathing Under Water Listening Challenge", "samba": "Samba em Prelúdio Listening Challenge", "estampes": "Estampes Listening Challenge", "riteofspring": "Rite of Spring Listening Challenge", "petals": "Petals Listening Challenge"}, OOLA_TITLE="Y13 OOLA, 8 December 2026 (50 minutes)", HUB_TITLE="SMMA Listening Games";
   var gid=(g==='oola'||Object.prototype.hasOwnProperty.call(GAMES,g))?g:'', view=Q.get('view')==='live'?'live':'';
   // mirror view (teacher only): the app's games menu already knows whether the teacher is mirroring a pupil
   var mir='', mirWho=null; try{ var L=inApp&&window.parent.SMMA_MENU&&window.parent.SMMA_MENU.last; if(L&&L[0]&&L[0].mirror){ mir=String(L[0].mirror); mirWho={email:mir,name:L[0].name||'',cls:L[0].cls||''}; } }catch(e){}
   window.SMMA_T={gid:gid,base:C.execUrl||'',view:view,site:{"url": "", "oldUrl": "https://sites.google.com/smmacademy.org/listening-games", "pages": {"home": "", "pathetique": "pathetique", "brandenburg": "brandenburg", "purcell": "purcell", "killerqueen": "killerqueen", "wenlock": "wenlock", "festeburg": "festeburg", "psycho": "psycho", "oola": "oola", "oola12": "y12-oola", "notes": "notes", "theory": "theory", "puzzles": "puzzles"}},mirror:mir,mirWho:mirWho,rv:String(Q.get('rv')||'').slice(0,120)};
-  document.title=view?'Who is online – Listening Games':gid==='oola'?OOLA_TITLE:gid?GAMES[gid]:HUB_TITLE;
+  document.title=view?'Who is online':gid==='oola'?OOLA_TITLE:gid?GAMES[gid]:HUB_TITLE;
   window.SMMA_API_P=new Promise(function(res){
     if(inApp) return res(window.parent.SMMA_API);
     var x=document.createElement('script'); x.src='api.js'; x.onload=function(){ res(window.SMMA_API); }; document.head.appendChild(x);
@@ -36,7 +36,7 @@
       if(w) window.SMMA_WRITES--; if(FIRST.test(fn)) setTimeout(window.smmaReady,0);
       var m=String(e&&e.message||e);
       // the bridge gave up waiting: the answer may still arrive, so it is treated like a dropped connection (kept on this device and sent again)
-      if(/no reply/i.test(m)) e=new Error('Connection timed out – no reply from the server');
+      if(/no reply/i.test(m)) e=new Error('Connection timed out: no reply from the server');
       if(fail) fail(e,uo); else if(window.console) console.error(e);
     });
   }
@@ -408,7 +408,7 @@ window.lgChime=function(k){if(!on())return;var c=ac();if(!c)return;var t=c.curre
  tone(c,{f:196,f2:180,t:t+0.12,d:0.34,v:0.22,type:'triangle',a:0.004});tone(c,{f:196,f2:180,t:t+0.12,d:0.26,v:0.07,type:'square',lp:550,a:0.004});tone(c,{f:98,f2:92,t:t+0.12,d:0.3,v:0.14,a:0.004})};
 document.addEventListener('pointerdown',function(){if(on())ac()},{capture:true,once:true});
 var IC_ON='<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',IC_OFF='<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>';
-function paint(b){var s=on();b.setAttribute('aria-pressed',s?'true':'false');b.title=s?'Sound on – click to mute':'Sound off – click to turn on';b.setAttribute('aria-label',s?'Sound on':'Sound off');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(s?IC_ON:IC_OFF)+'</svg>'}
+function paint(b){var s=on();b.setAttribute('aria-pressed',s?'true':'false');b.title=s?'Sound on. Click to mute':'Sound off. Click to turn on';b.setAttribute('aria-label',s?'Sound on':'Sound off');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(s?IC_ON:IC_OFF)+'</svg>'}
 function ui(){var w=document.querySelector('.lg-theme');if(!w||w.querySelector('.lg-snd'))return;var b=document.createElement('button');b.type='button';b.className='lg-snd';paint(b);
  b.addEventListener('click',function(e){e.stopPropagation();try{localStorage.setItem(K,on()?'off':'on')}catch(x){}paint(b);if(on())lgChime(true)});w.appendChild(b)}
 window.addEventListener('storage',function(e){if(e.key===K){var b=document.querySelector('.lg-snd');if(b)paint(b)}});
@@ -536,7 +536,7 @@ html.dark .devbar{background:rgba(212,175,55,.08)}
   </header>
   <div class="who" id="who"></div>
   <section class="panel" id="roundsPanel" hidden>
-    <div class="toolbar"><h2>Sections</h2><div class="acts"><button class="btn" id="missBtn" type="button">Go over missed questions</button><button class="btn ghost" id="wrongBtn" type="button">Practise to master</button><button class="btn ghost" id="lbBtn" type="button">Leaderboard</button><button class="btn ghost" id="reportBtn" type="button">My revision report</button></div></div>
+    <div class="toolbar"><h2>Sections</h2><div class="acts"><button class="btn" id="missBtn" type="button">Review missed questions</button><button class="btn ghost" id="wrongBtn" type="button">Practise missed questions</button><button class="btn ghost" id="lbBtn" type="button">Leaderboard</button><button class="btn ghost" id="reportBtn" type="button">My revision report</button></div></div>
     <div class="rounds" id="rounds"></div>
     <div id="lessonSlot"></div>
     <p class="note" style="margin:10px 0 0">In the listening sections, every question has its own clip, which starts at the bars it asks about. You can answer straight away and play the clip as often as you need; your teacher can see how many times you listened. In Exam practice, each extract plays four times with breaks, as in the exam. Your answers are saved to your school account.</p>
@@ -552,7 +552,7 @@ html.dark .devbar{background:rgba(212,175,55,.08)}
     return Promise.all(p).then(function(t){ var s=t.join(''); if(s.length!==LEN) throw new Error('Part of the page is out of date'); return s; }); }); }
   function run(src){ var x=document.createElement('script'); x.textContent=src; document.body.appendChild(x); }
   function fail(e){ if(++tries<3) return setTimeout(function(){ get('reload').then(run,fail); },800*tries);
-    var c=document.getElementById('card'); if(c) c.innerHTML='<p class="err">The game could not open just now.</p><p class="note">'+String(e&&e.message||e).replace(/[<>&]/g,'')+'</p><p><button class="btn" type="button" onclick="location.reload()">Try again</button></p>';
+    var c=document.getElementById('card'); if(c) c.innerHTML='<p class="err">The game could not open.</p><p class="note">'+String(e&&e.message||e).replace(/[<>&]/g,'')+'</p><p><button class="btn" type="button" onclick="location.reload()">Try again</button></p>';
     if(window.smmaReady) window.smmaReady(); }
   get('default').then(run,fail);
 })();

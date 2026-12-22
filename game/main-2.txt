@@ -7,9 +7,9 @@
       if(al.length) { const ex=[];
         if(m.live) ex.push(row("live","Live Quiz","Play live in class with a PIN, or take on a challenge your teacher has set. Practice only.",""));
         if(m.oola!==false) ex.push(row("oola","Y13 OOLA","Seven A level set works in 50 minutes. One sitting.",""));
-        if(m.oola13t) ex.push(row("oola13t","Y13 OOLA – Cadences and Intervals","Theory only. Real set-work scores and recordings, typed answers, you mark your own. One hour, one sitting.",""));
+        if(m.oola13t) ex.push(row("oola13t","Y13 OOLA: cadences and intervals","Theory only, with real set-work scores and recordings. Type your answers: one hour, in one sitting.",""));
         if(m.oola12) ex.push(row("oola12","Y12 OOLA","On Wenlock Edge and Psycho. Written answers, 55 minutes, one sitting.",""));
-        if(m.theory) ex.push(row("theory","Harmony and Tonality tests","Cadences, chords, keys and modes. Typed answers, 14 timed tests.",""));
+        if(m.theory) ex.push(row("theory","Harmony and tonality tests","Cadences, chords, keys and modes. Typed answers, 14 timed tests.",""));
         lvls.push({k:"alevel",tab:"A level",h:"A level",d:"Pearson Edexcel 9MU0",main:[row("dictation","Dictation","Melodic and rhythmic dictation, set out like Question 4.","")].concat(al.map(x=>row(x.id,name(x.title),x.work,prog(x)))),extra:ex}); }
       const yr=(String(m.year||m.cls||"").match(/\d+/)||[])[0], mine=yr?({7:"ks3",8:"ks3",10:"gcse",11:"gcse",12:"alevel",13:"alevel"})[yr]:"";
       let pick=VA?"":LS.get("menu-ks"); if(!lvls.some(l=>l.k===pick)) pick=(lvls.find(l=>l.k===mine)||lvls[0]||{}).k;
@@ -39,7 +39,7 @@
     $("#lbBody").addEventListener("click",ev=>{ const b=ev.target.closest("[data-lb]"); if(!b) return; const p=b.dataset.lb.split(":"); LBS[p[0]]=p[1]; lbDraw(); });
     lbDraw();
     if(Date.now()-LBT>60000){ LBT=Date.now(); setTimeout(()=>run0("getAllLeaderboards").then(L=>{ if(k!==LBK) return; const s=JSON.stringify(L);
-      if(LBD&&JSON.stringify(LBD)===s) return; LBD=L; try{ localStorage.setItem(k,s); }catch(e){} lbDraw(); }).catch(()=>{ LBT=0; if(!LBD&&$("#lbBody")) $("#lbBody").innerHTML='<p class="note">The leaderboards could not load just now. Refresh to try again.</p>'; }),1200); }
+      if(LBD&&JSON.stringify(LBD)===s) return; LBD=L; try{ localStorage.setItem(k,s); }catch(e){} lbDraw(); }).catch(()=>{ LBT=0; if(!LBD&&$("#lbBody")) $("#lbBody").innerHTML='<p class="note">The leaderboards could not load. Refresh the page to try again.</p>'; }),1200); }
   }
   function lbDraw(){ const el=$("#lbBody"), L=LBD, S=LBS; if(!el) return;
     if(!L){ el.innerHTML='<p class="spin">Loading the leaderboards…</p>'; return; }
@@ -49,7 +49,7 @@
     const tb=(f,val,t)=>'<button type="button" class="btn ghost'+(S[f]===val?" on":"")+'" data-lb="'+f+':'+val+'">'+esc(t)+'</button>';
     const medal=r=>r>=1&&r<=3?'<span class="medal">'+r+'</span>':r;
     const row=(x,c)=>'<tr class="'+(x.me?"me":"")+'"><td>'+medal(x.rank)+'</td><td>'+esc(x.who)+(x.me?" (you)":"")+'</td>'+c.map(y=>'<td class="n">'+y+'</td>').join("")+'</tr>';
-    const tbl=(h,r)=>r.length?'<table class="board"><tr>'+h.map((y,i)=>'<th'+(i>1?' style="text-align:right"':'')+'>'+y+'</th>').join("")+'</tr>'+r.join("")+'</table>':'<p class="note">No scores yet. Be the first!</p>';
+    const tbl=(h,r)=>r.length?'<table class="board"><tr>'+h.map((y,i)=>'<th'+(i>1?' style="text-align:right"':'')+'>'+y+'</th>').join("")+'</tr>'+r.join("")+'</table>':'<p class="note">No scores yet.</p>';
     let h=secs.length>1?'<div class="lbtabs">'+secs.map(x=>tb("sec",x[0],x[1])).join("")+'</div>':"", note;
     if(S.sec==="ks3"){ const K=L.ks3, kinds=[]; if(K.lat) kinds.push(["lat","Theory and listening"]); if(K.notes) kinds.push(["notes","Note reading"]);
       if(!kinds.some(x=>x[0]===S.kind)) S.kind=kinds[0][0];
@@ -79,12 +79,12 @@
       const medal=r=>r===1?'<span class="medal">1</span>':r===2?'<span class="medal">2</span>':r===3?'<span class="medal">3</span>':r;
       const draw=()=>{
         const B=L[scope][tab==="cls"?"cls":"school"];
-        const rows=B.length?B.map(x=>`<tr class="${x.me?"me":""}"><td>${medal(x.rank)}</td><td>${esc(x.who)}${x.me?" (you)":""}</td><td class="n">${x.pts}</td><td class="n">${x.right}/${x.n}</td></tr>`).join(""):`<tr><td colspan="4">No scores yet – be the first!</td></tr>`;
+        const rows=B.length?B.map(x=>`<tr class="${x.me?"me":""}"><td>${medal(x.rank)}</td><td>${esc(x.who)}${x.me?" (you)":""}</td><td class="n">${x.pts}</td><td class="n">${x.right}/${x.n}</td></tr>`).join(""):`<tr><td colspan="4">No scores yet.</td></tr>`;
         $("#card").innerHTML=`<div class="lb"><p class="question">Leaderboard</p>
           <div class="lbtabs"><button class="btn ghost ${scope==="game"?"on":""}" data-s="game" type="button">${esc(D.title.replace(/ Listening Challenge$/,""))}</button><button class="btn ghost ${scope==="overall"?"on":""}" data-s="overall" type="button">${D.level==="alevel"?"All A level set works":"All GCSE set works"}</button></div>
           <div class="lbtabs"><button class="btn ghost ${tab==="cls"?"on":""}" data-t="cls" type="button">My class${L.cls?" ("+esc(L.cls)+")":""}</button><button class="btn ghost ${tab==="school"?"on":""}" data-t="school" type="button">Whole school</button></div>
           <table class="board"><tr><th>#</th><th>Pupil</th><th style="text-align:right">Points</th><th style="text-align:right">Right</th></tr>${rows}</table>
-          <p class="note">1 point for every practice question answered correctly first time (retries don't score), plus 1 point for every test question you get right (a retried test scores only from your first attempt). GCSE and A level have separate leaderboards. Answers are checked for fair play. Names show first name, surname initial and class. Updates every couple of minutes.</p></div>`;
+          <p class="note">1 point for every practice question answered correctly first time, plus 1 point for every test question answered correctly on your first attempt. Retries do not score. GCSE and A level have separate leaderboards. Answers are checked for fair play. Names show first name, surname initial and class. Updates every couple of minutes.</p></div>`;
         document.querySelectorAll("[data-s]").forEach(b=>b.addEventListener("click",()=>{scope=b.dataset.s;draw()}));
         document.querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.t;draw()}));
       };
@@ -100,7 +100,7 @@
     // by school email waits for Mr Masiyakurima to approve it, so the class is never the pupil's own choice.
     const cl=m.classes||[], years=["Year 7","Year 8","Year 9","Year 10","Year 11","Year 12","Year 13"]; let yr=m.year||"", cc="", off="", P={names:{},waiting:null};
     const draw=()=>{ const list=cl.filter(c=>c.year===yr), nm=(P.names[cc]||[]), W=P.waiting;
-      $("#card").innerHTML=`<div class="form"><p class="question">Welcome. Tell us who you are</p>
+      $("#card").innerHTML=`<div class="form"><p class="question">Tell us who you are</p>
         <p class="note">Signed in as <b>${esc(m.email)}</b>. You only do this once. Your answers stay saved to your school account.</p>
         ${W?`<p class="note"><b>${W.rejected?"Mr Masiyakurima could not confirm your last request.":"Your request is waiting for Mr Masiyakurima to check it."}</b>${W.official?" ("+esc(W.official)+")":""} ${W.rejected?"Please check your details and send it again, or speak to him in your lesson.":"Your games open as soon as he confirms it."}</p>`:""}
         <label>Your first name and surname<input type="text" id="pn" autocomplete="name" value="${esc(m.name||"")}"></label>
@@ -123,7 +123,7 @@
     run0("profileMenu").then(x=>{ P=x||P; const k=$("#pn"), keep=k?k.value:""; draw(); if($("#pn")) $("#pn").value=keep; }).catch(()=>{});
   }
   function showRegister(){
-    $("#card").innerHTML=`<div class="form"><p class="question">Welcome!</p>
+    $("#card").innerHTML=`<div class="form"><p class="question">Tell us who you are</p>
       ${me.email?`<p class="note">You are signed in as <b>${esc(me.email)}</b>. Your answers will be saved to this account.</p>`:`<p class="note">We couldn't read your school Google account, so type your name and class carefully. Use the same details every time.</p>`}
       <label>Your full name<input type="text" id="nm" autocomplete="name" value="${esc(LS.get("pg-name"))}"></label>
       <label>Your class (e.g. 10M)<input type="text" id="cl" value="${esc(LS.get("pg-class"))}"></label>
@@ -140,7 +140,7 @@
   function start(){ focusOff(); TCACHE=null;
     $("#who").innerHTML=`Playing as <b>${esc(me.name)}</b> (${esc(me.cls)})${me.email?" · "+esc(me.email):""}`;
     $("#roundsPanel").hidden=false; calcPts(); stats(); renderRounds(); if(!LQ) lessonHook(); else renderLessonSlot();
-    $("#card").innerHTML=`<p class="question">Pick a section to start.</p><p class="note">Work through the sections in order. Each takes about 10 minutes, so the whole game is about an hour. Use headphones if you can.</p>`;
+    $("#card").innerHTML=`<p class="question">Choose a section to start.</p><p class="note">Work through the sections in order. Use headphones if you can.</p>`;
   }
 
   function qsFor(id){return D.questions.filter(q=>q.round===id)}
@@ -155,7 +155,7 @@
     const r=D.rounds.find(x=>x.id===id)||{}, s=secScore(id);
     cur={round:id,list:[],pos:0,mode:"redo"}; renderRounds(); audio.pause();
     $("#card").innerHTML=`<p class="question">Time to redo ${esc(r.title||"this section")}</p>
-      <p>You scored <b>${s.right} of ${s.n}</b> (${Math.round(s.pct*100)}%) right first time. You need <b>50% or more</b> to pass a section, so let's go through it again – you've got this.</p>
+      <p>You scored <b>${s.right} of ${s.n}</b> (${Math.round(s.pct*100)}%) right first time. You need <b>50% or more</b> to pass a section, so go through it once more.</p>
       <p class="note">This is attempt ${redoN(id)+2}. The questions and the A–D answers are in a new order. Your new score replaces the old one in your grade, and your teacher can still see every attempt.</p>
       <div class="nav"><span></span><button class="btn" id="goRedo" type="button">Start the redo</button></div><p class="err" id="redoErr"></p>`;
     $("#goRedo").addEventListener("click",()=>{ $("#goRedo").disabled=true; $("#goRedo").textContent="Getting it ready…";
@@ -166,7 +166,7 @@
   function renderRounds(){
     const fx=D.rounds.findIndex(r=>/^x\d+$/.test(r.id));
     $("#rounds").innerHTML='<h3 class="sub-h" style="grid-column:1/-1;margin:4px 0 0">Understanding the score</h3>'+D.rounds.map((r,ri)=>{
-      const qs=qsFor(r.id), head=ri===fx?'<h3 class="sub-h" style="grid-column:1/-1;margin:14px 0 0">Further questions</h3><p class="note" style="grid-column:1/-1;margin:0 0 6px">Type your answers – no options to choose from. Spelling slips that are very close still count.</p>':"", done=qs.filter(q=>prog[q.id]).length, right=qs.filter(q=>prog[q.id]&&prog[q.id].first).length, rd=needsRedo(r.id);
+      const qs=qsFor(r.id), head=ri===fx?'<h3 class="sub-h" style="grid-column:1/-1;margin:14px 0 0">Further questions</h3><p class="note" style="grid-column:1/-1;margin:0 0 6px">Type your answers: there are no options to choose from. Small spelling slips still earn the mark.</p>':"", done=qs.filter(q=>prog[q.id]).length, right=qs.filter(q=>prog[q.id]&&prog[q.id].first).length, rd=needsRedo(r.id);
       return head+`<button class="round${cur.round===r.id?" active":""}${rd?" redo":""}" data-id="${r.id}" type="button"><h3>${esc(r.title)}${rd?' <span class="pill rR">Redo needed</span>':(redoN(r.id)?` <span class="pill">Attempt ${redoN(r.id)+1}</span>`:"")}</h3><span class="sub">${esc(r.sub)} · ${qs.length} questions</span>
         <span class="meter"><i style="width:${Math.round(100*done/qs.length)}%"></i></span><span class="count">${r1(right)}/${qs.length} right first time · ${done} answered${done?` · <span class="pill ${({Green:"rG",Amber:"rA",Red:"rR"})[ragOf(qs.reduce((a,q)=>a+(prog[q.id]?(+prog[q.id].first||0):0),0)/done)]}">${pg(qs.reduce((a,q)=>a+(prog[q.id]?(+prog[q.id].first||0):0),0)/done)}</span>`:""}</span></button>`}).join("");
     document.querySelectorAll(".round[data-id]").forEach(b=>b.addEventListener("click",()=>startRound(b.dataset.id)));
@@ -209,7 +209,7 @@
       const play=n=>{ st.textContent="Playing "+n+" of "+XPLAYS+"…"; a.currentTime=0; a.play().catch(()=>{ st.textContent="Tap the page, then press Play again."; });
         a.onended=()=>{ if(n>=XPLAYS){ st.textContent="The extract has been played "+XPLAYS+" times."; document.querySelectorAll(".xplay").forEach(x=>x.disabled=false); return; }
           wait(+part.gap||xGap(mk),"Playing "+(n+1)+" of "+XPLAYS+" starts in",()=>play(n+1)); }; };
-      run("getExamAudio",id,pid).then(src=>{ a.src=src; b.style.display="none"; wait(+part.read||xRead(mk),"Reading time – the extract starts in",()=>play(1)); })
+      run("getExamAudio",id,pid).then(src=>{ a.src=src; b.style.display="none"; wait(+part.read||xRead(mk),"Reading time. The extract starts in",()=>play(1)); })
         .catch(()=>{ document.querySelectorAll(".xplay").forEach(x=>x.disabled=false); b.textContent="Play the extract (four times)"; }); }));
     $("#xBack").addEventListener("click",()=>{ xStop(); const s=$("#examSlot"); if(s) s.scrollIntoView({behavior:"smooth",block:"start"}); });
     $("#xSend").addEventListener("click",()=>{ const ans={}; q.parts.forEach(p=>{ const v=p.opts?[...document.querySelectorAll(`[data-xm="${p.id}"] input:checked`)].map(x=>x.value).join(" | "):p.essay?(document.querySelector(`[data-xe="${p.id}"]`).value||"").trim():tyRead("x-"+id+"-"+p.id); if(v) ans[p.id]=v; });
@@ -220,11 +220,11 @@
       send(1).then(r=>{ let got=0, of=0;
         q.parts.forEach(p=>{ const d=(r.parts||{})[p.id], el=document.querySelector(`.xres[data-p="${p.id}"]`); if(!d||!el) return;
           document.querySelectorAll(`[data-tb="x-${id}-${p.id}"],[data-xe="${p.id}"],[data-xm="${p.id}"] input`).forEach(x=>x.disabled=true);
-          if(d.got==null){ el.innerHTML=`<p class="note"><b>${esc(d.res)}.</b> Mr M will mark this and add a comment.</p>${d.ms?`<p class="note"><b>How it is marked:</b> ${esc(d.ms)}</p>`:""}`; return; }
+          if(d.got==null){ el.innerHTML=`<p class="note"><b>${esc(d.res)}.</b> Mr Masiyakurima will mark this and add a comment.</p>${d.ms?`<p class="note"><b>How it is marked:</b> ${esc(d.ms)}</p>`:""}`; return; }
           got+=d.got; of+=d.marks;
           el.innerHTML=`<p style="margin:6px 0 2px"><b>${d.got} out of ${d.marks} mark${d.marks>1?"s":""}</b></p>${d.ms?`<p class="note" style="margin:0"><b>Mark scheme:</b> ${esc(d.ms)}</p>`:""}`; });
         $("#xSt").textContent=of?`You scored ${got} out of ${of}.`:"Saved."; btn.textContent="Submitted"; XCACHE=null; examDraw(); })
-      .catch(e=>{ btn.disabled=false; $("#xSt").textContent="Not saved – "+(e&&e.message||e)+". Try again."; }); });
+      .catch(e=>{ btn.disabled=false; $("#xSt").textContent="Not saved: "+(e&&e.message||e)+". Try again."; }); });
     $("#card").scrollIntoView({behavior:"smooth",block:"start"});
   }
   // ---------- Full score (16 Dec 2026, Ngoni): the whole blank Anthology score of this set work, page by page ----------
@@ -297,7 +297,7 @@
       if(WIDER.length){ const s=document.createElement("select"); s.id="fsW"; s.setAttribute("aria-label","Choose a score");
         s.innerHTML=`<option value="-1">${esc(FS.work||"Set work")}</option><optgroup label="Wider listening">${WIDER.map((w,i)=>`<option value="${i}">${esc(w.work)}</option>`).join("")}</optgroup>`;
         s.addEventListener("change",()=>pick(s.value==="-1"?OWN:WIDER[+s.value])); box.querySelector("#fsT").replaceWith(s); }
-      else box.querySelector("#fsT").textContent="Score – "+(FS.work||""); btn.hidden=false; if(open) show(at); }).catch(()=>{});
+      else box.querySelector("#fsT").textContent="Score: "+(FS.work||""); btn.hidden=false; if(open) show(at); }).catch(()=>{});
   })();
 
   // ---------- extension tests (24 Nov 2026): the five tests sit under the sections, not behind a separate button ----------
@@ -316,10 +316,10 @@
   function introHtml(r){ const I=r.intro||{}, L=a=>(a||[]).length?`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"";
     return `${I.about?`<h3 class="sub-h">About the piece</h3><p>${esc(I.about)}</p>`:""}${I.link?`<h3 class="sub-h">Why it links to the set work</h3><p>${esc(I.link)}</p>`:""}${(I.common||[]).length?`<h3 class="sub-h">What it has in common with the set work</h3>${L(I.common)}`:""}${(I.differ||[]).length?`<h3 class="sub-h">How it is different</h3>${L(I.differ)}`:""}${(I.listen||[]).length?`<h3 class="sub-h">Listen out for</h3>${L(I.listen)}`:""}${(I.words||[]).length?`<p class="note"><b>Key words:</b> ${I.words.map(esc).join(" · ")}</p>`:""}`; }
   function showIntro(r,go){ audio.pause(); WHERE=r.title||"Introduction";
-    $("#card").innerHTML=`<p class="question" data-wr="${esc(r.id)}">${esc(r.title||"")}</p><p class="note">Read this first. It tells you about the piece and how it links to the set work – the questions build on it.</p>${introHtml(r)}<div class="nav"><button class="btn" id="goIntro" type="button">Start the questions</button></div>`;
+    $("#card").innerHTML=`<p class="question" data-wr="${esc(r.id)}">${esc(r.title||"")}</p><p class="note">Read this first. It tells you about the piece and how it links to the set work. The questions build on it.</p>${introHtml(r)}<div class="nav"><button class="btn" id="goIntro" type="button">Start the questions</button></div>`;
     $("#goIntro").addEventListener("click",go); $("#card").scrollIntoView({behavior:"smooth",block:"start"}); }
   function showWlIntro(t){ audio.pause(); WHERE="Wider listening test "+(t-10); const R=(D.rounds||[]).filter(r=>r.intro&&/^Wider listening/.test(r.title||""));
-    $("#card").innerHTML=`<p class="question">Wider listening test ${t-10}: before you start</p><p class="note">This test mixes questions on all the wider listening pieces below. Read about each piece and why it links to the set work, then start. One attempt per question.</p>${R.map(r=>`<details class="wlintro"><summary><b>${esc(String(r.title).replace(/^Wider listening \d+ · /,""))}</b></summary>${introHtml(r)}</details>`).join("")}<div class="nav"><button class="btn ghost" id="tbk" type="button">Back</button><button class="btn" id="goWT" type="button">Start the test</button></div>`;
+    $("#card").innerHTML=`<p class="question">Wider listening test ${t-10}: before you start</p><p class="note">This test mixes questions on all the wider listening pieces below. Read about each piece and why it links to the set work, then start. You have one attempt at each question.</p>${R.map(r=>`<details class="wlintro"><summary><b>${esc(String(r.title).replace(/^Wider listening \d+ · /,""))}</b></summary>${introHtml(r)}</details>`).join("")}<div class="nav"><button class="btn ghost" id="tbk" type="button">Back</button><button class="btn" id="goWT" type="button">Start the test</button></div>`;
     $("#tbk").addEventListener("click",showTests); $("#goWT").addEventListener("click",()=>{ TINTRO[t]=1; runTest(t); }); $("#card").scrollIntoView({behavior:"smooth",block:"start"}); }
   const TINTRO={};
   function startRound(id,fresh){
@@ -378,7 +378,7 @@
   $("#missBtn").addEventListener("click",showMissed);
   $("#wrongBtn").addEventListener("click",()=>{
     const list=D.questions.filter(q=>!CQ[q.id]&&prog[q.id]&&!prog[q.id].last);
-    if(!list.length){$("#card").innerHTML='<p class="question">All mastered – brilliant work! Every question you practised is now right.</p>';return}
+    if(!list.length){$("#card").innerHTML='<p class="question">You have now put every one of these questions right.</p>';return}
     cur={round:"wrong",list,pos:0,mode:"wrong"}; renderRounds(); renderQ();
   });
 

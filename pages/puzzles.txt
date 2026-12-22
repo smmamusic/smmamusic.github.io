@@ -75,7 +75,7 @@ h1{margin:0 0 4px;font-size:30px}h2{margin:0 0 6px;font-size:22px}.note{color:va
 <?!= include_('Theme') ?>
 </head>
 <body>
-<div class="top"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.remove()"><div class="t" id="tt">Interactive Games</div></div>
+<div class="top"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.remove()"><div class="t" id="tt">Set-work puzzles</div></div>
 <div class="wrap"><div id="app" class="panel">Loading…</div></div>
 <div class="toast" id="toast"></div>
 <input id="kin" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-hidden="true">
@@ -106,16 +106,16 @@ function load(){ const c=LSG("pzMenu:v1"); if(c&&!c.gate){ M=c; menu(); }
   run("getPuzzleMenu").then(m=>{ const fresh=JSON.stringify(m)!==JSON.stringify(c); M=m; if(!m.gate) LSS("pzMenu:v1",m); if(fresh&&(!c||document.querySelector("[data-set]"))) menu(); if(!m.gate) prefetchSets(); }).catch(e=>{ if(!c) fail(e); }); }
 function menu(){
   setKeys(null);
-  if(M.gate){ app.innerHTML=`<h1>Interactive Games</h1><p>${esc(M.gate)}</p><p><a class="btn ghost" target="_top" href="${esc(HOME)}">Listening Games menu</a></p>`; return; }
+  if(M.gate){ app.innerHTML=`<h1>Set-work puzzles</h1><p>${esc(M.gate)}</p><p><a class="btn ghost" target="_top" href="${esc(HOME)}">Home</a></p>`; return; }
   const by=l=>M.sets.filter(s=>s.level===l);
   const card=s=>{ const done=Object.keys(NAMES).filter(g=>s.games[g]&&store.get(s.id+":"+g+":done")).length, n=Object.keys(NAMES).filter(g=>s.games[g]).length;
     return `<button class="set" data-set="${esc(s.id)}"><b>${esc(s.work)}</b><span class="dots">${n} puzzles${done?` · ${done} solved`:""}</span></button>`; };
-  app.innerHTML=`<h1>Interactive Games</h1><p class="note">Crosswords, Connections, Wordle and word searches for every set work. All the clues come from your set-work questions. Puzzles are for practice: they do not count towards your grades or the leaderboards.</p>
+  app.innerHTML=`<h1>Set-work puzzles</h1><p class="note">A crossword, Connections, Wordle and a word search for every set work, with clues from your set-work questions. They do not count towards your grades or the leaderboards.</p>
     ${M.krillion?`<p class="lvl">A level</p><div class="sets"><a class="set" style="display:block;text-decoration:none;color:inherit" target="_top" href="${esc(M.krillion)}"><b>Music Krillion</b><span class="dots">Seven set-work questions a day. Type any correct answer: the rarer it is, the deeper you dive.</span></a></div>`:""}
     ${M.krillionGcse?`<p class="lvl">GCSE</p><div class="sets"><a class="set" style="display:block;text-decoration:none;color:inherit" target="_top" href="${esc(M.krillionGcse)}"><b>Music Krillion</b><span class="dots">Set-work listening and every term in the GCSE glossary. Type any correct answer: the rarer it is, the deeper you dive.</span></a></div>`:""}
     ${by("gcse").length?`<p class="lvl">GCSE set works</p><div class="sets">${by("gcse").map(card).join("")}</div>`:""}
     ${by("alevel").length?`<p class="lvl">A level set works</p><div class="sets">${by("alevel").map(card).join("")}</div>`:""}
-    <p style="margin-top:22px"><a class="btn ghost" target="_top" href="${esc(HOME)}">Listening Games menu</a></p>`;
+    <p style="margin-top:22px"><a class="btn ghost" target="_top" href="${esc(HOME)}">Home</a></p>`;
   app.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>openSet(b.dataset.set));
 }
 function openSet(id){
@@ -124,11 +124,11 @@ function openSet(id){
   (ready?Promise.resolve(ready):run("getPuzzleSet",id).then(x=>{ if(x&&!x.gate){ SETS[id]=x; LSS("pzSet:v1:"+id,x); } return x; })).then(s=>{ if(s.gate){M=s;return menu();} SET=s; setHub(); }).catch(fail);
 }
 function setHub(){
-  setKeys(null); $("#tt").textContent="Interactive Games · "+SET.work;
+  setKeys(null); $("#tt").textContent="Set-work puzzles · "+SET.work;
   const have={crossword:SET.crossword&&SET.crossword.words.length,connections:!!SET.connections,wordle:SET.wordle&&SET.wordle.length,search:SET.search&&SET.search.words.length};
   app.innerHTML=`<button class="back" id="bk">‹ All set works</button><h2>${esc(SET.work)}</h2>
    <div class="games">${Object.keys(NAMES).filter(g=>have[g]).map(g=>`<button class="game" data-g="${g}"><span class="ic" style="background:${ICON[g][0]}">${ICON[g][1]}</span><b>${NAMES[g]}</b><span class="note">${BLURB[g]}</span>${store.get(SET.id+":"+g+":done")?'<span class="done">✓ Solved</span>':""}</button>`).join("")}</div>`;
-  $("#bk").onclick=()=>{ $("#tt").textContent="Interactive Games"; menu(); };
+  $("#bk").onclick=()=>{ $("#tt").textContent="Set-work puzzles"; menu(); };
   app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>({crossword,connections,wordle,search})[b.dataset.g]());
   window.scrollTo(0,0);
 }
@@ -166,7 +166,7 @@ function crossword(){
     app.querySelectorAll(".clues li").forEach(l=>{ const x=C.words[l.dataset.i]; l.classList.toggle("on",+l.dataset.i===wi); l.classList.toggle("solved",cells(x).every(([r,c])=>fill[r][c])); });
     const on1=app.querySelector(".clues li.on"); if(on1&&on1.scrollIntoViewIfNeeded) on1.scrollIntoViewIfNeeded(false);
     store.set(key,fill);
-    if(C.words.every(x=>cells(x).every(([r,c])=>fill[r][c]===sol[r][c]))){ $("#msg").textContent="Solved – well done!"; solved("crossword"); }
+    if(C.words.every(x=>cells(x).every(([r,c])=>fill[r][c]===sol[r][c]))){ $("#msg").textContent="Solved."; solved("crossword"); }
   }
   function step(dir){ const w=C.words[wordAt(cur.r,cur.c,cur.d)], cs=cells(w), i=cs.findIndex(([r,c])=>r===cur.r&&c===cur.c), n=cs[i+dir]; if(n){cur.r=n[0];cur.c=n[1];} }
   function put(ch){ fill[cur.r][cur.c]=ch; delete marks[cur.r+","+cur.c]; step(1); draw(); }
@@ -207,11 +207,11 @@ function connections(){
     const k=sel.slice().sort().join("|"); if(tried.includes(k)){ toast("Already guessed!"); return; } tried.push(k);
     const gi=G.findIndex((g,i)=>!found.includes(i)&&sel.every(t=>g.items.includes(t)));
     if(gi>=0){ found.push(gi); left=left.filter(t=>!sel.includes(t)); sel=[]; if(found.length<4) window.lgChime&&lgChime(true); draw();
-      if(found.length===4){ $("#msg").textContent=`Solved – with ${4-lives} mistake${4-lives===1?"":"s"}.`; solved("connections"); } return; }
+      if(found.length===4){ $("#msg").textContent=`Solved with ${4-lives} mistake${4-lives===1?"":"s"}.`; solved("connections"); } return; }
     const near=G.some((g,i)=>!found.includes(i)&&sel.filter(t=>g.items.includes(t)).length===3);
     window.lgChime&&lgChime(false); lives--; $("#bd").querySelectorAll(".tile.sel").forEach(b=>{b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake");});
     if(near&&lives) toast("One away…");
-    if(!lives){ G.forEach((g,i)=>{ if(!found.includes(i)) found.push(i); }); left=[]; sel=[]; $("#msg").textContent="Out of mistakes – here are the groups."; }
+    if(!lives){ G.forEach((g,i)=>{ if(!found.includes(i)) found.push(i); }); left=[]; sel=[]; $("#msg").textContent="No mistakes left. Here are the groups."; }
     setTimeout(draw,lives?380:0);
   };
   draw(); window.scrollTo(0,0);
@@ -249,7 +249,7 @@ function wordle(){
       if(cur!==W&&!TERMS.has(cur)&&!DICT){ if(waiting) return; waiting=true; toast("Checking the word…"); DP.then(S=>{ waiting=false; if(!S) DICT={has:()=>true};   /* list could not load: never block the game */ press("↵"); }); return; }   // list still loading: wait for it rather than let any letters through
       if(cur!==W&&!TERMS.has(cur)&&DICT&&!DICT.has(cur.toLowerCase())){ toast("Not in word list"); const r=$("#wb").children[rows.length]; r.classList.remove("shake"); void r.offsetWidth; r.classList.add("shake"); return; }
       rows.push(cur); score(cur).forEach((s,i)=>{ const ch=cur[i], rank={g:3,y:2,x:1}; if(!ks[ch]||rank[s]>rank[ks[ch]]) ks[ch]=s; });
-      if(cur===W){ over=true; $("#msg").textContent=["Genius!","Magnificent!","Impressive!","Splendid!","Great!","Phew!"][rows.length-1]+" The answer was "+T.a.toUpperCase()+"."; solved("wordle"); store.set(k,(idx+1)%L.length); }
+      if(cur===W){ over=true; $("#msg").textContent="Solved in "+rows.length+(rows.length===1?" try":" tries")+". The answer was "+T.a.toUpperCase()+"."; solved("wordle"); store.set(k,(idx+1)%L.length); }
       else if(rows.length===MAX){ over=true; window.lgChime&&lgChime(false); $("#msg").textContent="The answer was "+T.a.toUpperCase()+"."; store.set(k,(idx+1)%L.length); }
       cur=""; }
     else if(/^[A-Z]$/.test(c)&&cur.length<N) cur+=c;
@@ -274,7 +274,7 @@ function search(){
     const f=foundCells(), dr={}; line(a,b||a).forEach(([r,c])=>dr[r+","+c]=1);
     $("#wg").innerHTML=S.grid.map((row,r)=>[...row].map((ch,c)=>`<div class="wc${f[r+","+c]?" found":""}${a&&dr[r+","+c]?" drag":""}" data-r="${r}" data-c="${c}">${ch}</div>`).join("")).join("");
     $("#wl").innerHTML=S.words.map((w,i)=>`<li class="${got.includes(i)?"got":""}">${esc(w.clue)} <b>${got.includes(i)?esc(w.a.toUpperCase()):"("+w.w.length+")"}</b></li>`).join("");
-    if(got.length===S.words.length){ $("#msg").textContent="All found – well done!"; solved("search"); }
+    if(got.length===S.words.length){ $("#msg").textContent="You found them all."; solved("search"); }
     store.set(SET.id+":ws",got);
   }
   const cellAt=e=>{ const t=document.elementFromPoint(e.clientX,e.clientY); return t&&t.dataset&&t.dataset.r!=null?[+t.dataset.r,+t.dataset.c]:null; };

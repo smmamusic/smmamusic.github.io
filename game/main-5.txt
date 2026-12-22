@@ -1,7 +1,7 @@
           if(local){ right+=local.got/local.marks; FB.test={right,done:qi+1,n:Q.length}; fbar(); paint(local); window.lgChime&&lgChime(local.ok);
             go(0).then(r=>{ const sg=r.got!==undefined?r.got/(r.marks||1):(r.ok?1:0); if(!r.already&&sg!==local.got/local.marks){ right+=sg-local.got/local.marks; FB.test={right,done:Math.max(qi+1,FB.test.done),n:Q.length}; fbar(); if(i===qi&&$("#tf")) paint(r); } })
               .catch(e=>{ const f=$("#tf"), msg=String(e&&e.message||e); if(f&&i===qi) f.insertAdjacentHTML("beforeend",(me.email&&OUT_ERR.test(msg))?'<p class="note">Your answer is kept on this device and is being sent again automatically.</p>':'<p class="err">Not saved: '+esc(msg)+'</p>'); });
-          } else { $("#tf").innerHTML='<p class="spin">Checking…</p>'; go(0).then(r=>{ if(r.id&&r.id!==q.id) return; if(r.queued){ $("#tf").innerHTML='<div class="feedback ok"><b>Saved – marking shortly.</b>Your answer is safe; the mark will appear in your results soon.</div><p><button class="btn" id="tn" type="button">Next</button></p>'; $("#tn").addEventListener("click",()=>{i++;next()}); return; } if(!r.already) right+=r.got!==undefined?r.got/(r.marks||1):(r.ok?1:0); FB.test={right,done:qi+1,n:Q.length}; fbar(); paint(r); window.lgChime&&lgChime(r.ok); }).catch(e=>{$("#tf").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'}); } };
+          } else { $("#tf").innerHTML='<p class="spin">Checking…</p>'; go(0).then(r=>{ if(r.id&&r.id!==q.id) return; if(r.queued){ $("#tf").innerHTML='<div class="feedback ok"><b>Saved. Marking shortly.</b>Your answer is safe; the mark will appear in your results soon.</div><p><button class="btn" id="tn" type="button">Next</button></p>'; $("#tn").addEventListener("click",()=>{i++;next()}); return; } if(!r.already) right+=r.got!==undefined?r.got/(r.marks||1):(r.ok?1:0); FB.test={right,done:qi+1,n:Q.length}; fbar(); paint(r); window.lgChime&&lgChime(r.ok); }).catch(e=>{$("#tf").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'}); } };
         if(q.typed){ const gv=()=>{const v=tyRead("ta"); if(v) send(v);}; $("#ts").addEventListener("click",gv); tyWire("ta",gv); }
         else document.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>send(+b.dataset.i)));
         // 16 Dec 2026 (Ngoni): show each question as written in the bank – the server's copy has its bar numbers taken out ("Compare the melody in this extract with in this extract")
@@ -37,12 +37,12 @@
   }
   function planHtml(s){
     const P=s.plan, cls={Green:"rG",Amber:"rA",Red:"rR"};
-    let h=`<div class="plan"><p class="question" style="margin:0">My next steps</p><p class="note" style="margin:0">For each step: listen to the bars, learn the answers, then press <b>Practise</b>. You’ve got this.</p>`;
-    if(!P.items.length) return h+`<p><b>Every area is strong – brilliant work! Keep it fresh by replaying any section.</b></p></div>`;
+    let h=`<div class="plan"><p class="question" style="margin:0">What to revise next</p><p class="note" style="margin:0">For each step: listen to the bars, learn the answers, then press <b>Practise</b>.</p>`;
+    if(!P.items.length) return h+`<p><b>Every area is strong. Replay any section to keep it fresh.</b></p></div>`;
     h+=P.items.map((x,n)=>`<div class="step ${cls[x.rag]}"><h3>Step ${n+1}: ${esc(x.label)} <span class="pill ${cls[x.rag]}">${pg(x.pct)}</span> <small>${x.gain} mark${x.gain===1?"":"s"} to gain</small></h3>
       <p><b>Listen to:</b> ${esc(x.bars.join(", "))}</p>
       <table class="mtab"><tr><th>Bars</th><th>Your answer</th><th>Correct answer</th><th>Why</th></tr>${x.points.map(p=>`<tr><td>${esc(nb(p.bars))}</td><td class="no">${dyn(p.chose||"–")}${p.trap?`<small><b>Tip:</b> ${dyn(p.trap)}</small>`:""}</td><td class="yes">${dyn(p.learn)}</td><td>${dyn(p.why)}</td></tr>`).join("")}</table>
-      ${x.more?`<p class="note">+ ${x.more} more – see "Questions to master" below.</p>`:""}
+      ${x.more?`<p class="note">+ ${x.more} more: see "Questions to put right" below.</p>`:""}
       <button class="btn practise" type="button" data-ids="${x.ids.join(",")}">Practise these ${x.ids.length}</button></div>`).join("");
     return h+`</div>`;
   }
@@ -60,18 +60,18 @@
     const table=(first,list)=>`<table class="rtab"><tr><th>${first}</th><th>Correct</th><th>%</th><th>Grade</th></tr>${list.map(x=>`<tr><td>${esc(x.label)}</td><td>${x.right} of ${x.n}</td><td>${Math.round(x.pct*100)}%</td><td><span class="pill ${cls[x.rag]}">${esc(x.grade)}</span></td></tr>`).join("")}</table>`;
     const allWrong=[].concat(...s.sections.map(x=>x.wrong));
     $("#card").innerHTML=`<p class="question">My report</p>
-      <p class="note" style="margin:0">${esc(r.name)} · answered ${s.answered} of ${s.total}${s.complete?"":" – finish every section for your final grade"}${r.emailed?" · emailed to you":""}</p>
+      <p class="note" style="margin:0">${esc(r.name)} · answered ${s.answered} of ${s.total}${s.complete?"":". Finish every section for your final grade"}${r.emailed?" · emailed to you":""}</p>
       ${s.answered?`<div class="big3">
         <div class="${cls[s.rag]}"><small>MY GRADE</small><b>Grade ${esc(s.grade)}</b><span>${Math.round(s.pct*100)}% · ${s.right} of ${s.answered} correct first time</span></div>
-        <div><small>NEXT GRADE</small><b>${t?"Grade "+esc(t.grade):"Top grade"}</b><span>${t?`needs ${t.pct}% · just <b>${t.more} more</b> correct`:"brilliant – keep it there"}</span></div>
+        <div><small>NEXT GRADE</small><b>${t?"Grade "+esc(t.grade):"Top grade"}</b><span>${t?`needs ${t.pct}%: <b>${t.more} more</b> correct`:"keep it there"}</span></div>
         <div><small>MY AREAS</small><b><span class="cG">${tot("Green")}</span> · <span class="cA">${tot("Amber")}</span> · <span class="cR">${tot("Red")}</span></b><span>strong · growing · focus next</span></div></div>`:""}
-      <div><b>Grades – ${esc(s.scale.paper)}</b>${keyHtml()}</div>
+      <div><b>Grades: ${esc(s.scale.paper)}</b>${keyHtml()}</div>
       ${s.answered?`${planHtml(s)}
       <div><b>Sections of the piece</b>${table("Section",s.sections)}</div>
       <div><b>Topics</b>${table("Topic",s.topics.slice().sort((a,b)=>a.pct-b.pct))}</div>
-      ${allWrong.length?`<div><b>Questions to master</b><table class="mtab"><tr><th>Bars</th><th>Question</th><th>Your answer</th><th>Correct answer</th></tr>${allWrong.map(w=>`<tr><td>${esc(nb(w.bars))}</td><td>${dyn(w.q)}</td><td class="no">${dyn(w.chose||"–")}</td><td class="yes">${dyn(w.correct)}${w.fixed?' <small>✓ mastered on retry</small>':""}</td></tr>`).join("")}</table></div>`:""}`:`<p class="note">Answer some questions first.</p>`}
+      ${allWrong.length?`<div><b>Questions to put right</b><table class="mtab"><tr><th>Bars</th><th>Question</th><th>Your answer</th><th>Correct answer</th></tr>${allWrong.map(w=>`<tr><td>${esc(nb(w.bars))}</td><td>${dyn(w.q)}</td><td class="no">${dyn(w.chose||"–")}</td><td class="yes">${dyn(w.correct)}${w.fixed?' <small>✓ put right on a later try</small>':""}</td></tr>`).join("")}</table></div>`:""}`:`<p class="note">Answer some questions first.</p>`}
       <div class="nav"><button class="btn ghost" id="backBtn" type="button">Back to the game</button>${s.answered?`<button class="btn" id="dlBtn" type="button">Download my report (PDF)</button>`:""}</div>
-      <p class="note" id="dlMsg" style="margin:0">% = questions correct first time. Grades use the SMMA scale (${esc(s.scale.series)}) – a guide, not an exam grade. Your teacher gets a copy.</p>`;
+      <p class="note" id="dlMsg" style="margin:0">Percentages show questions right first time. Grades use the SMMA scale (${esc(s.scale.series)}) and are a guide, not an exam grade. Your teacher gets a copy.</p>`;
     $("#backBtn").addEventListener("click",()=>{ if(cur.round&&cur.list.length) renderQ(); else start(); });
     document.querySelectorAll(".practise").forEach(b=>b.addEventListener("click",()=>practise(b.dataset.ids.split(","))));
     const dl=$("#dlBtn"); if(dl) dl.addEventListener("click",()=>{
@@ -94,7 +94,7 @@
     if(cur.mode==="round"&&needsRedo(cur.round)) return showRedo(cur.round);
     $("#card").innerHTML=`<p class="question">${cur.mode==="wrong"?"Practice finished":"Section complete"}${D.staff?".":`: ${right} of ${L.length} right.`}</p>
       <div style="display:grid;gap:8px">${Object.entries(byT).map(([t,v])=>`<div class="topicrow"><span>${esc(t)}</span><span class="tb"><i style="width:${Math.round(100*v.c/v.n)}%"></i></span><span>${v.c}/${v.n}</span></div>`).join("")}</div>
-      <div class="nav">${L.some(q=>prog[q.id]&&!prog[q.id].last)?'<button class="btn ghost" id="redo" type="button">Practise to master</button>':'<span></span>'}${next&&cur.mode==="round"?`<button class="btn" id="nextR" type="button">Next: ${esc(next.title)}</button>`:""}</div>`;
+      <div class="nav">${L.some(q=>prog[q.id]&&!prog[q.id].last)?'<button class="btn ghost" id="redo" type="button">Practise missed questions</button>':'<span></span>'}${next&&cur.mode==="round"?`<button class="btn" id="nextR" type="button">Next: ${esc(next.title)}</button>`:""}</div>`;
     const r=$("#redo"); if(r) r.addEventListener("click",()=>$("#wrongBtn").click());
     const n=$("#nextR"); if(n) n.addEventListener("click",()=>startRound(next.id));
     const nav=document.querySelector("#card .nav"); const rb=document.createElement("button"); rb.className="btn ghost"; rb.type="button";
@@ -189,7 +189,7 @@
   }
   function lqWire(q,answered){
     const btn=$("#lqPlay"), st=$("#lqStat"), pr=$("#lqProg");
-    lqAudio(q.id).then(src=>{ if(document.body.contains(btn)){ lAudio.src=src; } }).catch(()=>{ if(document.body.contains(st)) st.textContent="Clip failed – press ▶ to retry"; });
+    lqAudio(q.id).then(src=>{ if(document.body.contains(btn)){ lAudio.src=src; } }).catch(()=>{ if(document.body.contains(st)) st.textContent="The clip did not load. Press ▶ to try again."; });
     lAudio.ontimeupdate=()=>{ if(pr&&lAudio.duration) pr.style.width=(100*lAudio.currentTime/lAudio.duration)+"%"; };
     let k=0;
     const go=()=>{ k++; st.textContent="Play "+k+" of "+q.plays; lAudio.currentTime=0; lAudio.play().catch(()=>{ st.textContent="Press ▶ to play"; k--; }); };
@@ -200,7 +200,7 @@
       else st.textContent=LQ.staff?"All "+q.plays+" plays heard · P to play again":"All "+q.plays+" plays heard";
     };
     btn.addEventListener("click",()=>{
-      if(!lAudio.src||lAudio.src.indexOf("data:")!==0){ st.textContent="Loading…"; lqAudio(q.id).then(src=>{ lAudio.src=src; btn.click(); }).catch(()=>{ st.textContent="Clip failed – press ▶ to retry"; }); return; }
+      if(!lAudio.src||lAudio.src.indexOf("data:")!==0){ st.textContent="Loading…"; lqAudio(q.id).then(src=>{ lAudio.src=src; btn.click(); }).catch(()=>{ st.textContent="The clip did not load. Press ▶ to try again."; }); return; }
       if(!lcur.started){ lcur.started=true; lcur.t0=Date.now(); btn.textContent="❚❚"; if(isTimed(q)&&!answered) lqTimer(q); go(); return; }
       if(k>=q.plays&&lAudio.paused){ if(LQ.staff){ k=q.plays-1; go(); } return; }   // pupils: the set number of plays only
       if(lAudio.paused) lAudio.play().catch(()=>{}); else lAudio.pause();

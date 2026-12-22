@@ -21,7 +21,7 @@
   function msg(e) { return String(e && e.message || e); }
   function face(id) { var s = SAY[id] || {}; return '<i role="status"' + (s.bad ? ' class="bad"' : '') + (PIC[id] && !s.t ? ' style="background-image:url(' + PIC[id] + ')"' : '') + '>' + (s.t ? esc(s.t) : PIC[id] ? '' : s.at ? 'Saved ' + esc(s.at) : 'Drop picture') + '</i>'; }
   function html() {
-    return '<details class="more" id="pcsBox"' + (open ? ' open' : '') + '><summary>Set work pictures</summary>' + (ERR ? '<p class="pcerr">' + esc(ERR) + '</p>' : '') + SETS.map(function (g) {
+    return '<details class="more" id="pcsBox"' + (open ? ' open' : '') + '><summary>Set-work pictures</summary>' + (ERR ? '<p class="pcerr">' + esc(ERR) + '</p>' : '') + SETS.map(function (g) {
       return '<h3>' + g[0] + '</h3><div class="pcs">' + g[1].map(function (w) { return '<label class="pc" data-pc="' + w[0] + '">' + face(w[0]) + '<b>' + esc(w[1]) + '</b><input type="file" accept="image/*" aria-label="Picture for ' + esc(w[1]) + '"></label>'; }).join('') + '</div>'; }).join('') + '</details>';
   }
   function show(id) { var i = document.querySelector('#menu [data-pc="' + id + '"] i'); if (i) i.outerHTML = face(id); }

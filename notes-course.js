@@ -182,7 +182,7 @@ const NT = (function () {
   const LIN = [0, 2, 4, 6, 8], SPA = [1, 3, 5, 7], C1 = ['t'], TB = ['t', 'b'], TBA = ['t', 'b', 'a'];
   const key = (c, lo, hi, ...m) => ['key', { c: c, lo: lo, hi: hi, m: m }], cnt = (lo, hi, ...m) => ['count', { lo: lo, hi: hi, m: m }], cd = (tt, lo, hi, m, wy) => ['cad', { t: tt, lo: lo, hi: hi, m: m, w: wy }];
   const ch = (c, tt, m, x) => ['chord', Object.assign({ c: c, t: tt, m: m }, x || {})], it = (c, nn, m, x) => ['int', Object.assign({ c: c, n: nn, m: m }, x || {})], sca = (c, tt, x) => ['scale', Object.assign({ c: c, t: tt }, x || {})], rom = (c, lo, hi, m, g) => ['roman', { c: c, lo: lo, hi: hi, m: m, g: g }];
-  const REV = (title, a, b, c) => [title, ['No new topics this week.', 'Show how much you have kept.'], { rev: [a, b, c] }];
+  const REV = (title, a, b, c) => [title, ['No new topics this week.', 'Show how much you remember.'], { rev: [a, b, c] }];
   const PP = ['perfect', 'plagal'], II = ['imperfect', 'interrupted'], ALL = PP.concat(II), WH = [0, 3, 4];
   const C1U = [
     ['Spaces on the treble stave', ['The spaces spell FACE, from the bottom up.', 'FACE in the space.'], ['FACE in the space', ps('t', SPA)], ['Mixed spaces', ps('t', SPA), ['clef', { c: ['t', 'b'] }]], ['Space words', w('t', 3, 3)]],

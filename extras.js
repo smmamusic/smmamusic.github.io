@@ -65,7 +65,7 @@
       if (list && !FULL) list = list.filter(function (x, i) { return i < 3 || x.me; });
       return list && list.length ? '<table class="board"><tr>' + h.map(function (y, i) { return '<th' + (i > 1 ? ' class="n"' : '') + '>' + y + '</th>'; }).join('') + '</tr>' + list.map(function (x) {
         return '<tr' + (x.me ? ' class="me"' : '') + '><td' + (x.rank <= 3 ? ' class="top3"' : '') + '>' + esc(x.rank) + '</td><td>' + esc(x.who) + (x.me ? ' (you)' : '') + '</td>' + cols(x).map(function (c) { return '<td class="n">' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>'
-        : '<p class="muted">No scores yet. Be the first!</p>'; }
+        : '<p class="muted">No scores yet.</p>'; }
     var pts = function (x) { return [x.pts]; }, per = [['week', 'This week'], ['all', 'All time']], h = secs.length > 1 ? rows(set('sec', secs)) : '', note;
     if (S.sec === 'ks3') {
       var K = L.ks3, kinds = []; if (K.lat) kinds.push(['lat', 'Theory and listening']); if (K.notes) kinds.push(['notes', 'KS3 Theory']);

@@ -30,7 +30,7 @@ html.light,html.light body{background:#e8ebf1;color:#1f2937}</style>
   function ready(title) { try { P.postMessage({ type: 'smma-portal-ready', title: title || document.title }, location.origin); } catch (e) {} }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fail(e) {
-    document.body.innerHTML = '<div class="msg"><p>This page could not open just now.</p><p style="opacity:.7;font-size:.9rem">' + esc(e && e.message || e) +
+    document.body.innerHTML = '<div class="msg"><p>This page could not open.</p><p style="opacity:.7;font-size:.9rem">' + esc(e && e.message || e) +
       '</p><button type="button" id="again">Try again</button></div>';
     document.getElementById('again').onclick = function () { location.reload(); };
     ready('SMMA Music');

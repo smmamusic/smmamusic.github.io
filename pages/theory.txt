@@ -91,31 +91,31 @@ function load(){ // 24 Nov 2026 (speed): screens with no clock running open inst
   run("getTheory").then(st=>{ document.body.classList.remove("syncing"); try{ safe(st)?localStorage.setItem(K,JSON.stringify(st)):localStorage.removeItem(K); }catch(e){} if(!(safe(c)&&JSON.stringify(c)===JSON.stringify(st))) draw(st); }).catch(e=>{ document.body.classList.remove("syncing"); fail(e); }); }
 function show(st){ setTimeout(()=>{ try{ pre(st&&st.next); }catch(e){} },300);
   S=st; clearInterval(timer); stopAll(); app.className="panel"; busy=false;
-  if(st.gate){ clearClock(); app.innerHTML=`<h2>Harmony and Tonality</h2><p>${esc(st.gate)}</p><p><a class="btn" target="_top" href="${esc(HOME)}">Listening Games menu</a></p>`; return; }
+  if(st.gate){ clearClock(); app.innerHTML=`<h2>Harmony and Tonality</h2><p>${esc(st.gate)}</p><p><a class="btn" target="_top" href="${esc(HOME)}">Home</a></p>`; return; }
   $("#tt").textContent=`${st.title} · ${st.name||""}`;
   ({menu,question,feedback,result})[st.view](st);
 }
 function menu(st){
   clearClock();
   const done=st.tests.filter(t=>t.sittings).length;
-  app.innerHTML=`<h1>Harmony and Tonality Tests</h1>
-   <p class="note">${st.tests.length} timed tests · one minute per mark, like Section A of Paper 3 · every answer typed · ${done} of ${st.tests.length} completed</p>
+  app.innerHTML=`<h1>Harmony and tonality tests</h1>
+   <p class="note">${st.tests.length} timed tests at one minute a mark, like Section A of Paper 3. Type every answer. You have completed ${done} of ${st.tests.length}.</p>
    <ul class="rules"><li>Each question has its own clock. When it reaches zero your answer is saved and marked.</li>
-   <li>Answer with precise vocabulary: name the <b>quality</b> of intervals (major, minor, perfect…), the <b>7th</b> in 7th chords, and the <b>key</b> as well as major/minor.</li>
+   <li>Answer with precise vocabulary: name the <b>quality</b> of intervals (major, minor, perfect…), the <b>7th</b> in 7th chords, and the <b>key</b> itself, as well as saying whether it is major or minor.</li>
    <li>After each question you see your mark and the mark scheme. Your first try at each test counts for the leaderboard; you can retake any test to improve.</li>
-   <li>The tests open in order – finish one to open the next.</li></ul>
+   <li>The tests open in order: finish one to open the next.</li></ul>
    <div class="tests">${st.tests.map(t=>`<div class="tcard${t.unlocked?"":" lock"}"><span class="no">Test ${t.no}${t.open?" · in progress":""}</span><b>${esc(t.title)}</b><span class="note">${esc(t.sub)}</span>
      <span class="note">${t.count} questions · ${t.marks} marks · ${t.mins} min</span>
      <div class="row">${t.first?`<span class="pill${t.first.pct<50?" amber":""}">First try ${t.first.got}/${t.marks} · ${t.first.pct}%</span>`:"<span></span>"}
      ${t.unlocked?`<span>${t.sittings?`<button class="btn ghost" data-rev="${t.id}">Results</button> `:""}<button class="btn" data-go="${t.id}">${t.open?"Carry on":t.sittings?"Retake":"Start"}</button></span>`:`<span class="note">Finish test ${t.no-1} first</span>`}</div></div>`).join("")}</div>
    <h2 style="margin-top:22px">Leaderboard <span class="note">(first tries only)</span></h2><div id="lb" class="note">Loading…</div>
-   <div class="foot"><a class="btn ghost" target="_top" href="${esc(HOME)}">Listening Games menu</a>${st.test?'<button class="btn ghost" id="reset">Reset my tests (test account)</button>':''}</div>`;
+   <div class="foot"><a class="btn ghost" target="_top" href="${esc(HOME)}">Home</a>${st.test?'<button class="btn ghost" id="reset">Reset my tests (test account)</button>':''}</div>`;
   app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ const t=st.tests.find(x=>x.id===b.dataset.go);
-    if(!t.open&&b.dataset.armed!=="1"){ const lab=b.textContent; b.dataset.armed="1"; b.textContent="Press again – the clock starts"; setTimeout(()=>{ if(b.dataset.armed==="1"&&!b.disabled){ b.dataset.armed=""; b.textContent=lab; } },6000); return; }
+    if(!t.open&&b.dataset.armed!=="1"){ const lab=b.textContent; b.dataset.armed="1"; b.textContent="Press again to start the clock"; setTimeout(()=>{ if(b.dataset.armed==="1"&&!b.disabled){ b.dataset.armed=""; b.textContent=lab; } },6000); return; }
     b.disabled=true; b.textContent="Starting…"; run("startTheory",t.id).then(show).catch(fail); });
   app.querySelectorAll("[data-rev]").forEach(b=>b.onclick=()=>{ b.disabled=true; run("reviewTheory",b.dataset.rev).then(show).catch(fail); });
   if($("#reset")) $("#reset").onclick=e=>{ const b=e.currentTarget; if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="Press again to delete your test-account sittings"; return; } run("resetTheory").then(show).catch(fail); };
-  run("getTheoryBoard").then(b=>{ const L=(h,a)=>`<div><b>${h}</b>${a.length?`<ol>${a.map(r=>`<li class="${r.me?"me":""}">${esc(r.name)} – ${r.got} marks (${r.tests} test${r.tests>1?"s":""}, ${r.pct}%)</li>`).join("")}</ol>`:'<p class="note">No first tries yet – be the first!</p>'}</div>`;
+  run("getTheoryBoard").then(b=>{ const L=(h,a)=>`<div><b>${h}</b>${a.length?`<ol>${a.map(r=>`<li class="${r.me?"me":""}">${esc(r.name)}: ${r.got} marks (${r.tests} test${r.tests>1?"s":""}, ${r.pct}%)</li>`).join("")}</ol>`:'<p class="note">No first tries yet.</p>'}</div>`;
     $("#lb").className="lb"; $("#lb").innerHTML=L("Year 12",b.y12||[])+L("Year 13",b.y13||[]); }).catch(()=>{ $("#lb").textContent=""; });
 }
 function question(st){
@@ -132,7 +132,7 @@ function question(st){
   wireAudio(q); anth(q).then(ok=>{ if(!ok) wireScore(); }); window.scrollTo(0,0);
   let armed=false;
   $("#save").onclick=()=>{ const blank=[...document.querySelectorAll("#parts [data-p]")].some(t=>!t.value.trim());
-    if(blank&&!armed){ armed=true; $("#save").textContent="An answer is blank – press again to save"; setTimeout(()=>{armed=false; if($("#save")) $("#save").textContent="Save and mark";},3000); return; }
+    if(blank&&!armed){ armed=true; $("#save").textContent="An answer is blank. Press again to save"; setTimeout(()=>{armed=false; if($("#save")) $("#save").textContent="Save and mark";},3000); return; }
     lock(false); };
   const end=Date.now()+st.left*1000;
   const tick=()=>{ const left=(end-Date.now())/1000, frac=Math.max(0,left/q.secs);
@@ -145,7 +145,7 @@ function lock(byClock){
   if(busy) return; busy=true; clearInterval(timer); stopAll();
   document.querySelectorAll("#parts [data-p]").forEach(t=>{ drafts[t.dataset.p]=t.value; t.disabled=true; });
   if($("#save")){ $("#save").disabled=true; $("#save").textContent="Marking…"; }
-  if(byClock) toast("Time – answer saved");
+  if(byClock) toast("Time is up. Your answer is saved.");
   // 24 Nov 2026 (no wait after answering): mark here with the same auto-marker, show the feedback at once, save in the background.
   const cur=S; let local=null; try{ local=localMark(cur,drafts); }catch(e){ local=null; }
   if(local) show(local);
@@ -242,7 +242,7 @@ function o12AutoMark_(p, answer) {   // exact marking first; if marks are missin
 }
 function o12AutoMarkExact_(p, answer) {
   const rule = p.auto, t = o12Norm_(answer);
-  if (!rule) return { mark: '', why: 'No auto rule – mark by hand' };
+  if (!rule) return { mark: '', why: 'No automatic rule: mark by hand' };
   if (!t || t === '(no answer)') return { mark: 0, why: 'No answer' };
   const hit = {}, got = [];
   rule.points.forEach(pt => {
@@ -269,7 +269,7 @@ function feedback(st){
    ${hasSc?'<div class="grid"><div>':''}${f.parts.map(p=>`<div class="fb"><div class="pq"><div>${f.parts.length>1?`<b>(${esc(p.id.slice(-1))})</b>&nbsp; `:""}${esc(p.q)}</div><span class="got ${p.got>=p.marks?"full":p.got>0?"part":"none"}" style="font-size:18px">${p.got}/${p.marks}</span></div>
      <p style="margin:6px 0">Your answer: <b>${esc(p.their)}</b></p>
      <div class="ms">${msList("Mark scheme",p.answer)}${msList("Also accept",p.accept)}${msList("Do not accept",p.reject)}</div>
-     ${p.got<p.marks&&p.their&&p.their!=="(no answer)"?`<p><button class="btn ghost" data-ask="${esc(p.id)}" ${p.asked?"disabled":""}>${p.asked?"Sent to Mr Masiyakurima":"I think my answer deserves the mark – ask Mr Masiyakurima"}</button></p>`:""}</div>`).join("")}
+     ${p.got<p.marks&&p.their&&p.their!=="(no answer)"?`<p><button class="btn ghost" data-ask="${esc(p.id)}" ${p.asked?"disabled":""}>${p.asked?"Sent to Mr Masiyakurima":"Ask Mr Masiyakurima to check my answer"}</button></p>`:""}</div>`).join("")}
    <div class="exp"><b>Why:</b> ${esc(f.exp)}</div>${f.basis?`<p class="note" style="margin-top:8px">Source: ${esc(f.basis)}</p>`:""}
    <div class="foot"><span class="note">The next clock starts when you press the button.</span><button class="btn" id="next">${last?"Finish and see my result":"Next question"}</button></div>${hasSc?`</div>${scoreBox(f.score)}</div>`:''}`;
   app.querySelectorAll("[data-ask]").forEach(b=>b.onclick=()=>{ b.disabled=true; run("askTheoryCheck",st.t.id,b.dataset.ask).then(()=>{ b.textContent="Sent to Mr Masiyakurima"; }).catch(()=>{ b.disabled=false; }); });
@@ -284,7 +284,7 @@ function result(st){
   clearClock(); const R=st.result;
   app.className="panel";
   app.innerHTML=`<h1>${esc(R.title)}: ${R.got}/${R.total}</h1>
-   <p>Well done for finishing, ${first(st.name)}. ${R.first?"This was your first try, so it counts for the leaderboard.":"This was a retake – your first try is the one on the leaderboard, and this one shows how far you have come."}</p>
+   <p>Well done, ${first(st.name)}. ${R.first?"This was your first try, so it counts for the leaderboard.":"This was a retake. Your first try is the one on the leaderboard."}</p>
    <div class="stats"><div><b>${R.got}/${R.total}</b>marks</div><div><b>${R.pct}%</b>score</div><div><b>${esc(R.grade)}</b>grade (OOLA bands)</div></div>
    <p class="note">Marks are provisional: Mr Masiyakurima checks them, and any he changes update your results.</p>
    <table class="res"><thead><tr><th>Question</th><th>Your answer</th><th>Mark</th><th>Mark scheme</th></tr></thead><tbody>${R.rows.map(r=>r.parts.map((p,i)=>`<tr><td>${i?"":`<b>${r.n}</b> · ${esc(r.work)}<br>`}<span class="note">${esc(p.q)}</span></td><td>${esc(p.their)}</td><td class="m">${p.got}/${p.marks}</td><td>${esc(p.answer)}</td></tr>`).join("")).join("")}</tbody></table>
@@ -304,7 +304,7 @@ function anth(q){ const box=document.querySelector("aside.score"); if(!box||!win
     box.innerHTML='<h3>Score</h3><figure>'+SMMA_X.html("",xfor(X,e),"Score extract")+'<figcaption>'+esc(e.cap)+'</figcaption></figure>'; SMMA_X.fill(box,xget);
     const fg=box.querySelector("figure"); fg.style.cursor="zoom-in"; fg.onclick=()=>fg.classList.toggle("zoom"); return true; }).catch(()=>false); }
 function wireScore(){ document.querySelectorAll("[data-sc]").forEach(img=>{ const f=img.dataset.sc;
-  scUrl(f).then(u=>{ img.src=u; }).catch(()=>{ img.alt="Score could not load – refresh the page"; });
+  scUrl(f).then(u=>{ img.src=u; }).catch(()=>{ img.alt="Score could not load. Refresh the page"; });
   img.onclick=()=>img.parentNode.classList.toggle("zoom"); }); }
 const SCP={}; const scUrl=f=>SC[f]?Promise.resolve(SC[f]):SCP[f]||(SCP[f]=run("getTheoryScore",f).then(u=>(SC[f]=u)).catch(e=>{ delete SCP[f]; throw e; }));
 function pre(q){ if(!q) return; (q.audio||[]).forEach(x=>audUrl(x.f).catch(()=>{})); if(window.SMMA_X) SMMA_X.map("theory").then(X=>{ const e=xmap(X,q.score,q.bars); if(e) SMMA_X.ahead("",xfor(X,e),xget); else (q.score||[]).forEach(x=>scUrl(x.f).catch(()=>{})); }); else (q.score||[]).forEach(x=>scUrl(x.f).catch(()=>{})); }   // 24 Nov 2026: the next question's recording and score download while the pupil reads the feedback
