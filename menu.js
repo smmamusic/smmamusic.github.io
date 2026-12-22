@@ -6,6 +6,7 @@
    SMMA_MENU.draw(menu, puzzles, live)  – live=false: a copy kept on this device (drawn without name, progress or to-do)
    SMMA_MENU.home(h)                    – the portal-home data (to do, tasks, grades, topics to revisit, notices) */
 (function () {
+  var X = window.SMMA_EXTRA, CUR = null;   // extras.js: leaderboards, comments, disputed answers; CUR = the menu being drawn
   var C = window.SMMA_CONFIG, BASE = C.execUrl, el = null, pick = '', H = null;
   var LOGO = 'https://www.smmacademy.org/images/logo.png';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -40,7 +41,7 @@
     '#menu .role { margin:4px 0 0; color:var(--mut); font-size:.95rem; }',
     '#menu .notice { margin:18px 0 0; background:var(--panel); border:1px solid var(--acc); border-radius:14px; padding:14px 18px; }',
     '#menu .notice b { color:var(--acc); } #menu .notice p { margin:4px 0 0; }',
-    '#menu .notice.mir { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; } #menu .notice.mir p { flex:1; margin:0; min-width:200px; }',
+    '#menu .notice.mir { margin-bottom:20px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; } #menu .notice.mir p { flex:1; margin:0; min-width:200px; }',
     '#menu .notice.mir button { min-height:44px; padding:0 16px; border-radius:10px; border:0; background:var(--acc); color:var(--accInk); font-weight:700; cursor:pointer; }',
     '#menu .top { display:grid; grid-template-columns:3fr 2fr; align-items:stretch; gap:16px; margin:24px 0 8px; }',
     '#menu .panel { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px 20px; min-width:0; }',
@@ -97,9 +98,7 @@
     '#menu .mirror select { min-height:44px; max-width:100%; padding:0 10px; border-radius:10px; border:1px solid var(--line); background:var(--panel); color:var(--tx); font:inherit; }',
     '#menu .empty { margin-top:24px; background:var(--panel); border:1px dashed var(--line); border-radius:14px; padding:18px; color:var(--mut); }',
     '#menu .foot { margin-top:40px; border-top:1px solid var(--line); padding-top:16px; color:var(--mut); font-size:.85rem; display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; }',
-    '#menu .flink, #menu .themesw button { min-height:44px; padding:0 12px; border-radius:10px; border:1px solid var(--line); background:none; cursor:pointer; color:var(--mut); }',
-    '#menu .flink:hover { border-color:var(--acc); color:var(--acc); }',
-    '#menu .flink { display:none; }',
+    '#menu .themesw button { min-height:44px; padding:0 12px; border-radius:10px; border:1px solid var(--line); background:none; cursor:pointer; color:var(--mut); }',
     '#menu .themesw { display:inline-flex; align-items:center; gap:4px; }',
     '#menu .themesw button[aria-pressed=true] { border-color:var(--acc); color:var(--acc); }',
     '#menu .skel { display:grid; gap:8px; } #menu .skel i { display:block; height:14px; border-radius:7px; background:linear-gradient(90deg,var(--line),var(--panel),var(--line)); background-size:200% 100%; animation:smmask 1.2s linear infinite; } #menu .skel i+i { width:60%; }',
@@ -108,7 +107,7 @@
     '@media (max-width:960px) { #menu .parts, #menu .staff .cards { grid-template-columns:repeat(2,minmax(0,1fr)); } #menu .parts .grp { grid-column:1 / -1; } #menu .cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }',
     '@media (max-width:760px) { #menu .top { grid-template-columns:1fr; } }',
     '@media (max-width:640px) { #menu .bt { display:none; } #menu .hbar .in { padding:8px 12px; gap:8px; } #menu .brand img { height:28px; } #menu .pill { padding:0 11px; font-size:.85rem; } #menu .nav { gap:6px; } #menu .wrap { padding:18px 14px 0; } #menu .parts, #menu .cards, #menu .staff .cards { grid-template-columns:minmax(0,1fr); } #menu .cards { gap:8px; } #menu .rc { min-height:60px; padding:10px 14px; } #menu .rc .meta { padding-top:4px; } #menu .rc .idle { display:none; } #menu .sh { flex-direction:column; gap:2px; } #menu .sh .sub { text-align:left; } #menu .jump { margin:0 -14px; padding:10px 14px; } #menu .ks { width:100%; } #menu .ks button { flex:1; padding:0 6px; } #menu .task { flex-wrap:wrap; } #menu .task .tx { flex-basis:100%; } #menu .when { margin-right:auto; } }',
-    '@media (max-width:380px) { #menu .nav .pill[data-lb] { display:none; } #menu .flink { display:inline-block; } }'
+    '@media (max-width:380px) { #menu .nav .pill[data-lbnav] { display:none; } }'
   ].join('\n');
   (function () {
     if (document.getElementById('smma-home-css')) return;
@@ -132,7 +131,7 @@
     return '<li><button type="button" class="rc' + (opt.feature ? ' feature' : '') + '" data-go="' + esc(url) + '">' +
       (opt.feature ? '<span class="tx">' : '') + (opt.tag ? '<span class="tag">' + esc(opt.tag) + '</span>' : '') +
       '<span class="nm">' + esc(name) + '</span>' + (by ? '<span class="by">' + esc(by) + '</span>' : '') +
-      (opt.meta ? '<span class="meta' + (opt.idle ? ' idle' : '') + '">' + opt.meta + '</span>' : '') + (opt.feature ? '</span><span class="go">Open</span>' : '') + '</button></li>';
+      (opt.meta ? '<span class="meta' + (opt.idle ? ' idle' : '') + '">' + opt.meta + '</span>' : '') + (opt.feature ? '</span><span class="go">Open</span>' : '') + '</button>' + (CUR ? X.comment(CUR, url, name) : '') + '</li>';
   }
   // Wide screens have four columns: a group of one to three cards takes only the columns it needs, so small groups share a row.
   function group(title, sub, items) {
@@ -144,6 +143,7 @@
   function setwork(m, x, live) { return card(g(x.id), short(x.title), x.work, { meta: setworkMeta(m, x, live), idle: !started(m, x, live) }); }
   // Progress on a set-work card: answered of total, grade and band once started
   function setworkMeta(m, x, live) {
+    if (m.staff && !m.mirror) live = false;   // the teacher's own scores are never on screen
     var p = live && (m.prog || {})[x.id], gr = live && H && (H.grades || []).filter(function (y) { return y.id === x.id; })[0];
     if (!p && !gr) return x.n ? esc(x.n) + ' questions' : '';
     var ans = (gr && gr.answered) || (p && p.answered) || 0, tot = (gr && gr.total) || (p && p.total) || x.n || 0, grade = (gr && gr.grade) || (p && p.grade), pct = gr ? gr.pct : null;
@@ -242,38 +242,39 @@
       card(link('p=home'), 'Teacher home', 'Your classes, to-do list, calendars and Satchel One.', sat ? { tag: sat + ' Satchel One result' + (sat > 1 ? 's' : '') + ' to enter' } : null),
       card(g('staff'), 'Staff area', 'Every pupil: progress, sign-ins, outstanding tasks and notices.'),
       card(g('assess'), 'Assessment', 'Mark against the Pearson grids; feedback is written for you.'),
-      card(g('portal'), 'Handed-in work', 'Set tasks and mark what pupils have uploaded.')];
-    return '<div class="staff">' + group('Teaching', 'Only staff see this', items) + '</div>' +
+      card(g('portal'), 'Handed-in work', 'Set tasks and mark what pupils have uploaded.')].concat(X.teacherCards(m));
+    return '<div class="staff">' + group('Teaching', 'Only staff see this', items) + X.teacherPanel(m) + '</div>' +
       (m.dev ? '<div class="mirror"><label for="devPick">See the app as a pupil</label><select id="devPick"><option value="">Off: my own view</option></select></div>' : '');
   }
 
   function draw(m, P, live) {
     el = el || document.getElementById('menu');
     if (!m) return;
+    CUR = live ? m : null;
     var L = stages(m, P, live), y = yearOf(m), mine = y ? ({ 7: 'ks3', 8: 'ks3', 9: 'ks3', 10: 'gcse', 11: 'gcse', 12: 'alevel', 13: 'alevel' })[y] : '';
     if (!pick) pick = ls('smma-home-ks') || '';
     var many = L.length > 1;
     if (!L.some(function (l) { return l.k === pick; }) || !many) pick = ((L.filter(function (l) { return l.k === mine; })[0]) || L[0] || {}).k || '';
     var cur = L.filter(function (l) { return l.k === pick; })[0];
     var showHand = !live || m.staff || !y || y >= 10;
-    var lb = link('g=games&full=1&lb=1');
     var nav = '<nav class="nav" aria-label="Main"><button type="button" class="pill" aria-current="page" data-home>Home</button>' +
       (showHand ? '<button type="button" class="pill" data-go="' + esc(g('portal')) + '">Hand in work</button>' : '') +
-      '<button type="button" class="pill" data-lb data-go="' + esc(lb) + '">Leaderboards</button></nav>';
+      '<button type="button" class="pill" data-lbnav data-jump="Leaderboards">Leaderboards</button></nav>';
     var ks = many ? '<div class="ks" role="tablist" aria-label="Key stage">' + L.map(function (l) { return '<button type="button" role="tab" aria-selected="' + (l.k === pick) + '" data-k="' + l.k + '">' + esc(l.tab) + '</button>'; }).join('') + '</div>' : '';
     var names = cur ? cur.parts.map(function (p) { return (/data-grp="([^"]*)"/.exec(p) || [])[1]; }).filter(Boolean) : [];
+    if (live && cur) names.push('Leaderboards');
     var jump = names.length > 3 ? '<nav class="jump" aria-label="Go to">' + names.map(function (n) { return '<button type="button" data-jump="' + n + '">' + n + '</button>'; }).join('') + '</nav>' : '';
     var fk = document.activeElement && document.activeElement.getAttribute && document.activeElement.closest && document.activeElement.closest('#menu') ? document.activeElement.getAttribute('data-k') : '';
     el.innerHTML =
       '<header class="hbar"><div class="in"><a class="brand" href="./" data-home><img src="' + LOGO + '" alt="St Mary Magdalene Academy" onerror="this.onerror=null;this.src=\'icon.svg\';this.className=\'ic\'"><span class="bt">Music at St Mary Magdalene Academy</span></a>' + nav + '</div></header>' +
-      '<div class="wrap">' + (live && m.mirror ? '<div class="notice mir" role="status"><b>Mirror view</b><p>You are seeing exactly what ' + esc(m.name || m.mirror) + (m.cls ? ' (' + esc(m.cls) + ')' : '') + ' sees.</p><button type="button" id="mirrorExit">Leave mirror</button></div>' : '') +
-      greeting(m, live) + notices() + dueBlock(m, live) + staffBlock(m, live) +
-      (cur ? '<div class="stage"><div class="sth"><div><h2>' + esc(cur.h) + '</h2><p>' + esc(cur.d) + '</p></div>' + ks + '</div>' + jump + '<div class="parts">' + cur.parts.join('') + '</div></div>'
+      '<div class="wrap">' + (live && m.mirror ? '<div class="notice mir" role="status"><b>Mirror view</b><p>You are seeing exactly what ' + esc(m.name || m.mirror) + (m.cls ? ' (' + esc(m.cls) + ')' : '') + ' sees.</p>' + X.mirrorTools(m) + '<button type="button" id="mirrorExit">Leave mirror</button></div>' : '') +
+      greeting(m, live) + notices() + dueBlock(m, live) + (live ? X.checks(m) : '') + staffBlock(m, live) +
+      (cur ? '<div class="stage"><div class="sth"><div><h2>' + esc(cur.h) + '</h2><p>' + esc(cur.d) + '</p></div>' + ks + '</div>' + jump + '<div class="parts">' + cur.parts.join('') + '</div>' + (live ? X.boardsHtml() : '') + '</div>'
         : '<p class="empty">Nothing is open for your year group yet. Your teacher will set it up soon.</p>') +
       '<footer class="foot"><span>Signed in with your school Google account. Your answers save as you go.</span><span class="themesw" role="group" aria-label="Colours">Colours ' +
       ['light', 'dark', 'system'].map(function (v) { return '<button type="button" data-theme-v="' + v + '">' + v.charAt(0).toUpperCase() + v.slice(1) + '</button>'; }).join('') + '</span>' +
-      '<button type="button" class="flink" data-go="' + esc(lb) + '">Leaderboards</button>' + (live ? '' : '<span id="sync">Updating…</span>') + '</footer></div>';
-    theme(); measure();
+      (live ? '' : '<span id="sync">Updating…</span>') + '</footer></div>';
+    theme(); measure(); X.mount(m, pick, live);
     if (fk) { var k = el.querySelector('[data-k="' + fk + '"]'); if (k) k.focus(); }
     var dp = document.getElementById('devPick');
     if (dp && window.SMMA_API) SMMA_API.call('devPupils').then(function (l) {
@@ -289,7 +290,7 @@
   }
   window.addEventListener('resize', measure);
   function jumpTo(name) {
-    var s = [].filter.call(el.querySelectorAll('.parts .grp'), function (x) { return x.getAttribute('data-grp') === name; })[0]; if (!s) return;
+    var s = [].filter.call(el.querySelectorAll('[data-grp]'), function (x) { return x.getAttribute('data-grp') === name; })[0]; if (!s) return;
     var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     s.focus({ preventScroll: true }); s.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
   }
@@ -340,6 +341,7 @@
       document.querySelectorAll('#menu .busy').forEach(function (t) { t.classList.remove('busy'); });
     },
     home: function (h) { H = h; if (window.SMMA_MENU.last && window.SMMA_MENU.last[2]) draw.apply(null, window.SMMA_MENU.last); },
+    redraw: function () { if (window.SMMA_MENU.last) draw.apply(null, window.SMMA_MENU.last); },
     last: null
   };
 })();
