@@ -42,7 +42,7 @@
   function boardsHtml() { return '<section class="boards" id="boards" tabindex="-1" data-grp="Leaderboards"><h2>Leaderboards</h2><div id="boardsIn" aria-live="polite"></div></section>'; }
   function mountBoards(m, ks) {
     if (!$('boardsIn')) return;
-    var k = 'lgLb:v1:' + String(m.mirror || m.email || '').toLowerCase();
+    var k = 'lgLb:v2:' + String(m.mirror || m.email || '').toLowerCase();
     if (k !== KEY) { KEY = k; B = null; AT = 0; S.yr = ''; try { B = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) {} }
     if (ks && ks !== KS) { KS = ks; S.sec = ks; }   // the boards follow the key stage being looked at
     drawBoards();
@@ -82,13 +82,14 @@
       h += rows(set('dk', L.dict.map(function (x) { return [x.ks, x.title]; })), set('db', D.tabs), set('per', per)) + table(['Place', 'Pupil', 'Marks'], D.boards[S.db][S.per].list, pts);
       note = 'Only your first attempt at each dictation counts. The top 10 are shown, plus your own place.';
     } else {
-      var l = L.levels.filter(function (x) { return x.id === S.sec; })[0]; if (!L.cls) S.tab = 'school';
-      h += (L.cls ? rows(set('tab', [['cls', 'My class (' + L.cls + ')'], ['school', 'Whole school']])) : '') + table(['Place', 'Pupil', 'Points'], S.tab === 'school' ? l.school : l.cls, pts);
+      var l = L.levels.filter(function (x) { return x.id === S.sec; })[0], C = l.classes || [];   // classes: staff only, one board for each class; a pupil has "My class"
+      var one = C.filter(function (x) { return x.cls === S.tab; })[0]; if (!one && !(L.cls && S.tab === 'cls')) S.tab = 'school';
+      h += rows(set('tab', (L.cls ? [['cls', 'My class (' + L.cls + ')']] : []).concat([['school', 'Whole school']], C.map(function (x) { return [x.cls, x.cls]; })))) + table(['Place', 'Pupil', 'Points'], one ? one.list : S.tab === 'school' ? l.school : l.cls, pts);
       note = '1 point for each question right first time and each test question right. Retries do not score.';
     }
     if (FULL) { el.innerHTML = h + '<p class="xn">' + esc(note) + '</p>'; return; }
     var t = h.slice(h.indexOf('<table') < 0 ? h.indexOf('<p class="muted">') : h.indexOf('<table'));   // the board alone, without the choices above it
-    var what = S.sec === 'ks3' ? { y7: 'Year 7', y8: 'Year 8', ks3: 'Years 7 and 8' }[S.yr] + ', ' + (S.kind === 'lat' ? 'theory and listening' : 'KS3 Theory') + (S.per === 'week' ? ', this week' : ', all time') : S.sec === 'dict' ? 'Dictation' + (S.per === 'week' ? ', this week' : ', all time') : S.tab === 'school' ? 'Whole school' : 'My class (' + L.cls + ')';
+    var what = S.sec === 'ks3' ? { y7: 'Year 7', y8: 'Year 8', ks3: 'Years 7 and 8' }[S.yr] + ', ' + (S.kind === 'lat' ? 'theory and listening' : 'KS3 Theory') + (S.per === 'week' ? ', this week' : ', all time') : S.sec === 'dict' ? 'Dictation' + (S.per === 'week' ? ', this week' : ', all time') : S.tab === 'school' ? 'Whole school' : S.tab !== 'cls' ? S.tab : 'My class (' + L.cls + ')';
     el.innerHTML = '<p class="muted">' + esc(what) + '</p>' + t + '<p class="xm"><button type="button" class="xb" data-lbfull>Show all leaderboards</button></p>';
   }
 
