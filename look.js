@@ -50,7 +50,11 @@
   var PAGE = [
     'html body.lkp.lkp { background:transparent !important; } html:has(body.lkp) { background:var(--bg) !important; }',
     '.lk-bk { position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; } .lk-bk i { position:absolute; inset:0; background:center/cover no-repeat; }',
-    '.lk-bk::after { content:""; position:absolute; inset:0; --w:color-mix(in srgb,var(--bg) 38%,transparent); --h:calc(var(--cw,1060px) / 2); background:linear-gradient(90deg,var(--w) calc(var(--cx,50%) - var(--h) - 130px),var(--bg) calc(var(--cx,50%) - var(--h)),var(--bg) calc(var(--cx,50%) + var(--h)),var(--w) calc(var(--cx,50%) + var(--h) + 130px)); }',
+    // 23 Dec 2026: a plain wash over it all, then the plain middle as a box of its own with faded sides. The fade is a share of the box, never
+    // pixels: Safari does not scale pixels inside a gradient when the page is zoomed, which left the right-hand side without its colour.
+    '.lk-bk::before { content:""; position:absolute; inset:0; z-index:1; background:var(--bg); opacity:.38; }',
+    '.lk-bk::after { content:""; position:absolute; z-index:2; top:0; bottom:0; left:calc(var(--cx,50%) - var(--cw,1060px) / 2 - 130px); width:calc(var(--cw,1060px) + 260px); background:linear-gradient(90deg,transparent,var(--bg) var(--fd,10%),var(--bg) calc(100% - var(--fd,10%)),transparent); }',
+    X + 'main select:not([multiple]) { -webkit-appearance:none; appearance:none; min-height:44px; padding-right:38px !important; background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'8\'%3E%3Cpath d=\'M1 1l5 5 5-5\' fill=\'none\' stroke=\'%23808da3\' stroke-width=\'2\'/%3E%3C/svg%3E") !important; background-repeat:no-repeat !important; background-position:right 14px center !important; }',
     '.lk-gl { position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none; } .lk-gl i { position:absolute; inset:0; background:center/cover no-repeat; } :is(.lk-gl, .lk-bk) .lkin { animation:lkin .45s both; } @keyframes lkin { from { opacity:0; } } @media (prefers-reduced-motion:reduce) { :is(.lk-gl, .lk-bk) .lkin { animation:none; } } .lk-gl::after { content:""; position:absolute; inset:0; background:rgba(9,13,22,.6); }',
     X + BAR + ' { isolation:isolate; background:#0b0f19 !important; border-color:rgba(255,255,255,.2) !important; } ' + X + BAR + '.lk-st { position:relative; }',
     X + ':is(.smma-bar a, .fbar .fback, .top .tab, .top a, header.bar .pill):not(.on):not([aria-pressed=true]):not([aria-current=page]) { border-color:rgba(255,255,255,.42) !important; color:#fff !important; background-color:rgba(9,13,22,.3) !important; }',
@@ -62,6 +66,8 @@
     '.lk-pt b { position:absolute; inset:0; background:center/100% 100% no-repeat; transition:opacity .45s; } .lk-pt .lkin { animation:lkin .45s both; } .lk-pt::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px rgba(255,255,255,.28); } @keyframes lkin { from { opacity:0; } }' +
     'body.focus:has(.fin > .lk-pt) #card { scroll-margin-top:140px; } @media (max-width:700px) { body.focus:has(.fin > .lk-pt) #card { scroll-margin-top:98px; } .lk-pt { --h:68px; --mw:92px; } .fin:has(> .lk-pt):has(#fTitle) .fwhere { visibility:hidden; } .fin:has(> .lk-pt):has(#fTitle) .fnum span { display:none !important; } } @media (max-height:640px) { .lk-pt { --h:72px; } }' +
     '@media (max-width:700px) { .in:has(> .lk-pt) :is(.smma-word, .smma-logo, .smma-sep) { display:none !important; } }' +
+    // the set-work games' background (areas.js), for the same reason
+    '@media (min-width:1181px) { div.swp-bk::before { content:""; position:absolute; inset:0; z-index:1; background:var(--bg); opacity:.38; } div.swp-bk::after { z-index:2; inset:0 auto 0 calc(50% - 640px); width:1280px; background:linear-gradient(90deg,transparent,var(--bg) 10.2%,var(--bg) 89.8%,transparent); } }' +
     '@media (prefers-reduced-motion:reduce) { .lk-pt .lkin { animation:none; } .lk-pt b { transition:none; } } @media print { .lk-pt { display:none; } }';
   function portrait(d, url, r, own) {   // own: a game's question bar, which is only seen while questions are answered
     var b = d.querySelector('.lk-pt'), bar = url && (own || [].filter.call(d.querySelectorAll('.smma-bar, .fbar, body > .top, header.bar'), function (x) { return x.offsetHeight; })[0]), to = bar && (bar.querySelector('.fin, .in') || bar);
@@ -86,7 +92,7 @@
     css(d, PAGE + PORT);
     b = d.querySelector('.lk-bk'); if (!b) { b = d.createElement('div'); b.className = 'lk-bk'; b.setAttribute('aria-hidden', 'true'); d.body.appendChild(b); d.body.classList.add('lkp'); }
     // the middle stays plain behind the page's own column, however wide that is
-    var c = d.querySelector('main.wrap, body > .wrap, #app, main'), cw = c ? Math.round(c.getBoundingClientRect().width) + 40 : 1100; if (cw > 60 && b.getAttribute('data-w') !== String(cw)) { b.setAttribute('data-w', cw); b.style.setProperty('--cw', cw + 'px'); }
+    var c = d.querySelector('main.wrap, body > .wrap, #app, main'), cw = c ? Math.round(c.getBoundingClientRect().width) + 40 : 1100; if (cw > 60 && b.getAttribute('data-w') !== String(cw)) { b.setAttribute('data-w', cw); b.style.setProperty('--cw', cw + 'px'); b.style.setProperty('--fd', (13000 / (cw + 260)).toFixed(2) + '%'); }
     bars.forEach(function (x) {
       if (w.getComputedStyle(x).position === 'static') x.classList.add('lk-st');
       var g = d.createElement('span'); g.className = 'lk-gl'; g.setAttribute('aria-hidden', 'true'); x.appendChild(g); });
@@ -101,7 +107,8 @@
   function start() {
     var due = 0; function run() { due = 0; try { gather(); } catch (e) {} }
     run(); new MutationObserver(function () { if (!due) due = setTimeout(run, 60); }).observe(menu, { childList: true, subtree: true });
-    ['pageA', 'pageB'].forEach(function (n) { var f = document.getElementById(n); if (f) f.addEventListener('load', pages); });
+    ['pageA', 'pageB'].forEach(function (n) { var f = document.getElementById(n); if (!f) return; f.addEventListener('load', pages);
+      if (f.title) { f.setAttribute('aria-label', f.title); f.removeAttribute('title'); } });   // still named for a screen reader, without a label that pops up over the page
     window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'smma-portal-ready') pages(); });
     setInterval(pages, 700);   // some pages write themselves again after they load
   }
