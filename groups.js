@@ -1,6 +1,7 @@
 /* Show or hide menu groups (23 Dec 2026, Ngoni): test accounts only. A list under the key-stage heading on the home, with a tick for each key-stage
    tab and each group on the page (This week, Set works, Exam skills, Leaderboards…). An unticked one goes from the test account's own menu.
-   - Pupils never see the list, and nothing is ever hidden from them. The mirror view of a pupil shows everything the pupil sees.
+   - Each group also folds away to its heading: press the heading to fold or open it. A link to a folded group opens it.
+   - Pupils never see the list or the folding, and nothing is ever hidden from them. The mirror view of a pupil shows everything the pupil sees.
    - The choice is kept with the account on the server (getMenuGroups / saveMenuGroups, MenuGroups.gs, which checks the account again), so it
      follows the account to any computer. A copy here means the menu opens the right way at once, and holds the choice while there is no connection.
    - Display only: menu.js draws the page as before and this file takes away what is unticked. Links, homework and marks are untouched.
@@ -17,11 +18,14 @@
     '#menu .gsh label { display:inline-flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; } #menu .gsh input { width:20px; height:20px; margin:0; accent-color:var(--acc); }' +
     '#menu .gsh .ft { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; color:var(--mut); font-size:.9rem; }' +
     '#menu .gsh .ft button { min-height:44px; padding:0 14px; border-radius:10px; border:1px solid var(--line); background:none; font-weight:700; cursor:pointer; } #menu .gsh .ft button:disabled { opacity:.5; cursor:default; }';
+  st.textContent += '#menu .gsf > :not(.sh):not(h2) { display:none !important; } #menu .gsf > .sh, #menu .gsf > h2 { margin-bottom:0; }' +
+    '#menu .gsb { display:inline-flex; align-items:center; gap:10px; min-height:44px; margin:-8px 0; padding:0; border:0; background:none; white-space:nowrap; cursor:pointer; } #menu .gsb:hover { color:var(--acc); }' +
+    '#menu .gsb::after { content:""; flex:none; width:8px; height:8px; margin-top:-4px; border:solid var(--acc); border-width:0 2px 2px 0; transform:rotate(45deg); } #menu .gsb[aria-expanded=false]::after { margin-top:0; transform:rotate(-45deg); }';
   document.head.appendChild(st);
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function all(s) { return [].slice.call(document.querySelectorAll('#menu ' + s)); }
-  // the copy on this device: e = the account, h = what is hidden ("gcse" a tab, "gcse/Set works" a group), d = not yet saved to the account
+  // the copy on this device: e = the account, h = what is hidden ("gcse" a tab, "gcse/Set works" a group, "-gcse/Set works" a group folded to its heading), d = not yet saved to the account
   function kept() { try { var x = JSON.parse(localStorage.getItem(KEY) || 'null'); return x && Array.isArray(x.h) ? x : null; } catch (e) { return null; } }
   var mem = null;
   function keep(x) { mem = x; try { localStorage.setItem(KEY, JSON.stringify(x)); } catch (e) {} }
@@ -59,6 +63,10 @@
     function off(k) { return x.h.indexOf(k) >= 0; }
     var left = tabs.filter(function (t) { return !off(t.k); }); if (!left.length) left = tabs;   // one tab always stays
     if (live) panel(x, tabs, grps, left, off);
+    // every group folds from its heading
+    all('[data-grp]').forEach(function (s) {
+      var k = (s.closest('.stage') ? ks : 'staff') + '/' + s.getAttribute('data-grp'), t = s.querySelector('.sh h3, h2'), b = document.createElement('button'); if (!t || t.querySelector('.gsb')) return;
+      b.type = 'button'; b.className = 'gsb'; b.setAttribute('data-gsb', k); while (t.firstChild) b.appendChild(t.firstChild); t.appendChild(b); fold(s, b, off('-' + k)); });
     // what is hidden
     grps.forEach(function (g) { if (off(g.k)) g.s.hidden = true; });
     all('[data-jump]').forEach(function (b) { if ((b.closest('.jump') || b.hasAttribute('data-lbnav')) && off(ks + '/' + b.getAttribute('data-jump'))) b.remove(); });
@@ -69,6 +77,11 @@
       if (!left.some(function (t) { return t.k === ks; })) setTimeout(function () { var b = document.querySelector('#menu .ks [data-k="' + left[0].k + '"]'); if (b) b.click(); }, 0);   // the tab last looked at is hidden: the first one left opens
     }
     if (live) load(m);
+  }
+  function fold(s, b, shut) { s.classList.toggle('gsf', shut); b.setAttribute('aria-expanded', String(!shut)); }
+  function turn(b, shut) {
+    var m = now(); if (!m) return; var k = '-' + b.getAttribute('data-gsb'), h = mine(m).h.filter(function (y) { return y !== k; }), a = document.querySelector('#menu [data-gshall]'); if (shut) h.push(k);
+    fold(b.closest('[data-grp]'), b, shut); if (a) a.disabled = !h.length; keep({ e: String(m.email || '').toLowerCase(), h: h, d: 1 }); save();
   }
   function panel(x, tabs, grps, left, off) {
     var h = document.querySelector('#menu .sth'); if (!h) return;
@@ -90,7 +103,11 @@
     var k = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-gsh'), m = k && now(); if (!m) return;
     var h = mine(m).h.filter(function (y) { return y !== k; }); if (!ev.target.checked) h.push(k); set(h, k);
   });
-  document.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('#menu [data-gshall]')) set([], ''); });
+  document.addEventListener('click', function (ev) {
+    if (!ev.target.closest) return; if (ev.target.closest('#menu [data-gshall]')) return set([], '');
+    var b = ev.target.closest('#menu .gsb'), j = ev.target.closest('#menu [data-jump]'); if (b) return turn(b, b.getAttribute('aria-expanded') === 'true');
+    if (j) b = all('.gsf .gsb').filter(function (y) { return y.closest('[data-grp]').getAttribute('data-grp') === j.getAttribute('data-jump'); })[0]; if (b) turn(b, false);
+  });
 
   function start() {
     var X = window.SMMA_EXTRA; if (!X || !X.mount || !window.SMMA_MENU) return;
