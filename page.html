@@ -27,6 +27,7 @@ html.light,html.light body{background:#e8ebf1;color:#1f2937}</style>
   if (!API) { location.replace('./' + location.search); return; }   // opened on its own: go through the app
 
   var q = {}; new URLSearchParams(location.search).forEach(function (v, k) { if (k !== 'shell') q[k] = v; });
+  var HERE = location.href;
   function ready(title) { try { P.postMessage({ type: 'smma-portal-ready', title: title || document.title }, location.origin); } catch (e) {} }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fail(e) {
@@ -37,7 +38,10 @@ html.light,html.light body{background:#e8ebf1;color:#1f2937}</style>
   }
 
   // Runs first inside the page: google.script.run through the app, links kept in the app window, "ready" sent to the app.
-  var SHIM = '<script>(' + function (Q) {
+  // Safari gives the written page the app window's address instead of its own; it is put back first, so everything that asks which page this is
+  // (colours, "Review this question", a reload) gets the right answer (23 Dec 2026).
+  var SHIM = '<script>(' + function (Q, U) {
+    try { if (location.href !== U) history.replaceState(history.state, '', U); } catch (e) {}
     var P = window.parent, API = P.SMMA_API, WO = window.open;
     var RX = /^https:\/\/script\.google\.com\/.*\/(exec|dev)(\?|#|$)/;
     // Dictation sets these two itself for use outside the app; inside it they always mean the app
@@ -95,7 +99,7 @@ html.light,html.light body{background:#e8ebf1;color:#1f2937}</style>
     var sent = false;
     function ready() { if (sent) return; sent = true; try { P.postMessage({ type: 'smma-portal-ready', title: document.title }, location.origin); } catch (x) {} }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
-  } + ')(' + JSON.stringify(q).replace(/</g, '\\u003c') + ');<\/script>';
+  } + ')(' + JSON.stringify(q).replace(/</g, '\\u003c') + ',' + JSON.stringify(HERE).replace(/</g, '\\u003c') + ');<\/script>';
 
   (P.SMMA_PAGES ? P.SMMA_PAGES.get(q) : API.call('smmaAppPage', q)).then(function (r) {
     r = r || {};
