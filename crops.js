@@ -55,7 +55,5 @@ if (document.getElementById('menu') && document.getElementById('pageA')) (functi
 if (document.getElementById('menu') && document.getElementById('pageA')) (function () { var s = document.createElement('script'); s.src = 'look.js'; document.head.appendChild(s); })();
 /* Test accounts: "Review this question" on every page that asks questions; one press sends the question to the Drive folder "Check these questions" (review.js). */
 if (document.getElementById('menu') && document.getElementById('pageA')) (function () { var s = document.createElement('script'); s.src = 'review.js'; document.head.appendChild(s); })();
-/* The menu's side colours reach the top bar (sides.js). */
-if (document.getElementById('menu') && document.getElementById('pageA')) (function () { var s = document.createElement('script'); s.src = 'sides.js'; document.head.appendChild(s); })();
 /* Test accounts: show or hide the key-stage tabs and groups on their own menu (groups.js). */
 if (document.getElementById('menu') && document.getElementById('pageA')) (function () { var s = document.createElement('script'); s.src = 'groups.js'; document.head.appendChild(s); })();
