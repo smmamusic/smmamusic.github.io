@@ -15,6 +15,10 @@ body { font-family: var(--body) !important; }
 h1, h2, h3, h4, .question, .q, .smma-word { font-family: var(--display) !important; letter-spacing: normal !important; }
 h1, h2, h3, h4 { font-weight: 700 !important; }
 button, input, select, textarea, .btn { font-family: var(--body) !important; }
+/* 23 Dec 2026: Arial for the last text that named a font of its own: the mirror bar, messages, keys, plain-text pages, dynamics in a
+   sentence and the words on Dictation scores. Notation keeps its music fonts (clefs, notes, rests, time signatures). */
+#mirrorBar, #mirrorBar *, pre, code, kbd, samp, .dyn, .dscore :is(.bn, .glab, .tempo, .qm, .kod),
+:not(svg, svg *):is([style*="Georgia"], [style*="Montserrat"], [style*="system-ui"]) { font-family: var(--body) !important; }
 body *:not(svg):not(svg *) { text-transform: none !important; }
 h1, h2, h3, h4, h5, h6, button, .btn, a, label, small, span, p, li, div, b, input, textarea { letter-spacing: normal !important; }
 /* a page's column never grows wider than the screen (22 Dec 2026: question boxes ran off the right edge on a phone) */
