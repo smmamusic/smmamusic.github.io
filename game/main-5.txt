@@ -5,7 +5,7 @@
         if(q.typed){ const gv=()=>{const v=tyRead("ta"); if(v) send(v);}; $("#ts").addEventListener("click",gv); tyWire("ta",gv); }
         else document.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>send(+b.dataset.i)));
         // 16 Dec 2026 (Ngoni): show each question as written in the bank – the server's copy has its bar numbers taken out ("Compare the melody in this extract with in this extract")
-        if(!Q.full){ Q.full=true; Q.forEach(x=>{ const o=D.questions.find(y=>y.id===x.id); if(o) x.q=o.q; }); return next(); }
+        if(!Q.full){ Q.full=true; Q.forEach(x=>{ const o=allQs().find(y=>y.id===x.id); if(o) x.q=o.q; }); return next(); }
         testSkip($("#tf"),()=>{ if(i<Q.length-1||$("#tn")){ i++; next(); } else showTests(); });
       };
       next();
@@ -22,13 +22,47 @@
     n.insertBefore(b,$("#nextBtn")); }
   extDraw=function(){ if(TCACHE){ TESTER=!!TCACHE.isTest; testSkip(); } extDraw0(); };
   renderQ=function(){ renderQ0(); const nb=$("#nextBtn"); if(nb&&nb.hidden) testSkip($("#fb"),()=>{ cur.retry=false; cur.pos++; renderQ(); renderRounds(); }); };
+  // ---------- "Set work" and "Previous homework" (24 Dec 2026, Ngoni): the new menu starts from zero for everyone; earlier progress has its own tab ----------
+  // Nothing is moved or deleted: the server marks each answer as fresh (p.f) or earlier, and points, grades and homework use the full record.
+  let TAB="new", QN=null, RN=null, ALL={}, FR={}, OP={}, WAS={}, HASOLD=false, CURP=null;
+  const allQs=()=>(D&&D.tabs&&QN)||(D&&D.questions)||[];
+  const before=id=>{ const a=ALL[id], f=FR[id]; return !!a&&a.attempts>(f?f.attempts:0); };
+  const cleanSec=id=>D.questions.filter(q=>q.round===id).every(q=>!before(q.id));
+  function px(T){ return new Proxy(T,{ deleteProperty:()=>true, set(t,k,v){ const now=v.last?1:(t[k]?0:+v.first||0);   // one answer goes into the full record and into both tabs
+    const put=(M,n)=>{ const w=M[k]; M[k]={first:w?w.first:now,last:v.last,attempts:n,answer:v.answer,firstAns:w?(w.firstAns||w.answer):v.answer}; };
+    put(ALL,(ALL[k]?ALL[k].attempts:0)+1); put(FR,(FR[k]?FR[k].attempts:0)+1); if(WAS[k]) OP[k]=ALL[k]; return true; } }); }
+  function tabSet(t){ TAB=t; D.questions=t==="old"?QN.filter(q=>WAS[q.id]):QN; D.rounds=t==="old"?RN.filter(r=>D.questions.some(q=>q.round===r.id)):RN; CURP=prog=px(t==="old"?OP:FR); }
+  function tabsInit(){ if(!D||!D.tabs||!D.questions) return; if(!QN){ QN=D.questions; RN=D.rounds; WAS={}; (D.was||[]).forEach(i=>WAS[i]=1); }
+    ALL={}; FR={}; OP={}; const P=prog||{}, B={}; QN.forEach(q=>B[q.id]=1);
+    Object.keys(P).forEach(k=>{ if(!B[k]) return; ALL[k]=P[k]; if(P[k].f) FR[k]=Object.assign({},P[k].f); if(WAS[k]) OP[k]=P[k]; });
+    HASOLD=Object.keys(ALL).some(before); if(!HASOLD) TAB="new"; tabSet(TAB); }
+  const markCQT=markCQ, calcPtsT=calcPts, statsT=stats, redoNT=redoN, needsRedoT=needsRedo, renderRoundsT=renderRounds, saveAnsT=saveAns_, extDrawT=extDraw, examDrawT=examDraw;
+  markCQ=function(){ markCQT(); QN=null; TAB="new"; tabsInit(); };
+  calcPts=function(){ if(D&&D.tabs&&prog!==CURP) tabsInit(); if(!D||!D.tabs) return calcPtsT(); pts=0; Object.keys(ALL).forEach(k=>{ if(!CQ[k]) pts+=(+ALL[k].first||0); }); };   // points always come from the full record
+  stats=function(){ if(D&&D.tabs) calcPts(); statsT(); };
+  redoN=function(id){ return D.tabs&&TAB==="new"&&!cleanSec(id)?0:redoNT(id); };
+  needsRedo=function(id){ return D.tabs&&(TAB==="old"||!cleanSec(id))?false:needsRedoT(id); };   // earlier work is never asked for again, so it cannot be undone
+  saveAns_=function(A,qid){ if(D.tabs) A[6]=(ALL[qid]?ALL[qid].attempts:0)+1; return saveAnsT(A,qid); };
+  extDraw=function(){ const T=TCACHE; if(!D||!D.tabs||!T) return extDrawT(); const s=$("#extSlot"); if(!s) return;
+    if(!T.unlocked){ if(TAB==="new") s.innerHTML=`<h3 class="sub-h" style="margin:14px 0 8px">Extension tests</h3><p class="note">The extension tests open once you have answered ${T.total} questions in this menu (${Math.min(T.fresh||0,T.total)} so far) and scored 50% or more first time.</p>`; else extDrawT(); return; }
+    if(TAB==="old"||!HASOLD) return extDrawT();
+    TCACHE=Object.assign({},T,{tests:T.tests.filter(x=>!x.old)}); const none=!TCACHE.tests.length; try{ extDrawT(); } finally { TCACHE=T; }
+    if(none){ const b=s.querySelector(".rounds"); if(b) b.outerHTML='<p class="note">You have already sat every test. Your results are under Previous homework.</p>'; } };
+  examDraw=function(){ const X=XCACHE; if(!D||!D.tabs||!X||!X.questions) return examDrawT(); if(TAB==="old"){ const s=$("#examSlot"); if(s) s.innerHTML=""; return; }
+    const all=X.done||{}, d={}; Object.keys(all).forEach(k=>{ if(!all[k].o) d[k]=all[k]; }); X.done=d; try{ examDrawT(); } finally { X.done=all; } };
+  renderRounds=function(){ renderRoundsT(); if(!D||!D.tabs||!HASOLD) return; const old=TAB==="old", C=QN.filter(q=>WAS[q.id]&&!CQ[q.id]), left=C.filter(q=>!ALL[q.id]).length;
+    const btn=(k,t)=>`<button class="btn${TAB===k?"":" ghost"}" type="button" role="tab" aria-selected="${TAB===k}" data-tab="${k}">${t}</button>`;
+    $("#rounds").insertAdjacentHTML("afterbegin",`<div id="swTabs" style="grid-column:1/-1"><div role="tablist" aria-label="Set work or previous homework" style="display:flex;gap:8px;flex-wrap:wrap">${btn("new","Set work")}${btn("old","Previous homework")}</div>
+      <p class="note" style="margin:10px 0 0">${old?`Your progress on the questions set before Christmas, kept as it was. ${left?`You have ${left} question${left===1?"":"s"} left to answer here.`:"You have answered every question."}`
+        :`New questions have been added, so everyone starts this menu from zero. Your points have not changed, and your earlier work is safe under Previous homework.${left?` ${left} question${left===1?" there is":"s there are"} still unanswered.`:""}`}</p></div>`);
+    document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{ if(b.dataset.tab===TAB) return; tabSet(b.dataset.tab); cur={round:null,list:[],pos:0}; start(); const n=document.querySelector(`[data-tab="${TAB}"]`); if(n) n.focus({preventScroll:true}); })); };
   $("#reportBtn").addEventListener("click",()=>showReport(false));
   function showReport(isFinish){
     audio.pause(); focusOff();
     $("#card").innerHTML='<p class="spin">Building your revision report…</p>';
     $("#card").scrollIntoView({behavior:"smooth",block:"start"});
     const done=gIds().length>=nG();
-    run(done?"finishGame":"getMyReport",me.name,me.cls).then(r=>renderReport(r,done)).catch(e=>{$("#card").innerHTML='<p class="err">Could not build the report ('+esc(e.message||e)+').</p>'});
+    run(done?"finishGame":"getMyReport",me.name,me.cls,D.tabs?TAB:"").then(r=>renderReport(r,done)).catch(e=>{$("#card").innerHTML='<p class="err">Could not build the report ('+esc(e.message||e)+').</p>'});
   }
   const nb=b=>String(b||'').replace(/^Bars? /,'');
   function keyHtml(){
@@ -48,10 +82,10 @@
   }
   // 7 Dec 2026: from Topics to revisit (?rv=<topic>) – open straight into practising the questions in that topic not yet right
   function rvOpen(){ const RV=SMMA_T.rv; if(!RV||!D||!D.questions) return;
-    const open=D.questions.filter(q=>!CQ[q.id]&&prog[q.id]&&!prog[q.id].last), inT=open.filter(q=>String(q.topic||'')===RV);
+    const AP=D.tabs?ALL:prog, open=allQs().filter(q=>!CQ[q.id]&&AP[q.id]&&!AP[q.id].last), inT=open.filter(q=>String(q.topic||'')===RV);
     const ids=(inT.length?inT:open).map(q=>q.id); if(ids.length) setTimeout(()=>practise(ids),250); }
   function practise(ids){
-    const list=ids.map(i=>D.questions.find(q=>q.id===i)).filter(Boolean); if(!list.length) return;
+    const list=ids.map(i=>allQs().find(q=>q.id===i)).filter(Boolean); if(!list.length) return;
     cur={round:"wrong",list,pos:0,mode:"wrong"}; renderRounds(); renderQ(); $("#card").scrollIntoView({behavior:"smooth",block:"start"});
   }
   function renderReport(r,done){
@@ -76,7 +110,7 @@
     document.querySelectorAll(".practise").forEach(b=>b.addEventListener("click",()=>practise(b.dataset.ids.split(","))));
     const dl=$("#dlBtn"); if(dl) dl.addEventListener("click",()=>{
       dl.disabled=true; dl.textContent="Preparing PDF…";
-      run("downloadMyReport",me.name,me.cls).then(f=>{
+      run("downloadMyReport",me.name,me.cls,D.tabs?TAB:"").then(f=>{
         const bin=atob(f.b64), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
         const url=URL.createObjectURL(new Blob([u8],{type:"application/pdf"}));
         const a=document.createElement("a"); a.href=url; a.download=f.name; document.body.appendChild(a); a.click(); a.remove();
