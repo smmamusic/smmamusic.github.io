@@ -39,9 +39,9 @@
     const P=s.plan, cls={Green:"rG",Amber:"rA",Red:"rR"};
     let h=`<div class="plan"><p class="question" style="margin:0">My next steps</p><p class="note" style="margin:0">For each step: listen to the bars, learn the answers, then press <b>Practise</b>. You’ve got this.</p>`;
     if(!P.items.length) return h+`<p><b>Every area is strong – brilliant work! Keep it fresh by replaying any section.</b></p></div>`;
-    h+=P.items.map((x,n)=>`<div class="step ${cls[x.rag]}"><h3>Step ${n+1}: ${esc(x.label)} <span class="pill ${cls[x.rag]}">${pg(x.pct)}</span> <small>${x.gain} mark${x.gain===1?"":"s"} to gain</small></h3>
+    h+=P.items.map((x,n)=>`<div class="step ${cls[x.rag]}"><h3>Step ${n+1}: ${esc(x.label)} <span class="pill ${cls[x.rag]}">${pg(x.pct)}</span> <small>${x.gain} question${x.gain===1?"":"s"} to put right</small></h3>
       <p><b>Listen to:</b> ${esc(x.bars.join(", "))}</p>
-      <table class="mtab"><tr><th>Bars</th><th>Your answer</th><th>Correct answer</th><th>Why</th></tr>${x.points.map(p=>`<tr><td>${esc(nb(p.bars))}</td><td class="no">${dyn(p.chose||"–")}${p.trap?`<small><b>Tip:</b> ${dyn(p.trap)}</small>`:""}</td><td class="yes">${dyn(p.learn)}</td><td>${dyn(p.why)}</td></tr>`).join("")}</table>
+      <table class="mtab"><tr><th>Bars</th><th>Question</th><th>Your answer</th><th>Correct answer, and why</th></tr>${x.points.map(p=>`<tr><td>${esc(nb(p.bars))}</td><td>${dyn(p.q)}${p.marks>1?` <small>(${p.marks} marks)</small>`:""}</td><td class="no">${dyn(p.chose||"–")}${p.got>0?`<small>${p.got} of ${p.marks} marks</small>`:""}</td><td><b class="cG">${dyn(p.learn)}</b>${p.why?`<small>${dyn(p.why)}</small>`:""}${p.trap?`<small><b>About your answer:</b> ${dyn(p.trap)}</small>`:""}</td></tr>`).join("")}</table>
       ${x.more?`<p class="note">+ ${x.more} more – see "Questions to master" below.</p>`:""}
       <button class="btn practise" type="button" data-ids="${x.ids.join(",")}">Practise these ${x.ids.length}</button></div>`).join("");
     return h+`</div>`;
@@ -99,6 +99,76 @@
     const n=$("#nextR"); if(n) n.addEventListener("click",()=>startRound(next.id));
     const nav=document.querySelector("#card .nav"); const rb=document.createElement("button"); rb.className="btn ghost"; rb.type="button";
     rb.textContent=gIds().length>=nG()?"See my full revision report":"See my revision report so far"; rb.addEventListener("click",()=>showReport(false)); if(!D.staff) nav.appendChild(rb);
+  }
+
+  // ---------- Exam practice on one screen (24 Dec 2026, Ngoni): a section e1, e2 … shows its recordings, its score and all its questions together ----------
+  window.SMMA_XGET=g=>run0("getScoreMap",g);   // crops.js: where the lines of the score are, from the server; game/x/ on this site is the fallback
+  // game.html may bring an older crops.js that the device has kept: the one with marks on the score is fetched here, and a section waits for it
+  let XJS=!!(window.SMMA_X&&SMMA_X.v); const XJP=XJS?Promise.resolve():new Promise(ok=>{ const x=document.createElement("script"); x.src="crops.js?v=20261224e1"; x.onload=x.onerror=()=>{ XJS=true; ok(); }; document.head.appendChild(x); setTimeout(x.onerror,5000); });
+  if(GID&&GID!=="oola") XJP.then(()=>setTimeout(()=>window.SMMA_X&&SMMA_X.map(GID),300));
+  let XR=null;
+  const isXR=id=>/^e\d+$/.test(id)&&/^Exam practice/.test(((D&&D.rounds||[]).find(r=>r.id===id)||{}).title||"");
+  const startRound0=startRound, needsRedo0=needsRedo, fbar0=fbar, renderRounds0=renderRounds;
+  startRound=function(id,fresh){ if(!XJS) return void XJP.then(()=>startRound(id,fresh)); if(isXR(id)) return showXR(id); XR=null; return startRound0(id,fresh); };
+  needsRedo=id=>isXR(id)?false:needsRedo0(id);   // exam practice has its own Try again
+  fbar=function(){ if(XR&&FB.on&&document.querySelector("#card .xround")) return xrBar(); return fbar0(); };
+  renderRounds=function(){ renderRounds0(); const box=$("#rounds"), at=t=>[...box.querySelectorAll(".round[data-id]")].find(b=>t(b.dataset.id)), head=(b,h,n)=>{ if(b) b.insertAdjacentHTML("beforebegin",`<h3 class="sub-h" style="grid-column:1/-1;margin:14px 0 0">${h}</h3><p class="note" style="grid-column:1/-1;margin:0 0 6px">${n}</p>`); };
+    const x=at(i=>/^x\d+$/.test(i)); if(x&&x.previousElementSibling&&D.questions.some(q=>/^[xn]\d+$/.test(q.round)&&!q.ty)) x.previousElementSibling.textContent="Type your answer, or choose from the options where there are some. Spelling slips that are very close still count.";
+    head(at(isXR),"Exam practice, passage by passage","The questions on a passage are together on one screen, with their marks, as on an exam paper."); head(at(i=>/^g\d+t$/.test(i)),"Quick questions","Multiple choice.");
+    const f=document.querySelector("#roundsPanel>p.note"); if(f) f.textContent=f.textContent.replace("In Exam practice, each extract","In the past-paper questions, each extract"); };
+  function xrBar(){ const L=XR.list, T=XR.total, n=XR.done; $("#fSub").textContent=XR.title;
+    if(!XR.sent) fset(L.filter((q,i)=>xrVal(q,i)!=="").length+"/"+L.length,"answered",null,L.filter((q,i)=>xrVal(q,i)!=="").length/L.length); else fset(r1(XR.got)+"/"+T,"marks",XR.got/T,n/L.length); }
+  function xrVal(q,i){ if(q.ty) return tyRead("xr"+i); const o=document.querySelector(`[data-xr="${i}"] .opt.sel`); return o?+o.dataset.i:""; }
+  function showXR(id){
+    const r=D.rounds.find(x=>x.id===id), L=qsFor(id), T=L.reduce((a,q)=>a+(+q.mk||1),0), t0=Date.now(), heardN={}, nxt=D.rounds[D.rounds.indexOf(r)+1];
+    const X=XR={id,title:r.title,list:L,total:T,got:0,done:0,sent:false}; cur={round:id,list:[],pos:0,mode:"exam"}; WHERE=r.title; document.body.classList.remove("in-ml");
+    try{ reviewAudio.pause(); }catch(e){} audio.pause(); audio.ontimeupdate=audio.onplay=audio.onpause=audio.onended=audio.onloadedmetadata=null;
+    if(!FB.on||FB.mode!=="game") focusOn("game",D.title||"","");
+    if(!$("#xrCss")){ const c=document.createElement("style"); c.id="xrCss"; c.textContent=".xround .xpart{border-top:1px solid var(--line);padding:18px 0 6px;display:grid;gap:12px}.xround .xq{display:flex;gap:12px;align-items:flex-start;margin:0!important;font-size:clamp(18px,2.2vw,22px)!important}.xround .xq .qn{color:var(--muted);min-width:1em}.xround .xq .qt{flex:1;min-width:0}.xround .xq>b{white-space:nowrap}.xround .score .sbody{max-height:none;padding:8px 10px}.xround .feedback.part{background:var(--hot-soft)}.xround .xtot{text-align:right;font-weight:700;margin:6px 0 14px}.xround .xref{margin:0}.xround .tyBox{width:100%!important;max-width:none!important}"; document.head.appendChild(c); }
+    // one player and one extract for each recording and each passage, above the first question that uses it
+    const maps=window.SMMA_X?SMMA_X.map(GID):Promise.resolve(null); $("#card").innerHTML='<p class="spin">Loading…</p>';
+    maps.then(M=>{ if(XR!==X||cur.round!==id) return; const P={}, S={}, F=L.map(q=>M?SMMA_X.find(M,q.id,q.score):null), CV={};
+      F.forEach(f=>f&&f.l&&f.l.forEach(z=>{ const k=z.c.join(); CV[k]=(CV[k]||[]).concat(z.m); })); F.forEach(f=>f&&f.l&&f.l.forEach(z=>{ z.m=CV[z.c.join()]; }));   // words covered because they answer one question stay covered beside the others
+      const html=L.map((q,i)=>{ const n=+q.mk||1, cl=q.noAudio?"":q.clip+"|"+q.secs, f=F[i], ln=f&&f.l?JSON.stringify([f.l.map(z=>z.c),f.l.some(z=>(z.k||[]).length)?q.id:0]):"", was=prog[q.id], ref=[]; let top="";
+        if(cl){ if(P[cl]===undefined){ P[cl]=i; top+=`<div class="player" data-xp="${i}"><button class="play" type="button" aria-label="Play the clip">▶</button><div class="track"><span class="label">Clip: ${esc(String(q.clip||q.bars).toLowerCase())}</span><div class="bar"><i></i></div></div><span class="time"></span></div>`; } else ref.push("clip"); }
+        if(ln){ if(S[ln]===undefined){ S[ln]=i; top+=`<div class="score"><div class="shead"><span>Score: ${esc(scoreName(q.bars))}</span></div><div class="sbody">${SMMA_X.html(GID,f,esc("Score, "+scoreName(q.bars)))}</div></div>`; } else ref.push("score"); }
+        const from=[...new Set([ref.includes("clip")?P[cl]:-1,ref.includes("score")?S[ln]:-1])].filter(k=>k>=0), prev=from.length===1&&from[0]===i-1&&!top;
+        return `<div class="xpart" data-xr="${i}">${top}${ref.length&&!prev?`<p class="note xref">Use the ${ref.join(" and the ")} above question ${from.map(k=>k+1).join(" and question ")}.</p>`:""}
+          <p class="question xq"><span class="qn">${i+1}</span><span class="qt">${dyn(q.q).replace(/\b(two|three|four)\b/g,"<b>$1</b>")}</span><b>(${n})</b></p>
+          ${q.ty?`<div>${tyBoxes("xr"+i,n)}</div>`:`<div class="opts" role="radiogroup" aria-label="Question ${i+1}">${cleanOpts(q.opts).map((o,k)=>`<button class="opt" type="button" role="radio" aria-checked="false" data-i="${k}"><span class="k">${"ABCD"[k]}</span><span>${dyn(o)}</span></button>`).join("")}</div>`}
+          ${was?`<p class="note xref">${was.last?"✓ You have already got full marks on this one.":"You have answered this one before. Aim for full marks this time."}</p>`:""}<div class="xres" aria-live="polite"></div></div>`; }).join("");
+      $("#card").innerHTML=`<div class="xround"><div class="chips"><span class="chip bars">${esc(r.title.replace(/^Exam practice \d+ · /,""))}</span><span class="chip">Exam practice</span><span class="qnum">${L.length} questions · ${T} marks</span></div><p class="note">Play each clip as often as you need. Submit when you have finished.</p>${html}
+        <p class="xtot">Total: ${T} marks</p><div class="nav"><button class="btn" id="xrSend" type="button">Submit answers</button><span class="note" id="xrSt" aria-live="polite"></span><button class="btn ghost" id="xrAgain" type="button" hidden>Try again</button>${nxt?`<button class="btn" id="xrNext" type="button" hidden>Next: ${esc(nxt.title)}</button>`:""}</div></div>`;
+      const card=$("#card"); if(M) SMMA_X.fill(card,xget); renderRounds(); xrBar();
+      L.forEach((q,i)=>{ if(q.ty) tyWire("xr"+i,()=>{ const b=document.querySelector(`[data-xr="${i+1}"] input, [data-xr="${i+1}"] .opt`); (b||$("#xrSend")).focus(); }); });
+      card.querySelector(".xround").addEventListener("input",()=>{ if(!X.sent) xrBar(); });
+      card.querySelectorAll(".xround .opt").forEach(o=>o.addEventListener("click",()=>{ if(X.sent) return; o.parentNode.querySelectorAll(".opt").forEach(x=>{ x.classList.toggle("sel",x===o); x.setAttribute("aria-checked",x===o); }); xrBar(); }));
+      card.querySelectorAll("[data-xp]").forEach(pl=>{ const q=L[+pl.dataset.xp], b=pl.querySelector(".play"), bar=pl.querySelector(".bar"), tm=pl.querySelector(".time"), key="xr:"+q.id; bar.style.display="none"; tm.textContent=fmt(0)+" / "+fmt(q.secs);
+        const sc=document.createElement("input"); sc.type="range"; sc.min=0; sc.max=1000; sc.value=0; sc.className="scrub"; sc.setAttribute("aria-label","Move backwards or forwards through the clip"); bar.insertAdjacentElement("afterend",sc);
+        const mine=()=>loadedId===key&&document.body.contains(b), sync=()=>{ if(!mine()) return; const d=audio.duration||q.secs; tm.textContent=fmt(audio.currentTime)+" / "+fmt(d); sc.value=d?Math.round(1000*audio.currentTime/d):0; b.textContent=audio.paused?"▶":"❚❚"; b.setAttribute("aria-label",audio.paused?"Play the clip":"Pause the clip"); };
+        sc.addEventListener("input",()=>{ if(mine()&&audio.duration) audio.currentTime=audio.duration*sc.value/1000; });
+        b.addEventListener("click",()=>{ if(mine()){ if(audio.paused) audio.play().catch(()=>{}); else audio.pause(); return; }
+          audio.pause(); card.querySelectorAll("[data-xp] .play").forEach(x=>x.textContent="▶"); tm.textContent="Loading…";
+          getAudio(q.id).then(src=>{ if(!document.body.contains(b)) return; audio.reset&&audio.reset(); audio.src=src; loadedId=key; audio.ontimeupdate=audio.onpause=audio.onloadedmetadata=audio.onended=sync; audio.onplay=()=>{ if(audio.currentTime<.5) heardN[pl.dataset.xp]=(heardN[pl.dataset.xp]||0)+1; sync(); }; return audio.play(); })
+            .catch(()=>{ delete audioCache[q.id]; tm.textContent="Press ▶ to try again"; }); }); });
+      prefetch(L.filter((q,i)=>card.querySelector(`[data-xp="${i}"]`)));
+      $("#xrAgain").addEventListener("click",()=>showXR(id)); const nb_=$("#xrNext"); if(nb_) nb_.addEventListener("click",()=>startRound(nxt.id));
+      $("#xrSend").addEventListener("click",()=>{ const V=L.map(xrVal), ans=V.map((v,i)=>v===""?-1:i).filter(i=>i>=0); if(!ans.length){ $("#xrSt").textContent="Answer at least one question first."; return; }
+        X.sent=true; $("#xrSend").hidden=true; audio.pause(); card.querySelectorAll(".xround .opt,.xround .tyBox").forEach(b=>b.disabled=true); $("#xrSt").textContent="Marking…";
+        L.forEach((q,i)=>{ card.querySelector(`[data-xr="${i}"] .xres`).innerHTML=V[i]===""?'<p class="note" style="margin:0">Not answered.</p>':'<p class="spin">Checking…</p>'; });
+        const secs=(Date.now()-t0)/1000/ans.length, on=()=>XR===X&&document.body.contains(card.querySelector(".xround")); let kept=0;
+        ans.reduce((p,i)=>p.then(()=>{ const q=L[i], v=V[i], n=+q.mk||1, w=prog[q.id], cl=q.noAudio?"":q.clip+"|"+q.secs;
+          return saveAns_([q.id,v,cl&&heardN[P[cl]]||0,secs,me.name,me.cls,(w?w.attempts:0)+1],q.id).then(r=>{ const box=on()&&card.querySelector(`[data-xr="${i}"]`), res=box&&box.querySelector(".xres"); X.done++;
+            if(!r||r.queued){ kept++; if(res) res.innerHTML=r||outGet().some(x=>x.a&&x.a[0]===q.id)?'<div class="feedback part"><b>Saved. The mark will follow.</b>Your answer is safe.</div>':'<p class="err">This answer did not save. Press Try again.</p>'; return; }
+            const got=Math.min(n,+r.got||(r.ok?n:0)), ok=!!r.ok, txt=q.ty?String(v):q.opts[v]; X.got+=got;
+            prog[q.id]={first:w?w.first:(q.ty?got/n:ok?1:0),last:ok,attempts:r.attempt||(w?w.attempts:0)+1,answer:txt,firstAns:w?(w.firstAns||w.answer):txt}; if(ok) streak++; else streak=0; if(!w) pts+=got/n;
+            if(!res) return stats();
+            if(!q.ty) box.querySelectorAll(".opt").forEach(o=>{ const k=+o.dataset.i; o.classList.remove("sel"); if(k===r.answer) o.classList.add("correct"); else if(k===v) o.classList.add("wrong"); });
+            res.innerHTML=`<div class="feedback ${ok?"ok":got?"part":"no"}"><b>${got} out of ${n} mark${n>1?"s":""}</b>${!q.ty?`Answer: ${"ABCD"[r.answer]} ${dyn(cleanOpts(q.opts)[r.answer])}`:!ok&&r.why?esc(r.why):""}<span style="display:block;margin-top:4px"><b style="display:inline">Why: </b>${dyn(r.exp||"")}</span>${q.ty&&!ok?'<div class="msbox" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">Loading the mark scheme…</div>'+askBtn():""}</div>`;
+            if(q.ty&&!ok){ msLoad(res.querySelector(".msbox"),q.id); wireAsk(res,q.id,String(v),"practice"); }
+            stats(); }); }),Promise.resolve()).then(()=>{ nudgeWriter(); stats(); renderRounds(); if(!on()) return; window.lgChime&&lgChime(X.got>=T);
+              $("#xrSt").innerHTML=`<b>You scored ${r1(X.got)} out of ${T}.</b>${kept?" Some marks will follow.":""}`; $("#xrAgain").hidden=false; if(nb_) nb_.hidden=false; }); });
+      window.scrollTo({top:0,behavior:"smooth"}); });
   }
 
   // ---------- 🔒 Lesson questions: hidden compartment (16 Nov 2026) ----------
