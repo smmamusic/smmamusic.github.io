@@ -1,11 +1,11 @@
 /* Christmas decorations (Dec 2026). One file, loaded by index.html and install.html.
    One garland along the top, the full width of the screen (22 Dec 2026: the side and bottom pieces were taken off). It has its
    own strip, so the menus, the portal and every game sit below it and nothing is ever covered.
-   Pictures only: they take no clicks and are hidden from screen readers. They take themselves down after 6 January.
+   Pictures only: they take no clicks and are hidden from screen readers. They take themselves down when Christmas Day ends (changed 25 Dec 2026).
    To take them down sooner, set ON to false. Looking at them out of season: add ?xmas=1. */
 (function () {
   var ON = true, now = new Date(), force = /[?&]xmas=1/.test(location.search);
-  if (!force && (!ON || now >= new Date(2027, 0, 7))) return;   // down for good from 7 January 2027
+  if (!force && (!ON || now >= new Date(2026, 11, 26))) return;   // down for good from midnight, 26 December 2026
   var D = 'xmas/', app = !!document.getElementById('pageA');
   var css = ':root{--xt:calc(88px + env(safe-area-inset-top));--xp:580px;--xo:-54px}' +
     '@media (max-width:700px),(max-height:560px){:root{--xt:calc(56px + env(safe-area-inset-top));--xp:390px;--xo:-38px}}' +
