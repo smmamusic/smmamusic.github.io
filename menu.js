@@ -100,6 +100,8 @@
     '#menu .rc.feature { border-color:var(--acc); border-width:2px; padding:16px 18px; }',
     '#menu .rc.feature .nm { font-size:1.2rem; }',
     '#menu .cards.one { grid-template-columns:1fr; }',
+    '#menu .rc .prior { border-top:1px solid var(--line); padding-top:6px; margin-top:3px; }',
+    '#menu .swnote { background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--acc,#1f6feb); border-radius:12px; padding:12px 14px; margin:0 0 12px; font-size:.95rem; line-height:1.5; }',
     '#menu .rc.feature { flex-direction:row; align-items:center; gap:16px; } #menu .rc.feature .tx { flex:1; min-width:0; }',
     '#menu .more { margin-top:10px; } #menu .more summary { min-height:44px; display:flex; align-items:center; cursor:pointer; color:var(--acc); font-weight:700; list-style:none; } #menu .more summary::-webkit-details-marker { display:none; } #menu .more summary::after { content:"\\203a"; margin-left:8px; transition:transform .15s; } #menu .more[open] summary::after { transform:rotate(90deg); }',
     '#menu .more .task { padding:8px 14px; }',
@@ -145,10 +147,11 @@
       (opt.meta ? '<span class="meta' + (opt.idle ? ' idle' : '') + '">' + opt.meta + '</span>' : '') + (opt.feature ? '</span><span class="go">Open</span>' : '') + '</button>' + (CUR ? X.comment(CUR, url, name) : '') + '</li>';
   }
   // Wide screens have four columns: a group of one to three cards takes only the columns it needs, so small groups share a row.
+  var SWNOTE = '<p class="swnote"><b>A fresh start with your set works.</b> We have reviewed every question and answer so that your practice is closer to the Pearson exam and you can rely on your marks. Each set work now takes you through the music from beginning to end. Everyone starts again from zero, but the work you have already done still counts: your points and finished homework are safe, and your earlier scores are on the cards below. Take it one section at a time. Each one you finish is one less to revise before the exam.</p>';
   function group(title, sub, items, after) {
     items = items.filter(Boolean); if (!items.length) return '';
     var one = items.length === 1 && /class="rc feature"/.test(items[0]), n = one ? 4 : Math.min(4, items.length);
-    return '<section class="grp" tabindex="-1" data-grp="' + esc(title) + '" style="--n:' + n + '"><div class="sh"><h3>' + esc(title) + '</h3>' + (sub ? '<span class="sub">' + esc(sub) + '</span>' : '') + '</div><ul class="cards' + (one ? ' one' : title === 'Set works' || title === 'Teaching' ? '' : ' duo') + '">' + items.join('') + '</ul>' + (after || '') + '</section>';
+    return '<section class="grp" tabindex="-1" data-grp="' + esc(title) + '" style="--n:' + n + '"><div class="sh"><h3>' + esc(title) + '</h3>' + (sub ? '<span class="sub">' + esc(sub) + '</span>' : '') + '</div>' + (title === 'Set works' ? SWNOTE : '') + '<ul class="cards' + (one ? ' one' : title === 'Set works' || title === 'Teaching' ? '' : ' duo') + '">' + items.join('') + '</ul>' + (after || '') + '</section>';
   }
   function started(m, x, live) { return !!(live && ((m.prog || {})[x.id] || (H && (H.grades || []).some(function (y) { return y.id === x.id; })))); }
   function setwork(m, x, live) { return card(g(x.id), short(x.title), x.work, { meta: setworkMeta(m, x, live), idle: !started(m, x, live) }); }
@@ -165,11 +168,12 @@
   function setworkMeta(m, x, live) {
     if (m.staff && !m.mirror) live = false;   // the teacher's own scores are never on screen
     var p = live && (m.prog || {})[x.id], gr = live && H && (H.grades || []).filter(function (y) { return y.id === x.id; })[0];
+    var pr = p && p.pa ? '<span class="prior">Prior progress: ' + esc(p.pa) + ' of ' + esc(p.pt) + ' answered' + (p.pg ? ' · Grade ' + esc(p.pg) : '') + '</span>' : '';   // 25 Dec 2026: the score from before the questions were reviewed
     if (!p && !gr) return x.n ? esc(x.n) + ' questions' : '';
     var ans = (gr && gr.answered) || (p && p.answered) || 0, tot = (gr && gr.total) || (p && p.total) || x.n || 0, grade = (gr && gr.grade) || (p && p.grade), pct = gr ? gr.pct : null;
     var w = tot ? Math.max(0, Math.min(100, Math.round(100 * ans / tot))) : 0, b = pct != null ? band(pct) : null;
     return '<span class="prow"><span>' + esc(ans) + ' of ' + esc(tot) + ' answered</span>' + (grade && grade !== '–' ? '<b class="gr">Grade ' + esc(grade) + '</b>' : '') + '</span>' +
-      '<span class="bar"><i style="width:' + w + '%"></i></span>' + (b ? '<span class="band ' + b[0] + '">' + b[1] + ' · ' + pc(pct) + ' right first time</span>' : '');
+      '<span class="bar"><i style="width:' + w + '%"></i></span>' + (b ? '<span class="band ' + b[0] + '">' + b[1] + ' · ' + pc(pct) + ' right first time</span>' : '') + pr;
   }
 
   /* ---------- what each key stage has, grouped by what it is for ---------- */
