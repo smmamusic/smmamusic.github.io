@@ -147,7 +147,7 @@
       (opt.meta ? '<span class="meta' + (opt.idle ? ' idle' : '') + '">' + opt.meta + '</span>' : '') + (opt.feature ? '</span><span class="go">Open</span>' : '') + '</button>' + (CUR ? X.comment(CUR, url, name) : '') + '</li>';
   }
   // Wide screens have four columns: a group of one to three cards takes only the columns it needs, so small groups share a row.
-  var SWNOTE = '<p class="swnote"><b>The set work questions have been reviewed.</b> Every question and answer has been reviewed to match the Pearson exam more closely, and the marking is more reliable. Each set work now runs from the beginning of the piece to the end. Everyone starts from zero. Your points and finished homework have not changed, and your earlier scores are shown as prior progress.</p>';
+  var SWNOTE = '<p class="swnote"><b>A fresh start with your set works.</b> We have reviewed every question and answer so that your practice is closer to the Pearson exam and you can rely on your marks. Each set work now takes you through the music from beginning to end. Everyone starts again from zero, but the work you have already done still counts: your points and finished homework are safe, and your earlier scores are on the cards below. Take it one section at a time. Each one you finish is one less to revise before the exam.</p>';
   function group(title, sub, items, after) {
     items = items.filter(Boolean); if (!items.length) return '';
     var one = items.length === 1 && /class="rc feature"/.test(items[0]), n = one ? 4 : Math.min(4, items.length);
