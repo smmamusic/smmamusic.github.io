@@ -51,7 +51,8 @@ window.SMMA_CONFIG = {
     new MutationObserver(tidy).observe(document.body, { childList: true, subtree: true });
   });
   // 22 Dec 2026: the optional full screen button of the set-work games (fullscreen.js)
-  if (/\/game\.html$/.test(location.pathname)) document.addEventListener('DOMContentLoaded', function () { var s = document.createElement('script'); s.src = 'fullscreen.js?v=20261222f1'; document.body.appendChild(s); });
+  if (/\/game\.html$/.test(location.pathname)) document.addEventListener('DOMContentLoaded', function () { var s = document.createElement('script'); s.src = 'fullscreen.js?v=20261222f1'; document.body.appendChild(s);
+    var x = document.createElement('script'); x.src = 'examgame.js?v=20261225a1'; document.body.appendChild(x); });   // 25 Dec 2026: the full exam questions on the game's screen
   // 20 Dec 2026 (UI overhaul step 4): smma.css is the one style file for every page, in the home's colours (on for everyone).
   // ?style=old goes back to the styles above in this browser, ?style=new returns to smma.css.
   var SHEET = new URL('smma.css?v=8', (document.currentScript && document.currentScript.src) || location.href).href, NEW = true;
