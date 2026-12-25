@@ -74,4 +74,5 @@
   new MutationObserver(function () { if ($('xSend')) dress(); else { card.classList.remove('xgame'); card.oninput = card.onchange = null; } }).observe(card, { childList: true });
   new MutationObserver(tiles).observe($('rounds'), { childList: true, subtree: true });
   tiles(); dress();
+  var more = D.createElement('script'); more.src = 'gamelook.js'; B.appendChild(more);   // the look of every question, and full screen from the start
 })();

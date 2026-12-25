@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   if (u.origin !== location.origin || e.request.method !== 'GET') return;
   // 8 Dec 2026 (speed): page code fetched with a version (?v=…, e.g. game/main-1.txt, pages/<g>.txt, port.js) never changes
   // under the same version, so it comes from this device first. A new version is a new address, fetched afresh.
-  if (u.searchParams.has('v') && /\.(txt|js)$/.test(u.pathname) && e.request.cache !== 'reload') {
+  if (u.searchParams.has('v') && !/\/examgame\.js$/.test(u.pathname) && /\.(txt|js)$/.test(u.pathname) && e.request.cache !== 'reload') {
     e.respondWith(caches.open(CACHE).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }))));
     return;
   }
