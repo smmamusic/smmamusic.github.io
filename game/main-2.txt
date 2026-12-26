@@ -279,7 +279,15 @@
       const bar=document.querySelector(".fbar"); box.style.setProperty("--fstop",(bar?bar.offsetHeight:0)+"px");
       const top=box.getBoundingClientRect().top, v=innerHeight; if(top>v*.6) scrollBy({top:top-v*.5,behavior:"smooth"}); }   // the question stays above, the score starts half-way down
     function closeFs(){ open=false; box.hidden=true; $("#card").classList.remove("fsopen"); btn.textContent="Score"; btn.setAttribute("aria-expanded","false"); }
-    btn.addEventListener("click",()=>open?closeFs():openFs());
+    btn.addEventListener("click",()=>{ gate(); if(!btn.hidden) open?closeFs():openFs(); });
+    // 26 Dec 2026 (Ngoni): where words on the extract are covered because they are the answer, the full score waits until the question (or the whole exam practice section) has been answered
+    let ready=false, mapped=false;
+    function covered(){ const c=$("#card"), s=c.querySelector("#scoreSlot"), x=c.querySelector(".xround");
+      if(x) return !!x.querySelector(".xcr i")&&!(c.querySelector("#xrSend")||{}).hidden;
+      return !!s&&(!!s.querySelector(".xcr i")||!mapped&&!s.firstChild)&&!c.querySelector("#fb .feedback,#tf .feedback"); }
+    function gate(){ const h=!ready||covered(); if(h&&open) closeFs(); if(btn.hidden!==h) btn.hidden=h; }
+    new MutationObserver(gate).observe($("#card"),{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
+    Promise.resolve(window.SMMA_X?SMMA_X.map(GID):null).catch(()=>{}).then(()=>{ mapped=true; gate(); });
     // while it is open, the score follows the question: a new wider listening piece brings its own score
     new MutationObserver(()=>{ if(!open||!OWN) return; const w=wide(); if(w!==lastW){ lastW=w; pick(w||OWN); } }).observe($("#card"),{childList:true});
     const turn=i=>{ show(i); const y=box.getBoundingClientRect().top; if(y<0) box.scrollIntoView({block:"start"}); };
@@ -297,7 +305,7 @@
       if(WIDER.length){ const s=document.createElement("select"); s.id="fsW"; s.setAttribute("aria-label","Choose a score");
         s.innerHTML=`<option value="-1">${esc(FS.work||"Set work")}</option><optgroup label="Wider listening">${WIDER.map((w,i)=>`<option value="${i}">${esc(w.work)}</option>`).join("")}</optgroup>`;
         s.addEventListener("change",()=>pick(s.value==="-1"?OWN:WIDER[+s.value])); box.querySelector("#fsT").replaceWith(s); }
-      else box.querySelector("#fsT").textContent="Score – "+(FS.work||""); btn.hidden=false; if(open) show(at); }).catch(()=>{});
+      else box.querySelector("#fsT").textContent="Score – "+(FS.work||""); ready=true; gate(); if(open) show(at); }).catch(()=>{});
   })();
 
   // ---------- extension tests (24 Nov 2026): the five tests sit under the sections, not behind a separate button ----------
