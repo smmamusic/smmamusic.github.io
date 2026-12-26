@@ -61,7 +61,8 @@
     // the teacher home writes into the line removed above; without this it stops half drawn
     [/^home$/, "secs[0].querySelector('.sub').textContent='Open a class to see each pupil';", ''],
     // the set-work views of the A level trainer had no way home
-    [/^sectiona$/, "$('#asb').innerHTML=(`<button type=\"button\" class=\"asw\"", "$('#asb').innerHTML=(HOME?`<a class=\"fback\" href=\"${esc(HOME)}\">Home</a>`:'')+(`<button type=\"button\" class=\"asw\""]
+    [/^sectiona$/, "$('#asb').innerHTML=(`<button type=\"button\" class=\"asw\"", "$('#asb').innerHTML=(HOME?`<a class=\"fback\" href=\"${esc(HOME)}\">Home</a>`:'')+(`<button type=\"button\" class=\"asw\""],
+    [/^home$/, 'The list is at the top of the Staff area', 'Open Pupils to see the list']
   ];
   window.SMMA_TRIM = function (g, html) { try { T.forEach(function (t) { if (t[0].test(g || 'home')) html = html.split(t[1]).join(t[2]); }); } catch (e) {} return html; };
 })();
