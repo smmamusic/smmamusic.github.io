@@ -138,9 +138,9 @@
   }
 
   function start(){ focusOff(); TCACHE=null;
-    $("#who").innerHTML=`Playing as <b>${esc(me.name)}</b> (${esc(me.cls)})${me.email?" · "+esc(me.email):""}`;
+    $("#who").innerHTML=`<b>${esc(me.name)}</b>, ${esc(me.cls)}`;
     $("#roundsPanel").hidden=false; calcPts(); stats(); renderRounds(); if(!LQ) lessonHook(); else renderLessonSlot();
-    $("#card").innerHTML=`<p class="question">Pick a section to start.</p><p class="note">Work through the sections in order. Each takes about 10 minutes, so the whole game is about an hour. Use headphones if you can.</p>`;
+    $("#card").innerHTML=`<p class="question">Choose a section to start.</p>`;
   }
 
   function qsFor(id){return D.questions.filter(q=>q.round===id)}
@@ -166,9 +166,9 @@
   function renderRounds(){
     const fx=D.rounds.findIndex(r=>/^x\d+$/.test(r.id));
     $("#rounds").innerHTML='<h3 class="sub-h" style="grid-column:1/-1;margin:4px 0 0">Understanding the score</h3>'+D.rounds.map((r,ri)=>{
-      const qs=qsFor(r.id), head=ri===fx?'<h3 class="sub-h" style="grid-column:1/-1;margin:14px 0 0">Further questions</h3><p class="note" style="grid-column:1/-1;margin:0 0 6px">Type your answers – no options to choose from. Spelling slips that are very close still count.</p>':"", done=qs.filter(q=>prog[q.id]).length, right=qs.filter(q=>prog[q.id]&&prog[q.id].first).length, rd=needsRedo(r.id);
-      return head+`<button class="round${cur.round===r.id?" active":""}${rd?" redo":""}" data-id="${r.id}" type="button"><h3>${esc(r.title)}${rd?' <span class="pill rR">Redo needed</span>':(redoN(r.id)?` <span class="pill">Attempt ${redoN(r.id)+1}</span>`:"")}</h3><span class="sub">${esc(r.sub)} · ${qs.length} questions</span>
-        <span class="meter"><i style="width:${Math.round(100*done/qs.length)}%"></i></span><span class="count">${r1(right)}/${qs.length} right first time · ${done} answered${done?` · <span class="pill ${({Green:"rG",Amber:"rA",Red:"rR"})[ragOf(qs.reduce((a,q)=>a+(prog[q.id]?(+prog[q.id].first||0):0),0)/done)]}">${pg(qs.reduce((a,q)=>a+(prog[q.id]?(+prog[q.id].first||0):0),0)/done)}</span>`:""}</span></button>`}).join("");
+      const qs=qsFor(r.id), head=ri===fx?'<h3 class="sub-h" style="grid-column:1/-1;margin:14px 0 0">Further questions</h3>':"", done=qs.filter(q=>prog[q.id]).length, right=qs.filter(q=>prog[q.id]&&prog[q.id].first).length, rd=needsRedo(r.id);
+      return head+`<button class="round${cur.round===r.id?" active":""}${rd?" redo":""}" data-id="${r.id}" type="button"><h3>${esc(r.title)}${rd?' <span class="pill rR">Redo needed</span>':(redoN(r.id)?` <span class="pill">Attempt ${redoN(r.id)+1}</span>`:"")}</h3><span class="sub">${esc(r.sub)}</span>
+        <span class="meter"><i style="width:${Math.round(100*done/qs.length)}%"></i></span><span class="count">${done?`${done} of ${qs.length} answered <span class="pill ${({Green:"rG",Amber:"rA",Red:"rR"})[ragOf(qs.reduce((a,q)=>a+(prog[q.id]?(+prog[q.id].first||0):0),0)/done)]}">${pg(qs.reduce((a,q)=>a+(prog[q.id]?(+prog[q.id].first||0):0),0)/done)}</span>`:`${qs.length} questions`}</span></button>`}).join("");
     document.querySelectorAll(".round[data-id]").forEach(b=>b.addEventListener("click",()=>startRound(b.dataset.id)));
     $("#rounds").insertAdjacentHTML("beforeend",'<div id="extSlot" style="grid-column:1/-1"></div>'); extDraw();
     $("#rounds").insertAdjacentHTML("beforeend",'<div id="examSlot" style="grid-column:1/-1"></div>'); examDraw();
@@ -179,10 +179,10 @@
     if(!XCACHE){ if(!xLoading){ xLoading=true; run("getExam").then(X=>{ XCACHE=X||{none:1}; xLoading=false; examDraw(); }).catch(()=>{ xLoading=false; s.innerHTML=""; }); } return; }
     if(XCACHE.none||!XCACHE.questions||!XCACHE.questions.length){ s.innerHTML=""; return; }
     const X=XCACHE, dn=X.done||{};
-    s.innerHTML=`<h3 class="sub-h" style="margin:22px 0 4px">${esc(X.title)}</h3>${X.note?`<p class="note" style="margin:0 0 8px">${esc(X.note)}</p>`:""}<div class="rounds">${X.questions.map(q=>{
+    s.innerHTML=`<h3 class="sub-h" style="margin:22px 0 4px">${esc(X.title)}</h3><div class="rounds">${X.questions.map(q=>{
       const tot=q.parts.reduce((a,p)=>a+(+p.marks||0),0), auto=q.parts.filter(p=>!p.essay), seen=q.parts.filter(p=>dn[q.title+":"+p.id]).length,
             got=auto.reduce((a,p)=>{ const d=dn[q.title+":"+p.id]; return a+(d&&d.got!=null?d.got:0); },0), of=auto.reduce((a,p)=>a+(+p.marks||0),0);
-      return `<button class="round" data-x="${esc(q.id)}" type="button"><h3>${esc(q.title)}</h3><span class="sub">${q.parts.length} part${q.parts.length>1?"s":""} · ${tot} marks</span><span class="count">${seen?`${seen}/${q.parts.length} answered${of?` · ${got}/${of} marks`:""}`:"Not started"}</span></button>`; }).join("")}</div>`;
+      return `<button class="round" data-x="${esc(q.id)}" type="button"><h3>${esc(q.title)}</h3><span class="count">${seen&&of?`${got} of ${of} marks`:`${tot} marks`}</span></button>`; }).join("")}</div>`;
     s.querySelectorAll("[data-x]").forEach(b=>b.addEventListener("click",()=>showExam(b.dataset.x)));
   }
   function showExam(id){ const X=XCACHE||{}, q=(X.questions||[]).find(x=>x.id===id); if(!q) return; try{ audio.pause(); }catch(e){} WHERE="Exam practice · "+q.title; const t0=Date.now();
@@ -305,10 +305,9 @@
   function extDraw(){ const s=$("#extSlot"); if(!s) return;
     if(!TCACHE){ s.innerHTML='<h3 class="sub-h" style="margin:14px 0 8px">Extension tests</h3><p class="note">Loading…</p>'; if(!tLoading){ tLoading=true; run("getTests").then(T=>{ TCACHE=T; tLoading=false; extDraw(); }).catch(()=>{ tLoading=false; s.innerHTML=""; }); } return; }
     const T=TCACHE;
-    if(!T.unlocked){ s.innerHTML=`<h3 class="sub-h" style="margin:14px 0 8px">Extension tests</h3><p class="note">The extension tests open once you have answered every question in this set work (${T.answered}/${T.total} so far) and scored 50% or more first time.</p>`; return; }
+    if(!T.unlocked){ s.innerHTML=`<h3 class="sub-h" style="margin:14px 0 8px">Extension tests</h3><p class="note">Answer every question first (${T.answered} of ${T.total} so far), with at least 50% right first time.</p>`; return; }
     s.innerHTML=`<h3 class="sub-h" style="margin:14px 0 8px">Extension tests</h3><div class="rounds">${T.tests.map(x=>{ const rd=x.answered>=x.n&&x.right/x.n<PASS;
-      return `<button class="round${rd?" redo":""}" data-t="${x.t}" type="button"><h3>${x.wl?"Wider listening test":(x.ext?"Extended test":"Extension test")} ${x.wl?x.t-10:x.t}${rd?' <span class="pill rR">Redo needed</span>':(x.attempt>1?` <span class="pill">Attempt ${x.attempt}</span>`:"")}</h3><span class="sub">${x.n} questions${x.wl?" linking wider listening to the set work · multiple choice and typed answers":" from across the piece"+(x.typed?" · typed answers":"")}</span>
-        <span class="meter"><i style="width:${Math.round(100*x.answered/x.n)}%"></i></span><span class="count">${x.answered?`${x.right}/${x.n} right${x.grade?` · Grade ${esc(x.grade)}`:""}${x.answered<x.n?` · ${x.answered}/${x.n} done`:""}`:"Not started"}</span></button>`; }).join("")}</div>${T.isTest?'<p class="note"><b>Test account:</b> your test answers never count. <button class="btn ghost" id="treset" type="button">Clear my test answers</button></p>':""}`;
+      return `<button class="round${rd?" redo":""}" data-t="${x.t}" type="button"><h3>${x.wl?"Wider listening test":(x.ext?"Extended test":"Extension test")} ${x.wl?x.t-10:x.t}${rd?' <span class="pill rR">Redo needed</span>':(x.attempt>1?` <span class="pill">Attempt ${x.attempt}</span>`:"")}</h3>        <span class="meter"><i style="width:${Math.round(100*x.answered/x.n)}%"></i></span><span class="count">${x.answered?`${x.answered<x.n?`${x.answered} of ${x.n} answered`:`${x.right} of ${x.n} right`}${x.grade?`, grade ${esc(x.grade)}`:""}`:`${x.n} questions`}</span></button>`; }).join("")}</div>${T.isTest?'<p class="note"><b>Test account:</b> your test answers never count. <button class="btn ghost" id="treset" type="button">Clear my test answers</button></p>':""}`;
     s.querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>{ const x=T.tests.find(y=>y.t===+b.dataset.t); if(x&&x.answered>=x.n&&x.right/x.n<PASS) testRedo(x); else runTest(+b.dataset.t); }));
     const tr=$("#treset"); if(tr) tr.addEventListener("click",()=>{ tr.disabled=true; run("resetMine","tests").then(()=>{ TCACHE=null; extDraw(); }).catch(e=>{ tr.disabled=false; }); });
   }
