@@ -278,13 +278,13 @@ html.dark .fb.up{color:#d4af37}
 <body>
 <header class="smma-bar"><div class="in"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.classList.add('fail')"><span class="smma-word">SMMA</span><span class="smma-sep" aria-hidden="true"></span><div class="smma-t"><b>Music department</b><span>Note names</span></div></div></header>
 <div class="fbar" id="fbar" hidden><div class="fin">
-  <a class="fback" id="fBack" href="#">← Games</a>
+  <a class="fback" id="fBack" href="#">← Home</a>
   <div class="fwhere"><b>KS3 Theory</b><span id="fSub"></span></div>
   <div class="fscore" aria-live="polite"><div class="fnum"><b id="fNum">0/0</b><span>right</span></div><div class="fgrade" id="fGrade"><span>Grade</span><b id="fG">–</b></div></div>
 </div><div class="fprog"><i id="fProg" style="width:0"></i></div></div>
 <div class="wrap">
   <header class="hero">
-    <h1>KS3 Theory<small id="sub">20 minutes a week</small></h1>
+    <h1>KS3 Theory<small id="sub"></small></h1>
     <div class="stats" id="stats" hidden>
       <div class="stat"><b id="sTime">20:00</b><span>Time left</span></div>
       <div class="stat"><b id="sPts">0</b><span>Points</span></div>
@@ -298,9 +298,9 @@ html.dark .fb.up{color:#d4af37}
 <script src="notes-write.js?v=20261219c"></script>
 <script src="metdemo-glyphs.js?v=20261219a"></script>
 <script src="gt-glyphs.js?v=20261219a"></script>
-<script src="notes-draw.js?v=20261219c"></script>
+<script src="notes-draw.js?v=20261226a"></script>
 <script src="notes-writeui.js?v=20261219c"></script>
-<script src="units-list.js?v=20261219c"></script>
+<script src="units-list.js?v=20261226a"></script>
 <script src="notes-pages.js?v=20261219a"></script>
 <script>
 /* Note Names (Years 7 and 8), rebuilt for the SMMA Music app (8 Dec 2026) from NotesPage.html in Apps Script.
@@ -351,11 +351,10 @@ Object.assign(window,{render:render,H:H,sound:sound,hush:hush,$:$,esc:esc});
 function boardsHtml(lb){ if(!lb||!lb.boards) return "";
   return `<div id="lbx"><p class="q" style="font-size:20px">Leaderboards</p><div class="lbt" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">
     ${[["y7","Year 7"],["y8","Year 8"],["ks3","KS3 (Y7 + Y8)"]].map(([k,t])=>`<button type="button" class="btn ghost" data-b="${k}">${t}</button>`).join("")}
-    <span style="flex:1"></span>${[["week","This week"],["all","All time"]].map(([k,t])=>`<button type="button" class="btn ghost" data-p="${k}">${t}</button>`).join("")}</div><div id="lbt"></div>
-    <p class="note">1 point per right answer; a word scores 1 point per letter.</p></div>` }
+    <span style="flex:1"></span>${[["week","This week"],["all","All time"]].map(([k,t])=>`<button type="button" class="btn ghost" data-p="${k}">${t}</button>`).join("")}</div><div id="lbt"></div></div>` }
 function boardsWire(lb){ if(!lb||!lb.boards||!$("#lbx")) return; let b=lb.myYear===8?"y8":"y7", p="week";
   const draw=()=>{ document.querySelectorAll("#lbx [data-b]").forEach(x=>x.className="btn"+(x.dataset.b===b?"":" ghost")); document.querySelectorAll("#lbx [data-p]").forEach(x=>x.className="btn"+(x.dataset.p===p?"":" ghost"));
-    const B=lb.boards[b][p]; $("#lbt").innerHTML=B.list.length?`<table><tr><th>#</th><th>Pupil</th><th>Points</th></tr>${B.list.map(x=>`<tr${x.me?' style="font-weight:700;background:#fff6d6;color:#111"':""}><td>${x.rank}</td><td>${esc(x.who)}${x.me?" (you)":""}</td><td>${x.pts}</td></tr>`).join("")}</table><p class="note">${B.total} ${B.total===1?"pupil":"pupils"} on this board.</p>`:`<p class="note">${p==="week"?"Nobody has scored this week yet – be the first!":"No scores yet."}</p>` };
+    const B=lb.boards[b][p]; $("#lbt").innerHTML=B.list.length?`<table><tr><th>#</th><th>Pupil</th><th>Points</th></tr>${B.list.map(x=>`<tr${x.me?' style="font-weight:700;color:var(--accent-ink)"':""}><td>${x.rank}</td><td>${esc(x.who)}${x.me?" (you)":""}</td><td>${x.pts}</td></tr>`).join("")}</table>`:`<p class="note">${p==="week"?"Nobody has scored this week yet – be the first!":"No scores yet."}</p>` };
   document.querySelectorAll("#lbx [data-b]").forEach(x=>x.onclick=()=>{b=x.dataset.b;draw()}); document.querySelectorAll("#lbx [data-p]").forEach(x=>x.onclick=()=>{p=x.dataset.p;draw()}); draw(); }
 
 let N=null;
@@ -370,7 +369,7 @@ const gensOf=s=>s.gens||(s.kind==="read"?[["word",{c:["t"],min:s.min,max:s.max}]
 // A course week: the server says which unit; its stages and wording come from notes-course.js
 const norm=d=>{ if(d&&d.unit){ const u={y:d.unit.y,n:d.unit.n,hol:d.unit.hol}; d.info=NT.info(u); d.stages=NT.stages(u); d.startStage=Math.min(d.stages.length,d.unit.st||1); } return d; };
 const unitOf=d=>d.info||{title:"Treble clef note names",learn:["Spaces from the bottom: FACE in the space.","Lines from the bottom: Every Good Boy Deserves Football."]};
-function exampleOf(d){ const st=d.stages[Math.min(1,d.stages.length-1)], g=gensOf(st).find(x=>!(window.WI&&WI.is(x[0])))||gensOf(st)[0]; if(window.WI&&WI.is(g[0])) return null; for(let i=0;i<20;i++){ const b=NT.build(NT.make(g)); if(b.draw) return b; } return null; }
+function exampleOf(d){ const st=d.stages[Math.min(1,d.stages.length-1)], g=gensOf(st).find(x=>!(typeof WI!=="undefined"&&WI.is(x[0])))||gensOf(st)[0]; if(typeof WI!=="undefined"&&WI.is(g[0])) return null; for(let i=0;i<20;i++){ const b=NT.build(NT.make(g)); if(b.draw) return b; } return null; }
 /* 19 Dec 2026 (Ngoni): every unit of the course is listed. It opens on its Monday (a padlock until then); a pupil with 80% or more
    on the unit before it may try a locked one early. Early goes and goes at open units are saved as their own sittings. */
 function doneHtml(d){ const x=d.done; return x&&x.tries?`<div class="fb ok" style="margin:0 0 12px">Your last go: unit ${x.n}, ${NT.info({y:d.course||1,n:x.n}).title} · ${Math.round(x.pct*100)}% (${x.right} of ${x.tries})</div>`:""; }
@@ -380,7 +379,7 @@ function kpick(d,n,early){ norm(d); const u={y:d.course||1,n:n}, info=NT.info(u)
   WHERE="KS3 Theory – unit "+n; document.body.classList.remove("focus"); $("#fbar").hidden=true;
   $("#card").innerHTML=`<p class="q">Unit ${n}: ${H(info.title)}</p><div class="mn">${info.learn.map(t=>`<div>${H(t)}</div>`).join("")}</div>
     ${early&&x.opens?`<p class="note">${n>1?`Unlocked early: you scored 80% or more on unit ${n-1}.`:"Unlocked early."}</p>`:""}
-    <p>You have <b>${d.mins} minutes</b> and up to <b>${d.maxQs||60} questions</b>. Get 8 out of 10 right to move up a stage.</p>
+    <p><b>${d.mins} minutes</b>, up to ${d.maxQs||60} questions.</p>
     <p><button class="btn" id="go" type="button">${early?"Attempt these questions today":`Start my ${d.mins} minutes`}</button> ${P.length?'<button class="btn ghost" id="pgs" type="button">Read the ideas first</button> ':""}<button class="btn ghost" id="bk" type="button">Choose another unit</button></p>`;
   const go=()=>{ ac(); $("#card").innerHTML='<p class="note">Starting…</p>'; run("startNotesUnit",n).then(r=>{ N=r; norm(r); r.started&&!r.finished?game(r):r.finished?result(r):intro(r); }).catch(fail); };
   $("#go").onclick=go; $("#bk").onclick=()=>{ const b=N||d; b.finished?result(b):intro(b); };
@@ -388,12 +387,12 @@ function kpick(d,n,early){ norm(d); const u={y:d.course||1,n:n}, info=NT.info(u)
 function intro(d){ norm(d);
   WHERE="KS3 Theory – start"; document.body.classList.remove("focus","staff-view"); $("#fbar").hidden=true; const u=unitOf(d), ex=exampleOf(d), pg=NPG.own(d.unit), bk=NPG.back(d.unit), first=pg.length>0&&!NPG.seen(d);
   const dd=t=>{const x=new Date(t);return String(x.getUTCDate()).padStart(2,"0")+"/"+String(x.getUTCMonth()+1).padStart(2,"0")+"/"+x.getUTCFullYear()};
-  $("#sub").textContent=u.title+" · "+d.mins+" minutes a week";
-  $("#card").innerHTML=`${doneHtml(d)}<p class="q">Hello ${esc((d.name||"").split(" ")[0])}! This week: ${H(u.title)}</p>
+  $("#sub").textContent="";
+  $("#card").innerHTML=`${doneHtml(d)}<p class="q">${H(u.title)}</p>
    <div class="mn">${u.learn.map(x=>`<div>${H(x)}</div>`).join("")}</div>
    ${ex?`<p class="note">Example: ${H(ex.ask)} <b>${H(ex.want)}</b></p><svg class="stave" id="demo"></svg>`:""}
-   <p>You have <b>${d.mins} minutes</b> and up to <b>${d.maxQs||60} questions</b>. Get 8 out of 10 right to move up a stage.</p>
-   <p><button class="btn" id="go" type="button">${first?"See this week’s new ideas":`Start my ${d.mins} minutes`}</button> ${!first&&(pg.length||bk.length)?`<button class="btn ghost" id="pgs" type="button">${pg.length?"Read the new ideas again":"Look back at the ideas"}</button> `:""}<a class="btn ghost" href="${esc(HOME)}">Back to the games</a></p>
+   <p><b>${d.mins} minutes</b>, up to ${d.maxQs||60} questions.</p>
+   <p><button class="btn" id="go" type="button">${first?"See this week’s new ideas":`Start my ${d.mins} minutes`}</button> ${!first&&(pg.length||bk.length)?`<button class="btn ghost" id="pgs" type="button">${pg.length?"Read the new ideas again":"Look back at the ideas"}</button> `:""}</p>
    ${allHtml(d)}${d.isTest?pvHtml(d):""}${boardsHtml(d.lb)}`;
   boardsWire(d.lb); allWire(d);
   if(ex) render($("#demo"),ex.draw,{labels:!!(ex.draw.staves&&ex.draw.staves.length===1),col:ex.draw.staves?OKC:""});
@@ -508,7 +507,7 @@ function pvHtml(d){ const dd=t=>{const x=new Date(t);return String(x.getUTCDate(
 function pvWire(d){ if($("#pvP")) $("#pvP").onclick=()=>{ const [y,n]=$("#pvW").value.split(":").map(Number), un={y:y,n:n}, o=NPG.own(un), l=o.length?o:NPG.back(un); NPG.show(l,{chip:o.length?"New idea":"Look back",label:"Play this week",go:()=>game(Object.assign({},d,{preview:true,unit:{y:y,n:n,st:1},left:d.mins*60}))},()=>back(N||d)); };
   if($("#pvG")) $("#pvG").onclick=()=>{ ac(); const [y,n]=$("#pvW").value.split(":").map(Number), un={y:y,n:n,st:Number($("#pvS").value)}; game(Object.assign({},d,{preview:true,unit:un,left:d.mins*60})); }; }
 function result(d){ norm(d);
-  WHERE="KS3 Theory – finished"; const r=Object.assign({points:0,pct:0,tries:0,stage:1,words:0},d.result), u=unitOf(d), pl=NPG.own(d.unit).length?NPG.own(d.unit):NPG.back(d.unit); $("#sub").textContent=u.title+" · "+d.mins+" minutes a week";
+  WHERE="KS3 Theory – finished"; const r=Object.assign({points:0,pct:0,tries:0,stage:1,words:0},d.result), u=unitOf(d), pl=NPG.own(d.unit).length?NPG.own(d.unit):NPG.back(d.unit); $("#sub").textContent="";
   const msg=r.pct>=0.8?"Superb work. Keep it up!":r.pct>=0.5?"Good work. You are getting stronger every week.":"Well done for sticking at it. Every week builds on the last.";
   $("#card").innerHTML=`${doneHtml(d)}<p class="q">Done for this week: ${H(u.title)}</p><p>${msg}</p>
     <div class="mn"><div><b style="font-size:28px">${r.points}</b><br>points</div><div><b style="font-size:28px">${Math.round(r.pct*100)}%</b><br>right (${r.right||0} of ${r.tries})</div>
