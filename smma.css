@@ -448,13 +448,13 @@ main#menu :is(.start .btn1, .panel button, .boards button:not(.lbx button)){font
    screen sets html and body to one window high with a plain colour, so the page's own background stopped there and the plain colour showed under it. */
 html:not(:has(> body.swp)):not(:has(> body.dc)):not(:has(> body > #menu)){height: auto!important; background: none!important}
 html > body:not(.swp):not(.dc):not(:has(> #menu)){height: auto!important}
-/* 26 Dec 2026 (Ngoni): set works side by side share their rows, so the lines between them are always level. Phones have one column. */
+/* 26 Dec 2026 (Ngoni): set works side by side share their rows, so the lines between them and the comment buttons are always level. Phones have one column. */
 @supports (grid-template-rows: subgrid) {
 @media (min-width: 641px) {
 main#menu .aos.aos{row-gap: 0; align-items: stretch}
-main#menu .ar.ar{display: grid; grid-row: span 9; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); align-content: start}
+main#menu .ar.ar{display: grid; grid-row: span 17; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); align-content: start}
 main#menu .pw.pw{display: grid; grid-row: 2 / -1; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); gap: 0}
-main#menu .pw.pw.pw > li{grid-row: auto}
+main#menu .pw.pw.pw > li{display: grid!important; grid-row: span 2; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr)} main#menu .pw.pw > li > .sw{align-self: start}
 main#menu .ar.ar:nth-child(n+3){padding-top: 48px}
 }
 @media (min-width: 1001px) {main#menu .aos.aos:has(> .ar:nth-child(5)) > .ar:nth-child(3){padding-top: 0} }
