@@ -22,7 +22,7 @@ window.SMMA_HOST=function(slug){try{localStorage.setItem('smma-host','1')}catch(
 (function(){var p='system';try{p=localStorage.getItem('lg-theme')||(/CrOS/.test(navigator.userAgent)?'light':'system')}catch(e){}var d=p==='dark'||(p!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.add(d?'dark':'light')})();</script>
 <style>
   :root { --navy:#0b0f19; --gold:#d4af37; --ink:#e2e8f0; --onGold:#0b0f19; }
-  html.light { --navy:#e8ebf1; --gold:#7a5f0a; --ink:#1f2937; --onGold:#fff; }
+  html.light { --navy:#d3d8e0; --gold:#654d05; --ink:#1f2937; --onGold:#fff; }
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; background:var(--navy); color:var(--ink); font-family:Arial,Arimo,sans-serif; overflow:hidden; }
   /* Both page frames are always drawn, one stacked under the other (and under the menu), never hidden. Safari on iPhone,
