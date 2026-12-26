@@ -92,8 +92,9 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const store={get(k){try{return JSON.parse(localStorage.getItem("pz:"+k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem("pz:"+k,JSON.stringify(v))}catch(e){}}};
 let M=null, SET=null, keyHandler=null;
 const NAMES={crossword:"Crossword",connections:"Connections",wordle:"Wordle",search:"Word search"};
-const BLURB={crossword:"Fill the grid from clues written from this set work.",connections:"Sort sixteen terms into four groups by musical element.",wordle:"Guess the set-work term in six tries.",search:"Find the hidden answers to the clues."};
 const ICON={crossword:["#213453","✚"],connections:["#ba81c5","▦"],wordle:["#6aaa64","W"],search:["#06afd9","⌕"]};
+// 25 Dec 2026: the home lists each game by name (…?g=puzzles&play=wordle). That game is then the whole page: choose a set work and it opens.
+const PLAY=(p=>NAMES[p]?p:"")(new URLSearchParams(location.search).get("play"));
 function setKeys(h){ keyHandler=h; }
 document.addEventListener("keydown",e=>{ if(keyHandler&&!e.metaKey&&!e.ctrlKey&&!e.altKey) keyHandler(e); });
 
@@ -107,33 +108,35 @@ function load(){ const c=LSG("pzMenu:v1"); if(c&&!c.gate){ M=c; menu(); }
 function menu(){
   setKeys(null);
   if(M.gate){ app.innerHTML=`<h1>Interactive Games</h1><p>${esc(M.gate)}</p><p><a class="btn ghost" target="_top" href="${esc(HOME)}">Listening Games menu</a></p>`; return; }
-  const by=l=>M.sets.filter(s=>s.level===l);
-  const card=s=>{ const done=Object.keys(NAMES).filter(g=>s.games[g]&&store.get(s.id+":"+g+":done")).length, n=Object.keys(NAMES).filter(g=>s.games[g]).length;
+  const by=l=>M.sets.filter(s=>s.level===l&&(!PLAY||!s.games||s.games[PLAY]));
+  const card=s=>{ if(PLAY) return `<button class="set" data-set="${esc(s.id)}"><b>${esc(s.work)}</b>${store.get(s.id+":"+PLAY+":done")?'<span class="dots">Solved</span>':""}</button>`;
+    const done=Object.keys(NAMES).filter(g=>s.games[g]&&store.get(s.id+":"+g+":done")).length, n=Object.keys(NAMES).filter(g=>s.games[g]).length;
     return `<button class="set" data-set="${esc(s.id)}"><b>${esc(s.work)}</b><span class="dots">${n} puzzles${done?` · ${done} solved`:""}</span></button>`; };
-  app.innerHTML=`<h1>Interactive Games</h1><p class="note">Crosswords, Connections, Wordle and word searches for every set work. All the clues come from your set-work questions. Puzzles are for practice: they do not count towards your grades or the leaderboards.</p>
-    ${M.krillion?`<p class="lvl">A level</p><div class="sets"><a class="set" style="display:block;text-decoration:none;color:inherit" target="_top" href="${esc(M.krillion)}"><b>Music Krillion</b><span class="dots">Seven set-work questions a day. Type any correct answer: the rarer it is, the deeper you dive.</span></a></div>`:""}
-    ${M.krillionGcse?`<p class="lvl">GCSE</p><div class="sets"><a class="set" style="display:block;text-decoration:none;color:inherit" target="_top" href="${esc(M.krillionGcse)}"><b>Music Krillion</b><span class="dots">Set-work listening and every term in the GCSE glossary. Type any correct answer: the rarer it is, the deeper you dive.</span></a></div>`:""}
+  if(PLAY){ $("#tt").textContent=NAMES[PLAY]; app.innerHTML=`<h1>${NAMES[PLAY]}</h1><p class="note">Choose a set work.</p>`+[["gcse","GCSE set works"],["alevel","A level set works"]].map(([l,h])=>by(l).length?`<p class="lvl">${h}</p><div class="sets">${by(l).map(card).join("")}</div>`:"").join(""); }
+  else app.innerHTML=`<h1>Interactive Games</h1>
+    ${M.krillion?`<p class="lvl">A level</p><div class="sets"><a class="set" style="display:block;text-decoration:none;color:inherit" target="_top" href="${esc(M.krillion)}"><b>Music Krillion</b></a></div>`:""}
+    ${M.krillionGcse?`<p class="lvl">GCSE</p><div class="sets"><a class="set" style="display:block;text-decoration:none;color:inherit" target="_top" href="${esc(M.krillionGcse)}"><b>Music Krillion</b></a></div>`:""}
     ${by("gcse").length?`<p class="lvl">GCSE set works</p><div class="sets">${by("gcse").map(card).join("")}</div>`:""}
     ${by("alevel").length?`<p class="lvl">A level set works</p><div class="sets">${by("alevel").map(card).join("")}</div>`:""}
-    <p style="margin-top:22px"><a class="btn ghost" target="_top" href="${esc(HOME)}">Listening Games menu</a></p>`;
+    <p style="margin-top:22px"><a class="btn ghost" target="_top" href="${esc(HOME)}">Home</a></p>`;
   app.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>openSet(b.dataset.set));
 }
 function openSet(id){
   const ready=(SET&&SET.id===id)?SET:(SETS[id]||LSG("pzSet:v1:"+id));
   if(!ready) app.innerHTML="Loading…";
-  (ready?Promise.resolve(ready):run("getPuzzleSet",id).then(x=>{ if(x&&!x.gate){ SETS[id]=x; LSS("pzSet:v1:"+id,x); } return x; })).then(s=>{ if(s.gate){M=s;return menu();} SET=s; setHub(); }).catch(fail);
+  (ready?Promise.resolve(ready):run("getPuzzleSet",id).then(x=>{ if(x&&!x.gate){ SETS[id]=x; LSS("pzSet:v1:"+id,x); } return x; })).then(s=>{ if(s.gate){M=s;return menu();} SET=s; const x=PLAY&&SET[PLAY], ok=x&&(PLAY==="connections"||(PLAY==="wordle"?x.length:x.words.length)); if(ok) ({crossword,connections,wordle,search})[PLAY](); else setHub(); }).catch(fail);
 }
 function setHub(){
   setKeys(null); $("#tt").textContent="Interactive Games · "+SET.work;
   const have={crossword:SET.crossword&&SET.crossword.words.length,connections:!!SET.connections,wordle:SET.wordle&&SET.wordle.length,search:SET.search&&SET.search.words.length};
   app.innerHTML=`<button class="back" id="bk">‹ All set works</button><h2>${esc(SET.work)}</h2>
-   <div class="games">${Object.keys(NAMES).filter(g=>have[g]).map(g=>`<button class="game" data-g="${g}"><span class="ic" style="background:${ICON[g][0]}">${ICON[g][1]}</span><b>${NAMES[g]}</b><span class="note">${BLURB[g]}</span>${store.get(SET.id+":"+g+":done")?'<span class="done">✓ Solved</span>':""}</button>`).join("")}</div>`;
+   <div class="games">${Object.keys(NAMES).filter(g=>have[g]).map(g=>`<button class="game" data-g="${g}"><span class="ic" style="background:${ICON[g][0]}">${ICON[g][1]}</span><b>${NAMES[g]}</b>${store.get(SET.id+":"+g+":done")?'<span class="done">✓ Solved</span>':""}</button>`).join("")}</div>`;
   $("#bk").onclick=()=>{ $("#tt").textContent="Interactive Games"; menu(); };
   app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>({crossword,connections,wordle,search})[b.dataset.g]());
   window.scrollTo(0,0);
 }
-const head=g=>`<button class="back" id="bk">‹ ${esc(SET.work)}</button><h2>${NAMES[g]}</h2>`;
-const wireBack=()=>{ $("#bk").onclick=()=>{ $("#kin").blur(); setHub(); }; };
+const head=g=>PLAY?`<button class="back" id="bk">‹ All set works</button><h2>${NAMES[g]}: ${esc(SET.work)}</h2>`:`<button class="back" id="bk">‹ ${esc(SET.work)}</button><h2>${NAMES[g]}</h2>`;
+const wireBack=()=>{ $("#bk").onclick=()=>{ $("#kin").blur(); PLAY?menu():setHub(); }; };
 const WON={};   // answer chimes (27 Nov 2026): fanfare once when a puzzle is solved by the pupil, never on reopening a finished one
 const solved=g=>{ const k=SET.id+":"+g; if(!WON[k]&&(!navigator.userActivation||navigator.userActivation.isActive)){ WON[k]=1; window.lgChime&&lgChime("up"); } store.set(k+":done",1); };
 
