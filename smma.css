@@ -1,167 +1,443 @@
-/* SMMA Music – one style file for every page (20 Dec 2026, UI overhaul step 4)
-   config.js adds this file to every page of the app, and to the pages it shows in its frames, so the set-work games,
-   KS3 and GCSE Theory, Dictation, the OOLAs, puzzles and composing pages all look like the home (menu.js):
-   the portal's near-black and gold in dark mode, and the home's light colours for anyone who picks light mode, Arial throughout.
-   Every page already names its colours the same way (--bg, --surface, --ink, --accent …), so this file sets those
-   names once; a page's own layout is left alone. Change a colour here and every page follows. */
-
-/* ---------- House font: Arial, as on Pearson Edexcel papers (Arimo, identical in size, where there is no Arial) ---------- */
+/* SMMA Music styles. Every page loads this last. */
 :root, html.dark, html {
-  --display: Arial, Arimo, "Helvetica Neue", Helvetica, sans-serif !important;
-  --body: Arial, Arimo, "Helvetica Neue", Helvetica, sans-serif !important;
-  --radius: 16px !important; --radius-sm: 12px !important;
+--display: "Hanken Grotesk", Arial, Arimo, "Helvetica Neue", sans-serif!important;
+--body: "Hanken Grotesk", Arial, Arimo, "Helvetica Neue", sans-serif!important;
+--serif: "Bodoni Moda", Didot, "Bodoni 72", "Playfair Display", Georgia, serif;
+--radius: 16px!important; --radius-sm: 12px!important;
 }
-body { font-family: var(--body) !important; }
-h1, h2, h3, h4, .question, .q, .smma-word { font-family: var(--display) !important; letter-spacing: normal !important; }
-h1, h2, h3, h4 { font-weight: 700 !important; }
-button, input, select, textarea, .btn { font-family: var(--body) !important; }
-/* 23 Dec 2026: Arial for the last text that named a font of its own: the mirror bar, messages, keys, plain-text pages, dynamics in a
-   sentence and the words on Dictation scores. Notation keeps its music fonts (clefs, notes, rests, time signatures). */
+body{font-family: var(--body)!important}
+h1, h2, h3, h4, .question, .q, .smma-word{font-family: var(--display)!important; letter-spacing: normal!important}
+h1, h2, h3, h4{font-weight: 600!important}
+h1, .panel > h2, .toolbar h2, .q[data-title]{font-family: var(--serif)!important; font-weight: 500!important; font-variation-settings: "opsz" 26; letter-spacing: -.01em!important; line-height: 1.12}
+h1 small{font-family: var(--body)!important; font-weight: 400; font-variation-settings: normal}
+button, input, select, textarea, .btn{font-family: var(--body)!important}
 #mirrorBar, #mirrorBar *, pre, code, kbd, samp, .dyn, .dscore :is(.bn, .glab, .tempo, .qm, .kod),
-:not(svg, svg *):is([style*="Georgia"], [style*="Montserrat"], [style*="system-ui"]) { font-family: var(--body) !important; }
-body *:not(svg):not(svg *) { text-transform: none !important; }
-h1, h2, h3, h4, h5, h6, button, .btn, a, label, small, span, p, li, div, b, input, textarea { letter-spacing: normal !important; }
-/* a page's column never grows wider than the screen (22 Dec 2026: question boxes ran off the right edge on a phone) */
-:where(.wrap) { grid-template-columns: minmax(0, 1fr); }
-:where(.wrap > *) { min-width: 0; }
-.ans > input { min-width: 0; max-width: 100%; }
-
-/* ---------- Colours: exactly the home's (menu.js): bg, panel, line, text, headings, gold, ok / mid / low ---------- */
+:not(svg, svg *):is([style*="Georgia"], [style*="Montserrat"], [style*="system-ui"]){font-family: var(--body)!important}
+body *:not(svg):not(svg *){text-transform: none!important}
+h1, h2, h3, h4, h5, h6, button, .btn, a, label, small, span, p, li, div, b, input, textarea{letter-spacing: normal!important}
+:where(.wrap){grid-template-columns: minmax(0, 1fr)}
+:where(.wrap > *){min-width: 0}
+.ans > input{min-width: 0; max-width: 100%}
 html:not(.dark) {
-  color-scheme: light;
-  --bg: #e8ebf1 !important; --surface: #fff !important; --ink: #1f2937 !important; --muted: #4b5563 !important; --line: #aab3c2 !important;
-  --accent: #7a5f0a !important; --accent-soft: #f4ecd2 !important; --accent-ink: #7a5f0a !important; --on-accent: #fff;
-  --brand: #7a5f0a !important; --brand-pale: #f4ecd2 !important; --gold: #7a5f0a !important; --navy: #0b0f19 !important;
-  --good: #15803d !important; --good-soft: #e3f3e8 !important; --bad: #be123c !important; --bad-soft: #fbe4e8 !important;
-  --hot: #b45309 !important; --hot-soft: #fdf0e1 !important; --fb: #7a5f0a !important; --fb-soft: #f4ecd2 !important;
+color-scheme: light;
+--bg: #d3d8e0!important; --surface: #dfe3e9!important; --ink: #1f2937!important; --muted: #434d5c!important; --line: #98a3b4!important;
+--accent: #654d05!important; --accent-soft: #e0d8bd!important; --accent-ink: #654d05!important; --on-accent: #fff;
+--brand: #654d05!important; --brand-pale: #e0d8bd!important; --gold: #654d05!important; --navy: #0b0f19!important;
+--good: #14602f!important; --good-soft: #cfe0d5!important; --bad: #a01038!important; --bad-soft: #e6cfd5!important;
+--hot: #82400a!important; --hot-soft: #e6d9c6!important; --fb: #654d05!important; --fb-soft: #e0d8bd!important;
 }
 html.dark {
-  color-scheme: dark;
-  --bg: #0b0f19 !important; --surface: #111725 !important; --ink: #e2e8f0 !important; --muted: #94a3b8 !important; --line: #1f2937 !important;
-  --accent: #d4af37 !important; --accent-soft: #2a2410 !important; --accent-ink: #d4af37 !important; --on-accent: #0b0f19;
-  --brand: #d4af37 !important; --brand-pale: #2a2410 !important; --gold: #d4af37 !important; --navy: #0b0f19 !important;
-  --good: #22c55e !important; --good-soft: #0f2a1a !important; --bad: #f43f5e !important; --bad-soft: #3a1420 !important;
-  --hot: #f59e0b !important; --hot-soft: #33270c !important; --fb: #d4af37 !important; --fb-soft: #2a2410 !important;
+color-scheme: dark;
+--bg: #0b0f19!important; --surface: #111725!important; --ink: #e2e8f0!important; --muted: #94a3b8!important; --line: #1f2937!important;
+--accent: #d4af37!important; --accent-soft: #2a2410!important; --accent-ink: #d4af37!important; --on-accent: #0b0f19;
+--brand: #d4af37!important; --brand-pale: #2a2410!important; --gold: #d4af37!important; --navy: #0b0f19!important;
+--good: #22c55e!important; --good-soft: #0f2a1a!important; --bad: #f43f5e!important; --bad-soft: #3a1420!important;
+--hot: #f59e0b!important; --hot-soft: #33270c!important; --fb: #d4af37!important; --fb-soft: #2a2410!important;
 }
-/* the pages Apps Script draws (portal, Teacher home, Staff area, Assessment) name a few colours their own way */
-html:not(.dark) { --panel: #fff !important; --mute: #4b5563 !important; --cyan: #7a5f0a !important; --red: #be123c !important; }
-html.dark { --panel: #111725 !important; --mute: #94a3b8 !important; --cyan: #d4af37 !important; --red: #f43f5e !important; }
-html.dark body { background: var(--bg) !important; color: var(--ink); }
-html.dark :is(h1, h2, h3, .question, .q) { color: #fff; }
-html:not(.dark) :is(h1, h2, h3, .question, .q) { color: #0e1b33; }
-
-/* ---------- Buttons: the home's gold buttons (dark: #d4af37 with near-black text; light: #7a5f0a with white), 44px tall ---------- */
+html:not(.dark){--panel: #dfe3e9!important; --mute: #434d5c!important; --cyan: #654d05!important; --red: #a01038!important}
+html.dark{--panel: #111725!important; --mute: #94a3b8!important; --cyan: #d4af37!important; --red: #f43f5e!important}
+html.dark body{background: var(--bg)!important; color: var(--ink)}
+html.dark :is(h1, h2, h3, .question, .q){color: #fff}
+html:not(.dark) :is(h1, h2, h3, .question, .q){color: #0e1b33}
 .btn:not(.ghost), html.dark .btn:not(.ghost) {
-  background: var(--accent) !important; color: var(--on-accent) !important; border: 1px solid var(--accent) !important;
-  box-shadow: none !important; border-radius: 10px !important; font-weight: 700 !important; font-size: 15px !important; min-height: 44px;
+background: var(--accent)!important; color: var(--on-accent)!important; border: 1px solid var(--accent)!important;
+box-shadow: none!important; border-radius: 10px!important; font-weight: 700!important; font-size: 15px!important; min-height: 44px;
 }
-.btn:not(.ghost):hover:not([disabled]):not(:disabled) { filter: brightness(1.1); }
-.btn.ghost, html.dark .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 10px !important; font-size: 15px !important; min-height: 44px; }
-.btn.ghost:hover:not([disabled]):not(:disabled), html.dark .btn.ghost:hover:not([disabled]):not(:disabled) { background: var(--accent-soft) !important; border-color: var(--accent) !important; color: var(--ink) !important; }
+.btn:not(.ghost):hover:not([disabled]):not(:disabled){filter: brightness(1.1)}
+.btn.ghost, html.dark .btn.ghost{background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 10px!important; font-size: 15px!important; min-height: 44px}
+.btn.ghost:hover:not([disabled]):not(:disabled), html.dark .btn.ghost:hover:not([disabled]):not(:disabled){background: var(--accent-soft)!important; border-color: var(--accent)!important; color: var(--ink)!important}
 .btn.ghost.on, .lbtabs button.on, .tab.on, .medal, .lg-theme button[aria-pressed=true],
 html.dark .btn.ghost.on, html.dark .lbtabs button.on, html.dark .tab.on, html.dark .medal {
-  background: var(--accent) !important; border-color: var(--accent) !important; color: var(--on-accent) !important;
+background: var(--accent)!important; border-color: var(--accent)!important; color: var(--on-accent)!important;
 }
-:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px; }
-
-/* ---------- The top bar on every page: the home's bar ---------- */
-.smma-bar, .fbar, html.dark .smma-bar, html.dark .fbar { background: #0b0f19 !important; border-color: #1f2937 !important; color: #e2e8f0; }
-.smma-bar a, .fbar .fback, .fbar a { color: #e2e8f0 !important; border-color: #1f2937 !important; border-radius: 10px !important; font-weight: 700 !important; font-size: 14px !important; min-height: 44px; }
-.smma-bar a:hover, .fbar .fback:hover { border-color: #d4af37 !important; color: #fff !important; }
-html body > .top, html.dark body > .top { background: #0b0f19 !important; border-bottom: 1px solid #1f2937 !important; color: #e2e8f0; }
-body > .top a.smma-home, body > .top a#home { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid #1f2937; border-radius: 10px; color: #e2e8f0 !important; font-weight: 700; font-size: 14px; text-decoration: none; }
-.smma-bar a.smma-home { margin-left: auto; }
-body > .top a.smma-home:hover, body > .top a#home:hover { border-color: #d4af37; color: #fff !important; }
-/* the school logo without its written name: only the "st MM" mark (the left 84 of the logo's 238 x 44 pixels), on the home and every page bar */
-#menu .brand img:not(.ic), .smma-bar img.smma-logo, .brand > img:not(.ic), img[src$="smmacademy.org/images/logo.png"] { width: auto !important; aspect-ratio: 84 / 44; object-fit: cover; object-position: left center; }
-#menu .bt, .smma-bar .smma-t, .brand .bt { display: none !important; }   /* no written school name beside the logo, on any screen */
-
-/* ---------- Dark mode: the old navy and blue surfaces become the home's dark panels ---------- */
-html.dark .panel { border-color: var(--line) !important; }
-html.dark .round.active { border-color: var(--accent); }
-html.dark .chip { background: var(--surface); border-color: var(--accent); color: var(--accent); }
-html.dark :is(.seg button, .qtile, .pad button) { background: var(--surface); color: var(--ink); border-color: var(--line); }
-:where(html.dark) :is(.key, .tile, .aud, .ms, .hint, .slots, .qtimer) { background: var(--surface); }
-html.dark :is(input, textarea, select) { background: var(--bg); color: var(--ink); border-color: var(--line); }
-
-/* 22 Dec 2026: the last navy left in the game pages – loading bars, the colour switch, the player and the timer */
-html.dark :is(.spin, .loading) { background: linear-gradient(90deg, #111725 0%, #1f2937 40%, #111725 80%) !important; background-size: 200% 100% !important; }
-html.dark :is(.lg-theme, .qtimer) { background: var(--surface) !important; }
-html.dark :is(.player, .lq-ctl, .lq-live, .wq, .target) { background: var(--bg) !important; }
-
-/* ---------- Light mode: cards lift off the grey page, outlines in the home's line colour ---------- */
-html:not(.dark) :is(.opt, button.ghost, .ghost, input, select, textarea, .tyBox, .lg-theme) { border-color: var(--line) !important; }
-html:not(.dark) :is(.card, .panel, .item, .row, .tile, #card, .empty) { box-shadow: 0 1px 3px rgba(14, 27, 51, .12); }
-html:not(.dark) :is(.opt, button):disabled { opacity: .85 !important; }
-html:not(.dark) .chip:not(.hot) { background: #f1e4b8 !important; color: #3a2c04 !important; border: 1px solid #a8862a !important; }
-html:not(.dark) .chip.hot { border: 1px solid currentColor !important; }
-
-/* ---------- Game pages: "All games" went to the same place as Home; on a phone the bar is logo + Home + Hand in work ---------- */
-#allBtn { display: none !important; }
-@media (max-width: 560px) { .smma-bar .smma-t { display: none !important; } .smma-bar .in { justify-content: flex-start; } .smma-bar .in > :is(.smma-logo, .smma-word) { margin-right: auto; } .smma-bar .smma-logo + .smma-word { margin-left: 0; } .smma-bar a { padding: 0 12px !important; }
-  /* the four scores in one row on a phone, not three and one */
-  .hero .stats { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .hero .stats .stat { min-width: 0 !important; padding: 8px 10px !important; } .hero .stats .stat span { font-size: 12px !important; line-height: 1.25; display: block; } }
-@media (max-width: 560px) { body > .top { gap: 10px !important; padding: 8px 12px !important; } body > .top:has(#pclk:not(:empty)) .t { font-size: 0 !important; } body > .top #qclk { min-width: 0 !important; font-size: 24px; } }
-@media (max-width: 560px) { .wrap > #card.panel { padding: 18px 16px !important; } }
-/* ---------- Music Krillion: keeps its sea; its bar, buttons and type are the app's (22 Dec 2026) ---------- */
-body.dc > .top { max-width: none !important; padding: 10px 20px !important; }
-body.dc > .top .logo { font-weight: 700; font-size: 18px; letter-spacing: normal; }
-html body.dc .btn2 { background: #d4af37; color: #0b0f19; border-radius: 10px; box-shadow: none; font-weight: 700; font-size: 16px; min-height: 44px; box-sizing: border-box; padding: 12px 20px; }
-html body.dc .btn2.alt { background: rgba(2, 11, 26, .55); color: #fff; border: 1px solid #d4af37; }
-html body.dc .btn2.ghost { background: transparent; color: #e9f6ff; border: 1px solid rgba(255, 255, 255, .5); }
-html body.dc .btn2:focus-visible { outline: 3px solid #fff !important; outline-offset: 2px; }
-html body.dc .sub { letter-spacing: normal; font-size: 16px !important; color: #fff !important; }
-html body.dc { color: #e9f6ff !important; }
-html body.dc .play { background: none !important; }
-/* room to scroll the last buttons clear of the colour switch on a phone */
-@media (max-width: 560px) { body.focus .wrap { padding-bottom: 110px !important; } }
-/* ---------- Staff pages and Hand in work: the pages Apps Script draws, matched to the rest of the app (22 Dec 2026) ---------- */
-/* names and totals were white on white in light mode: these pages call the heading colour --white */
-html:not(.dark) { --white: #0e1b33 !important; --amber: #b45309 !important; --green: #15803d !important; }
-/* the bar is dark in both modes, so what stands on it keeps the dark-mode colours */
-header.bar, #menu .hbar, body > .top { --ink: #e2e8f0 !important; --white: #fff !important; --line: #1f2937 !important; --muted: #94a3b8 !important; --mute: #94a3b8 !important; --cyan: #d4af37 !important; }
-header.bar { background: #0b0f19 !important; border-color: #1f2937 !important; color: #e2e8f0; }
-.pill { font-size: 14px !important; font-weight: 700 !important; min-height: 44px; padding: 0 14px !important; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px !important; box-sizing: border-box; }
-header.bar .more .mm a { font-size: 15px !important; min-height: 44px; display: flex; align-items: center; }
-@media (min-width: 601px) { header.bar .more .mm a.ph { display: none; } }
-header.bar .brand { min-height: 44px; display: flex; align-items: center; }
-:is(.pill:is(.on, [aria-current=page]), body > .top .tab[aria-pressed=true]) { border-color: var(--cyan) !important; color: var(--cyan) !important; background: transparent !important; }
-body > .top .tab { min-height: 44px; font-size: 14px; font-weight: 700; border-radius: 10px; color: #e2e8f0; }
-body > .top:has(.smma-home) .tab.games { display: none; }   /* it went to the same place as Home */
+:focus-visible{outline: 2px solid var(--accent)!important; outline-offset: 2px}
+.smma-bar, .fbar, html.dark .smma-bar, html.dark .fbar{background: #0b0f19!important; border-color: #1f2937!important; color: #e2e8f0}
+.smma-bar a, .fbar .fback, .fbar a{color: #e2e8f0!important; border-color: #1f2937!important; border-radius: 10px!important; font-weight: 700!important; font-size: 14px!important; min-height: 44px}
+.smma-bar a:hover, .fbar .fback:hover{border-color: #d4af37!important; color: #fff!important}
+html body > .top, html.dark body > .top{background: #0b0f19!important; border-bottom: 1px solid #1f2937!important; color: #e2e8f0}
+body > .top a.smma-home, body > .top a#home{flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid #1f2937; border-radius: 10px; color: #e2e8f0!important; font-weight: 700; font-size: 14px; text-decoration: none}
+.smma-bar a.smma-home{margin-left: auto}
+body > .top a.smma-home:hover, body > .top a#home:hover{border-color: #d4af37; color: #fff!important}
+#menu .brand img:not(.ic), .smma-bar img.smma-logo, .brand > img:not(.ic), img[src$="smmacademy.org/images/logo.png"]{width: auto!important; aspect-ratio: 84 / 44; object-fit: cover; object-position: left center}
+#menu .bt, .smma-bar .smma-t, .brand .bt{display: none!important}
+html.dark .panel{border-color: var(--line)!important}
+html.dark .round.active{border-color: var(--accent)}
+html.dark .chip{background: var(--surface); border-color: var(--accent); color: var(--accent)}
+html.dark :is(.seg button, .qtile, .pad button){background: var(--surface); color: var(--ink); border-color: var(--line)}
+:where(html.dark) :is(.key, .tile, .aud, .ms, .hint, .slots, .qtimer){background: var(--surface)}
+html.dark :is(input, textarea, select){background: var(--bg); color: var(--ink); border-color: var(--line)}
+html.dark :is(.spin, .loading){background: linear-gradient(90deg, #111725 0%, #1f2937 40%, #111725 80%)!important; background-size: 200% 100%!important}
+html.dark :is(.lg-theme, .qtimer){background: var(--surface)!important}
+html.dark :is(.player, .lq-ctl, .lq-live, .wq, .target){background: var(--bg)!important}
+html:not(.dark) :is(.opt, button.ghost, .ghost, input, select, textarea, .tyBox, .lg-theme){border-color: var(--line)!important}
+html:not(.dark) :is(.card, .panel, .item, .row, .tile, #card, .empty){box-shadow: 0 1px 3px rgba(14, 27, 51, .12)}
+html:not(.dark) :is(.opt, button):disabled{opacity: .85!important}
+html:not(.dark) .chip:not(.hot){background: #e0d8bd!important; color: #3a2c04!important; border: 1px solid #a8862a!important}
+html:not(.dark) .chip.hot{border: 1px solid currentColor!important}
+#allBtn{display: none!important}
+@media (max-width: 560px){.smma-bar .smma-t{display: none!important} .smma-bar .in{justify-content: flex-start} .smma-bar .in > :is(.smma-logo, .smma-word){margin-right: auto} .smma-bar .smma-logo + .smma-word{margin-left: 0} .smma-bar a{padding: 0 12px!important}
+.hero .stats{display: grid!important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px} .hero .stats .stat{min-width: 0!important; padding: 8px 10px!important} .hero .stats .stat span{font-size: 12px!important; line-height: 1.25; display: block} }
+@media (max-width: 560px){body > .top{gap: 10px!important; padding: 8px 12px!important} body > .top:has(#pclk:not(:empty)) .t{font-size: 0!important} body > .top #qclk{min-width: 0!important; font-size: 24px} }
+@media (max-width: 560px){.wrap > #card.panel{padding: 18px 16px!important} }
+body.dc > .top{max-width: none!important; padding: 10px 20px!important}
+body.dc > .top .logo{font-weight: 700; font-size: 18px; letter-spacing: normal}
+html body.dc .btn2{background: #d4af37; color: #0b0f19; border-radius: 10px; box-shadow: none; font-weight: 700; font-size: 16px; min-height: 44px; box-sizing: border-box; padding: 12px 20px}
+html body.dc .btn2.alt{background: rgba(2, 11, 26, .55); color: #fff; border: 1px solid #d4af37}
+html body.dc .btn2.ghost{background: transparent; color: #e9f6ff; border: 1px solid rgba(255, 255, 255, .5)}
+html body.dc .btn2:focus-visible{outline: 3px solid #fff!important; outline-offset: 2px}
+html body.dc .sub{letter-spacing: normal; font-size: 16px!important; color: #fff!important}
+html body.dc{color: #e9f6ff!important}
+html body.dc .play{background: none!important}
+@media (max-width: 560px){body.focus .wrap{padding-bottom: 110px!important} }
+html:not(.dark){--white: #0e1b33!important; --amber: #82400a!important; --green: #14602f!important}
+header.bar, #menu .hbar, body > .top{--ink: #e2e8f0!important; --white: #fff!important; --line: #1f2937!important; --muted: #94a3b8!important; --mute: #94a3b8!important; --cyan: #d4af37!important}
+header.bar{background: #0b0f19!important; border-color: #1f2937!important; color: #e2e8f0}
+.pill{font-size: 14px!important; font-weight: 700!important; min-height: 44px; padding: 0 14px!important; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px!important; box-sizing: border-box}
+header.bar .more .mm a{font-size: 15px!important; min-height: 44px; display: flex; align-items: center}
+@media (min-width: 601px){header.bar .more .mm a.ph{display: none} }
+header.bar .brand{min-height: 44px; display: flex; align-items: center}
+:is(.pill:is(.on, [aria-current=page]), body > .top .tab[aria-pressed=true]){border-color: var(--cyan)!important; color: var(--cyan)!important; background: transparent!important}
+body > .top .tab{min-height: 44px; font-size: 14px; font-weight: 700; border-radius: 10px; color: #e2e8f0}
+body > .top:has(.smma-home) .tab.games{display: none}
 @media (max-width: 600px) {
-  header.bar .in { gap: 8px !important; padding: 8px 12px !important; }
-  body > .top .wrap { gap: 8px !important; padding: 8px 12px !important; }
-  body > .top :is(.tab, a.smma-home) { padding: 0 10px !important; }
-  header.bar .in > .pill, header.bar .nav > .pill { flex: 1 1 auto; padding: 0 10px !important; }
+header.bar .in{gap: 8px!important; padding: 8px 12px!important}
+body > .top .wrap{gap: 8px!important; padding: 8px 12px!important}
+body > .top :is(.tab, a.smma-home){padding: 0 10px!important}
+header.bar .in > .pill, header.bar .nav > .pill{flex: 1 1 auto; padding: 0 10px!important}
 }
-/* words small enough to miss: labels 13px, notes 14px */
-.lab, .role, .eyebrow, .themesw button { font-size: 13px !important; }
-:is(.card, .sec) > h3, .blk h4, .sh .sub, .wrap .badge, .lv small, .tag, .abs { font-size: 13px !important; }
-main.wrap :is(.w, .small, .muted, .sub, .st, .bnds, .words, .lvl, .pp), .foot, .item .main span, .alg .look, .qs label, .alrow label { font-size: 14px; }
-.wrap .chip:not(button) { font-size: 13px; }
-/* boxes and buttons a finger can hit */
-main.wrap :is(input:not([type=checkbox]):not([type=radio]), select, button.save, .abs) { min-height: 44px; box-sizing: border-box; }
-main.wrap :is(select, textarea, input:not([type=checkbox]):not([type=radio])) { font-size: 16px; }
-main.wrap input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); vertical-align: middle; }
-.mp { display: flex; align-items: center; gap: 6px; min-height: 44px; }
-.abs { padding: 0 14px !important; }
-button.save { color: var(--on-accent) !important; font-size: 15px; padding: 0 16px !important; }
-.themesw button { min-height: 44px; padding: 0 12px !important; }
-#tnew ~ button, .todo button { min-height: 44px; min-width: 44px; background: transparent !important; color: var(--ink) !important; border: 1px solid var(--line) !important; border-radius: 10px !important; font-size: 15px !important; }
-main.wrap .btn.ghost { min-height: 44px !important; }
-/* the mark chosen on Assessment: solid gold; the others plain, so it can be seen at a glance */
-html button.chip, html.dark button.chip, html:not(.dark) button.chip:not(.hot) { min-width: 44px; min-height: 44px; font-size: 15px; background: transparent !important; color: var(--ink) !important; border: 1px solid var(--line) !important; }
-html button.chip.on, html.dark button.chip.on, html:not(.dark) button.chip.on:not(.hot) { background: var(--accent) !important; color: var(--on-accent) !important; border-color: var(--accent) !important; }
-.lvls { gap: 10px !important; } .lv .chips { flex-wrap: wrap; }
-.tot .grade:not(.u):not(.e) { color: var(--on-accent) !important; }
-html:not(.dark) .tot .grade.u { background: #be123c; }
-.grid:has(> .ac) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)) !important; }
-/* Hand in work: a label's colour says what it means again (green reviewed, red overdue, amber soon), beside its word */
-html.dark .row .chip:is(.g, .r, .a, .m) { border-color: currentColor; background: transparent; }
-html.dark .row .chip.g { color: #34d399; } html.dark .row .chip.r { color: #f87171; } html.dark .row .chip.a { color: #fbbf24; } html.dark .row .chip.m { color: #94a3b8; }
-html:not(.dark) .row .chip:is(.g, .r, .a, .m):not(.hot) { background: #fff !important; border-color: currentColor !important; }
-html:not(.dark) .row .chip.g:not(.hot) { color: #15803d !important; } html:not(.dark) .row .chip.r:not(.hot) { color: #be123c !important; } html:not(.dark) .row .chip.a:not(.hot) { color: #b45309 !important; } html:not(.dark) .row .chip.m:not(.hot) { color: #4b5563 !important; }
-#mail .small .pill { margin: 0 4px 8px 0; }
-#notices :is(a, button) { min-height: 44px; display: inline-flex; align-items: center; }
-html:not(.dark) .g > .row { box-shadow: none; }
-main.wrap .card :is(button, a)[style*="background:#b91c1c"], main.wrap .card button[style] { min-height: 44px; }
+.lab, .role, .eyebrow, .themesw button{font-size: 13px!important}
+:is(.card, .sec) > h3, .blk h4, .sh .sub, .wrap .badge, .lv small, .tag, .abs{font-size: 13px!important}
+main.wrap :is(.w, .small, .muted, .sub, .st, .bnds, .words, .lvl, .pp), .foot, .item .main span, .alg .look, .qs label, .alrow label{font-size: 14px}
+.wrap .chip:not(button){font-size: 13px}
+main.wrap :is(input:not([type=checkbox]):not([type=radio]), select, button.save, .abs){min-height: 44px; box-sizing: border-box}
+main.wrap :is(select, textarea, input:not([type=checkbox]):not([type=radio])){font-size: 16px}
+main.wrap input[type=checkbox]{width: 20px; height: 20px; accent-color: var(--accent); vertical-align: middle}
+.mp{display: flex; align-items: center; gap: 6px; min-height: 44px}
+.abs{padding: 0 14px!important}
+button.save{color: var(--on-accent)!important; font-size: 15px; padding: 0 16px!important}
+.themesw button{min-height: 44px; padding: 0 12px!important}
+#tnew ~ button, .todo button{min-height: 44px; min-width: 44px; background: transparent!important; color: var(--ink)!important; border: 1px solid var(--line)!important; border-radius: 10px!important; font-size: 15px!important}
+main.wrap .btn.ghost{min-height: 44px!important}
+html button.chip, html.dark button.chip, html:not(.dark) button.chip:not(.hot){min-width: 44px; min-height: 44px; font-size: 15px; background: transparent!important; color: var(--ink)!important; border: 1px solid var(--line)!important}
+html button.chip.on, html.dark button.chip.on, html:not(.dark) button.chip.on:not(.hot){background: var(--accent)!important; color: var(--on-accent)!important; border-color: var(--accent)!important}
+.lvls{gap: 10px!important} .lv .chips{flex-wrap: wrap}
+.tot .grade:not(.u):not(.e){color: var(--on-accent)!important}
+html:not(.dark) .tot .grade.u{background: #a01038}
+.grid:has(> .ac){grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr))!important}
+html.dark .row .chip:is(.g, .r, .a, .m){border-color: currentColor; background: transparent}
+html.dark .row .chip.g{color: #34d399} html.dark .row .chip.r{color: #f87171} html.dark .row .chip.a{color: #fbbf24} html.dark .row .chip.m{color: #94a3b8}
+html:not(.dark) .row .chip:is(.g, .r, .a, .m):not(.hot){background: transparent!important; border-color: currentColor!important}
+html:not(.dark) .row .chip.g:not(.hot){color: #14602f!important} html:not(.dark) .row .chip.r:not(.hot){color: #a01038!important} html:not(.dark) .row .chip.a:not(.hot){color: #82400a!important} html:not(.dark) .row .chip.m:not(.hot){color: #434d5c!important}
+#mail .small .pill{margin: 0 4px 8px 0}
+#notices :is(a, button){min-height: 44px; display: inline-flex; align-items: center}
+html:not(.dark) .g > .row{box-shadow: none}
+main.wrap .card :is(button, a)[style*="background:#b91c1c"], main.wrap .card button[style]{min-height: 44px}
+#roundsPanel.panel{background: none!important; border: 0!important; box-shadow: none!important; padding: 0!important}
+#roundsPanel .toolbar h2{font-size: 28px!important}
+#rounds .sub-h{font-size: 19px!important; font-weight: 600!important}
+#rounds .round, #rounds .rounds .round{background: none!important; border: 0!important; border-top: 1px solid var(--line)!important; border-radius: 0!important; box-shadow: none!important; padding: 14px 0 16px!important; transform: none!important}
+#rounds .round:hover:not(:disabled){border-top-color: var(--accent)!important} #rounds .round:hover:not(:disabled) h3, #rounds .round.active h3{color: var(--accent-ink)!important}
+#rounds .round h3{font-size: 16px!important} #rounds .round :is(.sub, .count){font-size: 14px!important}
+#rounds .meter{height: 2px!important; border-radius: 0!important; background: var(--line)!important} #rounds .meter i{border-radius: 0!important; background: var(--ink)!important}
+#rounds #swTabs [data-tab]{background: none!important; border: 0!important; border-bottom: 2px solid transparent!important; border-radius: 0!important; padding: 0!important; margin-right: 20px; color: var(--muted)!important}
+#rounds #swTabs [data-tab][aria-selected=true]{border-bottom-color: var(--accent)!important; color: var(--ink)!important}
+#rounds .pill{min-height: 0!important; padding: 0!important; margin-left: 8px; background: none!important; border: 0!important; font-size: 14px!important}
+#rounds .sub-h, .panel .q{letter-spacing: 0!important}
+body:not(.focus) .wrap > #card.panel:not(:has(.question)), body:not(.focus) .wrap > #app.panel{background: none!important; border: 0!important; box-shadow: none!important; padding-left: 0!important; padding-right: 0!important}
+body:not(.focus) #card:has(> p.question:only-child){display: none}
+body:not(.focus) .hero .stats .stat{background: none!important; border: 0!important; box-shadow: none!important; padding: 0 20px 0 0!important}
+#card .mn > div{background: none!important; border: 0!important; border-top: 1px solid var(--line)!important; border-radius: 0!important; padding: 12px 0!important}
+.ul{gap: 0!important} .ul .ub{background: none!important; border: 0!important; border-top: 1px solid var(--line)!important; border-radius: 0!important; padding: 12px 0!important; min-height: 48px} .ul button.ub:hover .ut{color: var(--accent-ink)} .ul .uln{margin: 0 0 12px}
+.sets .set, .tests .tcard{background: none!important; border: 0!important; border-top: 1px solid var(--line)!important; border-radius: 0!important; box-shadow: none!important; padding-left: 0!important; padding-right: 0!important} .sets .set:hover b{color: var(--accent-ink)}
+.seg button, #lbx .lbt [data-b], #lbx .lbt [data-p], .lbtabs button{background: none!important; border: 0!important; border-bottom: 2px solid transparent!important; border-radius: 0!important; padding: 0!important; margin-right: 20px; min-height: 44px; color: var(--muted)!important; font-weight: 600!important}
+.seg button.on, #lbx .lbt .btn:not(.ghost), .lbtabs button.on{border-bottom-color: var(--accent)!important; color: var(--ink)!important}
+.lbt tr.me td{background: none!important; color: var(--accent-ink)!important}
+.lg-theme{background: var(--bg)!important; border: 1px solid var(--line)!important; box-shadow: none!important} .lg-theme button, html.dark .lg-theme button, .lg-theme button[aria-pressed=true], html.dark .lg-theme button[aria-pressed=true]{background: none!important; border-color: transparent!important; color: var(--muted)!important} .lg-theme button[aria-pressed=true], html.dark .lg-theme button[aria-pressed=true]{color: var(--accent-ink)!important}
+.smma-bar.smma-bar a.lg-portal, .smma-bar.smma-bar a.smma-home, body > .top a.smma-home, body > .top a#home{border-width: 0!important; background: none!important; padding: 0 10px!important; font-size: 16px!important; font-weight: 500!important} .smma-bar .smma-sep{display: none!important}
+.smma-bar .in > .smma-logo{margin-right: auto}
+:root{--edge: max(32px, calc((100vw - 1136px) / 2))}
+@media (max-width: 640px){:root{--edge: 20px} }
+.smma-bar .in, .fbar .fin, header.bar > .in{max-width: none!important; padding-left: var(--edge)!important; padding-right: var(--edge)!important; min-height: 64px!important; box-sizing: border-box}
+html body > .top:not(:has(> .wrap)){padding-left: var(--edge)!important; padding-right: var(--edge)!important; min-height: 64px; box-sizing: border-box}
+html body > .top > .wrap{max-width: none!important; padding: 0 var(--edge)!important; min-height: 64px}
+body:not(.focus):not(.dc):not(:has(> #menu)) > :is(.wrap, main.wrap, #app.wrap), body:not(.focus):not(.dc):not(:has(> #menu)) > main:not(#menu){max-width: none!important; padding-left: var(--edge)!important; padding-right: var(--edge)!important; padding-top: 40px!important; box-sizing: border-box}
+body:not(.focus):not(.dc):not(:has(> #menu)) :is(.hero h1, main h1, .wrap h1, .hd h1, body > header h1){font-size: clamp(30px, 3.6vw, 44px)!important}
+body:not(.focus):not(.dc):not(:has(> #menu)) :is(main, .wrap) h2:not([style*="19px"]){font-family: var(--serif)!important; font-weight: 500!important; font-variation-settings: "opsz" 26; font-size: 26px!important; letter-spacing: -.01em!important; line-height: 1.2}
+body:not(.dc) :is(h2[style*="19px"], .wk > h2, .areas h2){font-family: var(--body)!important; font-weight: 600!important; font-variation-settings: normal!important; font-size: 19px!important; letter-spacing: 0!important}
+:is(nav.tabs, .tabs[role=tablist], #tabs.tabs, .secsw, #sw){display: flex; flex-wrap: wrap; gap: 0 28px!important; background: none!important; border: 0!important; border-bottom: 1px solid var(--line)!important; border-radius: 0!important; padding: 0!important}
+:is(nav.tabs, .tabs[role=tablist], #tabs, .secsw, #sw) > :is(button, a, b), html.dark :is(nav.tabs, .tabs[role=tablist], #tabs, .secsw, #sw) > :is(button, a, b){min-height: 48px!important; padding: 0!important; display: inline-flex; align-items: center; background: none!important; border: 0!important; border-bottom: 2px solid transparent!important; border-radius: 0!important; box-shadow: none!important; color: var(--muted)!important; font-size: 16px!important; font-weight: 500!important; text-decoration: none}
+:is(nav.tabs, .tabs[role=tablist], #tabs, .secsw, #sw) > :is([aria-current=true], [aria-current=page], [aria-pressed=true], .on), html.dark :is(nav.tabs, .tabs[role=tablist], #tabs, .secsw, #sw) > :is([aria-current=true], [aria-current=page], [aria-pressed=true], .on){color: var(--ink)!important; border-bottom-color: var(--accent)!important; font-weight: 600!important}
+body:not(.dc) .list > :is(.row, a.row, button.row), body:not(.dc) .card > .row, .games > .game{background: none!important; border: 0!important; border-top: 1px solid var(--line)!important; border-radius: 0!important; box-shadow: none!important; padding-left: 0!important; padding-right: 0!important}
+body:not(.dc) .list{gap: 0!important} .list > .row:hover b, .games > .game:hover b{color: var(--accent-ink)!important}
+:is(.list .row, .games .game) :is(.bar, .meter){height: 2px!important; border-radius: 0!important; background: var(--line)!important} :is(.list .row, .games .game) :is(.bar, .meter) i{border-radius: 0!important; background: var(--ink)!important}
+body:not(.focus):not(.dc):not(:has(> #menu)) :is(main, .wrap) .card:not(#card){background: none!important; border-width: 0!important; border-radius: 0!important; box-shadow: none!important; padding-left: 0!important; padding-right: 0!important}
+.opt{border-radius: 6px!important; border-width: 1px!important; box-shadow: none!important; transform: none!important}
+.opt:hover:not(:disabled){border-color: var(--accent)!important} .opt .k{border-radius: 4px!important}
+:is(.player, .clip){border-radius: 6px!important; box-shadow: none!important}
+.fprog, .fprog i, .track .bar, .track .bar i, .player .bar, .player .bar i, .timer, .timer i{border-radius: 0!important}
+:is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea){border-radius: 6px!important}
+:is(.key, .tile, .pad button, .slots, .feedback, .fb, .fbx, .fbnote, .chip, .btn){border-radius: 6px!important}
+.btn:not(.ghost), html.dark .btn:not(.ghost), html:not(.dark) .btn:not(.ghost){background: #d4af37!important; border-color: #d4af37!important; color: #0b0f19!important}
+.lg-theme{border-radius: 6px!important}
+.top .brand :is(.sep, .nm), .top .brand > div:not(:has(img)){display: none!important} .smma-logo, .top .brand img, .fbar .smma-logo{height: 36px!important; width: auto!important; flex: none}
+.fbar .fin > .smma-logo ~ .fback{order: 9; border: 0!important; background: none!important; font-size: 16px!important; font-weight: 500!important; padding: 0 10px!important}
+.fbar .fin > .smma-logo ~ .fwhere{margin-right: auto}
+body:not(.dc) .list{background: none!important; border: 0!important; border-radius: 0!important; box-shadow: none!important; overflow: visible!important}
+:is(.list .row, .games .game, #rounds .round) :is(.bar, .meter):has(> i[style*="width:0%"]){visibility: hidden}
+html.dark{--card: #111725!important; --card2: #161d2d!important; --navy2: #161d2d!important; --ok: #4ade80!important; --okbg: #0f2a1a!important; --badbg: #3a1420!important}
+html:not(.dark){--card: #dfe3e9!important; --card2: #d3d8e0!important; --ok: #14602f!important; --okbg: #cfe0d5!important; --badbg: #e6cfd5!important}
+.chips > button.chip{background: none!important; border: 1px solid var(--line)!important; color: var(--ink)!important; min-height: 44px; font-size: 15px!important; padding: 0 14px!important} .chips > button.chip b, .chips > button.chip span{color: inherit!important}
+.chips > button.chip.on{border-color: var(--accent)!important; color: var(--accent-ink)!important}
+main > .label{font-size: 14px!important; color: var(--muted)!important; margin-top: 24px} main > .games > button :is(small, span, p), main > .games .d{font-size: 14px}
+main:not(#menu) > .stage{background: none!important; border: 0!important; border-top: 1px solid var(--line)!important; border-radius: 0!important; box-shadow: none!important; padding: 24px 0!important; margin-top: 32px}
+.lg-theme button{min-height: 44px!important; min-width: 44px!important} .btn.gold{background: #d4af37!important}
+html{--raise: #141c2d; --deep: #070a12; --veil: rgba(11, 15, 25, .82); --glow: rgba(120, 146, 196, .13); --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+html:not(.dark){--raise: #e2e6ec; --deep: #c4cbd6; --glow: rgba(255, 255, 255, .55)}
+body:not(.swp):not(.dc):not(:has(> #menu)), html.dark body:not(.swp):not(.dc):not(:has(> #menu)){background: radial-gradient(1200px 560px at 22% -120px, var(--glow), transparent 70%), var(--grain), var(--bg)!important}
+.smma-bar, .fbar, body > .top, header.bar{--veil: rgba(11, 15, 25, .86)}
+body:not(.swp) :is(.smma-bar, .fbar, header.bar), html.dark body:not(.swp) :is(.smma-bar, .fbar, header.bar), html body:not(.swp) > .top, html.dark body:not(.swp) > .top{background: var(--veil)!important; -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3)}
+body:not(.focus):not(.swp) > .wrap > header.hero{position: relative; isolation: isolate; padding: 28px 0 32px!important; margin-top: -40px; align-items: center}
+body:not(.focus):not(.swp) > .wrap > header.hero::before{content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: var(--raise) var(--grain); box-shadow: 0 1px 0 var(--line)}
+body:not(.dc):not(:has(> #menu)){overflow-x: clip}
+.lg-theme, html.dark .lg-theme{background: rgba(20, 28, 45, .84)!important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px)} html:not(.dark) .lg-theme{background: rgba(226, 230, 236, .86)!important}
+body.focus:not(.dc) #card.panel{background: var(--raise)!important; border: 1px solid var(--line)!important; border-radius: 10px!important; box-shadow: 0 18px 50px -24px rgba(0, 0, 0, .55)!important}
+.opts .opt{background: color-mix(in srgb, var(--bg) 62%, transparent)!important} .opts .opt:hover:not(:disabled){background: color-mix(in srgb, var(--accent) 12%, transparent)!important}
+html.dark{--line: rgba(160, 180, 215, .2)!important} html:not(.dark){--line: rgba(27, 36, 51, .24)!important}
+.lg-theme{position: static!important; width: max-content; max-width: 100%; margin: 48px var(--edge) 32px!important; inset: auto!important}
+html:not(.dark) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea){background: #eceff3!important; color: #1b2433!important}
+.smma-bar.smma-bar a.smma-home, .smma-bar.smma-bar a{text-decoration: none!important}
+main .chips > button.chip.on, html.dark main .chips > button.chip.on, html:not(.dark) main .chips > button.chip.on:not(.hot){background: none!important; border-color: var(--accent)!important; box-shadow: inset 0 0 0 1px var(--accent)!important; color: var(--accent-ink)!important}
+main .stage :is(.opt, button, .q, p, h2, h3, label, span, b, small, li, td){color: var(--ink)} main .stage :is(.note, .meta, small){color: var(--muted)}
+body:has(#brief) > .wrap{max-width: none!important; padding: 40px var(--edge) 70px!important} body:has(#brief) #app.panel{background: none!important; border: 0!important; box-shadow: none!important; padding: 0!important}
+body:has(#brief) h1{font-size: clamp(30px, 3.6vw, 44px)!important}
+.fbar .fgrade:not(.rG):not(.rA):not(.rR){background: none!important; border: 1px solid rgba(160, 180, 215, .3)!important; color: #e2e8f0!important} .fbar .fgrade:not(.rG):not(.rA):not(.rR) *{color: inherit!important}
+.tabs{row-gap: 0}
+html{min-height: 100%} body:not(.swp):not(.dc):not(:has(> #menu)){min-height: 100vh; min-height: 100dvh}
+.smma-bar, .fbar, header.bar, html body > .top{position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--line)!important}
+.smma-bar .in, .fbar .fin, header.bar > .in, html body > .top:not(:has(> .wrap)), html body > .top > .wrap{min-height: 64px!important; padding-top: 0!important; padding-bottom: 0!important}
+body > div.bar{position: relative; z-index: 31; height: 2px!important; margin-top: -2px; background: none!important}
+body:not(.focus):not(.swp):not(.dc) > .wrap > header.hero{margin-top: -40px!important; padding: 36px 0 32px!important; display: block!important}
+body:not(.focus):not(.swp) > .wrap > header.hero > h1{margin: 0 0 6px!important}
+body:not(.swp):not(.dc) > :is(.wrap, main):has(> h1:first-of-type, > #app > h1:first-of-type){padding-top: 36px!important}
+body:not(.swp):not(.dc) > :is(.wrap, main) > #app:has(> h1:first-of-type){padding-top: 0!important; margin-top: 0!important}
+:is(body:not(.swp):not(.dc) > :is(.wrap, main):not(:has(> #menu)), body:not(.swp):not(.dc) > :is(.wrap, main) > #app) > h1:first-of-type{position: relative; isolation: isolate; margin: 0 0 56px!important; padding: 0!important; line-height: 1.12!important; font-size: clamp(30px, 3.6vw, 44px)!important}
+:is(body:not(.swp):not(.dc) > :is(.wrap, main):not(:has(> #menu)), body:not(.swp):not(.dc) > :is(.wrap, main) > #app) > h1:first-of-type::before{content: ""; position: absolute; z-index: -1; inset: -400px -100vw -32px; background: var(--raise) var(--grain); box-shadow: 0 1px 0 var(--line); pointer-events: none}
+:is(body:not(.swp):not(.dc) > :is(.wrap, main), body:not(.swp):not(.dc) > :is(.wrap, main) > #app) > h1:first-of-type:has(+ :is(.note, .muted, .role):not(:empty)){margin-bottom: 6px!important}
+:is(body:not(.swp):not(.dc) > :is(.wrap, main), body:not(.swp):not(.dc) > :is(.wrap, main) > #app) > h1:first-of-type:has(+ :is(.note, .muted, .role):not(:empty))::before{bottom: -60px}
+:is(body:not(.swp):not(.dc) > :is(.wrap, main), body:not(.swp):not(.dc) > :is(.wrap, main) > #app) > h1:first-of-type + :is(.note, .muted, .role):not(:empty){position: relative; margin: 0 0 60px!important; min-height: 22px; line-height: 22px!important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px!important}
+body:not(.focus):has(> .wrap > #app > h1) > .top .t{visibility: hidden}
+.smma-bar.smma-bar a.smma-home, body > .top a:is(.smma-home, #homeA, #home), .smma-bar.smma-bar a, .fbar .fback, header.bar a.pill{border-color: transparent!important; background: none!important}
+.smma-bar .in{display: flex!important; align-items: center} .smma-bar .in > a.smma-home:only-of-type{margin-left: auto; min-height: 44px; display: inline-flex!important; align-items: center; padding: 0 14px!important}
+.fbar .fin{display: flex; align-items: center} .fbar .fin > .fwhere{flex: 1 1 auto} .fbar .fin > :is(.fback, #crumb){order: 9; margin-left: 12px}
+header.bar a.pill:is(.on, [aria-current]), .smma-bar a[aria-current]{border-color: transparent!important; box-shadow: inset 0 -2px 0 var(--accent)!important; border-radius: 0!important; color: #d4af37!important}
+.lg-theme{display: flex!important; gap: 0!important; padding: 0 6px!important} .lg-theme button{padding: 0 12px!important; margin: 0!important; gap: 8px; width: auto!important; min-width: 44px!important; flex: none!important; justify-content: center} .lg-theme button span{display: none!important} .lg-theme button[aria-pressed=true]:not(.lg-snd) span{display: inline!important}
+.tcard .btn[data-go]:not(:only-child), .chal .btn[data-play]{background: none!important; border: 1px solid var(--line)!important; color: var(--ink)!important}
+#app.panel:has(> h1):has(> .rules) > :is(p, div) > a.btn.ghost[target=_top]{display: none!important}
+#card.panel.card:has(#os){background: none!important; border: 0!important; padding: 0!important; box-shadow: none!important} #card:has(#os) > .question{display: none} #card #os.btn{width: auto!important; margin-top: 24px; padding: 0 28px!important}
+.chal .btn[data-play]:not(.gold){background: none!important; border: 1px solid var(--line)!important; color: var(--ink)!important}
+html:not(.dark) :is(.item, .row, .chal .row, .tile, .empty, .q, .fld){box-shadow: none!important}
+html body > .top > .wrap{flex-wrap: nowrap!important} html body > .top .brand img{height: 36px!important; width: auto!important}
+#homeA.dummy, body > .top a#homeA{min-height: 44px!important; font-size: 16px!important; font-weight: 500!important}
+.fbar .fback{font-size: 16px!important; font-weight: 500!important} .smma-bar a.smma-home, body > .top a.smma-home{font-weight: 500!important; font-size: 16px!important}
+@media (max-width: 640px){body:has(#brief) .fbar .fwhere{visibility: hidden; flex: 1 1 0!important; min-width: 0} .fbar .fin{flex-wrap: nowrap!important} body:has(#brief) .fbar .fgrade{border: 0!important; padding: 0!important; min-width: 0} body:has(#brief) .fbar .fscore{gap: 14px}
+html body > .top > .wrap{padding: 0 20px!important}
+.chal .row{display: flex; flex-wrap: wrap; gap: 8px} }
+main .stage .tag.tag{background: none!important; color: var(--muted)!important; padding: 0 8px 0 0!important; font-size: 14px!important; text-transform: none!important; letter-spacing: 0!important}
+main .stage .match button, main .stage .match .opt{min-height: 44px!important}
+html body > .top:has(> .wrap){padding: 0!important} html body > .top:has(> .wrap) .brand{min-height: 0!important; padding: 0!important} html body > .top > .wrap{box-sizing: border-box!important; height: 64px}
+body:has(#brief) .fbar .fscore{display: flex!important; align-items: center; gap: 24px!important; flex: none}
+body:has(#brief) .fbar :is(.fnum, .fgrade.fgrade){display: flex!important; flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px; border: 0!important; background: none!important; box-shadow: none!important; padding: 0!important; margin: 0!important; min-width: 0!important; width: auto!important; height: auto!important; transform: none!important}
+body:has(#brief) .fbar :is(.fnum, .fgrade.fgrade) > b{order: 1; font-size: 19px!important; line-height: 22px!important; font-weight: 600!important; font-variant-numeric: tabular-nums}
+body:has(#brief) .fbar :is(.fnum, .fgrade.fgrade) > span{order: 2; font-size: 13px!important; line-height: 16px!important; font-weight: 400!important; color: #a9b4c6!important; white-space: nowrap}
+@media (max-width: 899px){body:has(#brief) .fbar .fwhere{visibility: hidden; flex: 1 1 0!important; min-width: 0} }
+@media (max-width: 640px){body:has(#brief) .fbar .fscore{gap: 16px!important} .fbar .fin{gap: 8px!important} .fbar .fin > .fback{padding: 0 0 0 10px!important; margin-left: 4px}
+body:has(#sw, #app > h1, #app .tabs) .fbar .fwhere b{font-size: 15px!important}
+header.bar .in{gap: 0!important; flex-wrap: nowrap!important; justify-content: space-between} header.bar .brand{font-size: 0!important; gap: 0!important; margin: 0!important} header.bar .brand img{height: 30px!important} header.bar a.pill{padding: 0 6px!important; font-size: 15px!important} }
+@media (max-width: 380px){.fbar .fwhere span{display: none} header.bar a.pill{padding: 0 4px!important; font-size: 14px!important} header.bar .brand img{height: 26px!important} }
+body:has(#brief) .fbar .fnum > span::first-letter{text-transform: uppercase}
+@media (max-width: 340px){header.bar .brand{display: none!important} .fbar .fwhere{visibility: hidden} }
+.smma-bar .in > a, .fbar .fback, .fbar .fwhere b, html body > .top a, html body > .top > .t, header.bar :is(a.pill, .brand),
+body:not(.focus):not(.dc) :is(nav.tabs, .tabs, .secsw, .seg, .lbt):not(.lg-theme) > :is(button, a, .tab),
+body:not(.focus):not(.dc):not(:has(> #menu)) :is(h2, h3, h4):not(.q),
+body:not(.focus):not(.dc) :is(button.row > b, button.set > b, .tcard > b, .chal b, .round h3, .game h3, .it .t > b, .row .t > b){font-family: var(--serif)!important; font-weight: 500!important; font-variation-settings: "opsz" 6; letter-spacing: 0!important}
+.smma-bar.smma-bar .in > a, .fbar .fback.fback, html body > .top a:is(.smma-home, #homeA, #home), header.bar a.pill{font-size: 18px!important}
+.fbar .fwhere b{font-size: 19px!important} html body > .top > .t{font-size: 18px!important}
+body:not(.focus):not(.dc) :is(nav.tabs, .tabs, .secsw):not(.lg-theme) > :is(button, a, .tab){font-size: 18px!important}
+body:not(.focus):not(.dc) :is(.seg, .lbt) > button{font-size: 17px!important}
+body:not(.focus):not(.dc):not(:has(> #menu)) :is(h3, h4):not(.q), body:not(.focus):not(.dc) :is(button.row > b, button.set > b, .tcard > b, .chal b, .round h3, .game h3, .it .t > b, .row .t > b){font-size: 19px!important; line-height: 1.3!important}
+@media (max-width: 640px){header.bar a.pill{font-size: 16px!important} }
+body:not(.dc):not(:has(> #menu)) :is(button.btn, a.btn, .btn2, button.save, button.go, .nav button){font-family: var(--serif)!important; font-variation-settings: "opsz" 6; font-weight: 600!important; font-size: 17px!important; letter-spacing: 0!important; line-height: 1.2!important; border-radius: 6px!important; min-height: 46px!important; padding-left: 20px!important; padding-right: 20px!important}
+body:not(.dc):not(:has(> #menu)) :is(nav.tabs, .tabs, .secsw, .seg, .lbt) > button.btn{padding-left: 0!important; padding-right: 0!important; border-radius: 0!important; font-weight: 500!important}
+body:not(:has(> #menu)) :is(button, a.btn, a.pill, select, input, textarea, summary, .opt){transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease, opacity .16s ease}
+body:not(.dc):not(:has(> #menu)) :is(button.btn, a.btn, button.save):not(.ghost):not(:disabled):hover{box-shadow: 0 10px 26px -14px rgba(212, 175, 55, .85)!important; filter: brightness(1.07)}
+body:not(.dc):not(:has(> #menu)) :is(.btn.ghost, button.chip, .opts .opt):not(:disabled):hover{border-color: var(--accent)!important}
+body:not(:has(> #menu)) :is(button, a.btn):not(:disabled):active{filter: brightness(.94)}
+body:not(:has(> #menu)) :is(.btn, .save, .chip, .btn2):disabled{opacity: .5!important; cursor: not-allowed!important; box-shadow: none!important}
+body:not(:has(> #menu)) :is(button, a, select, input, textarea, summary, [tabindex="0"]):focus-visible{outline: 2px solid var(--accent)!important; outline-offset: 3px!important}
+body:not(.dc):not(:has(> #menu)) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea){border: 1px solid var(--line)!important; border-radius: 6px!important; font-family: var(--body)!important; font-size: 16px!important; min-height: 46px; padding: 10px 14px!important}
+body:not(:has(> #menu)) :is(input, select, textarea):hover:not(:disabled){border-color: var(--muted)!important} body:not(:has(> #menu)) :is(input, select, textarea):focus{border-color: var(--accent)!important}
+body:not(.dc):not(:has(> #menu)) select{-webkit-appearance: none; appearance: none; padding-right: 40px!important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238b97ab' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")!important; background-repeat: no-repeat!important; background-position: right 14px center!important}
+input[type=checkbox], input[type=radio]{accent-color: #d4af37!important; width: 20px!important; height: 20px!important} html:not(.dark) :is(input[type=checkbox], input[type=radio]){accent-color: #654d05!important}
+input[type=range]{-webkit-appearance: none; appearance: none; height: 28px; background: transparent!important; border: 0!important; padding: 0!important; cursor: pointer}
+input[type=range]::-webkit-slider-runnable-track{height: 3px; border-radius: 2px; background: var(--muted)} input[type=range]::-webkit-slider-thumb{-webkit-appearance: none; width: 18px; height: 18px; margin-top: -7.5px; border-radius: 50%; background: #d4af37; border: 3px solid var(--bg); box-shadow: 0 0 0 1px #d4af37}
+input[type=range]::-moz-range-track{height: 3px; border-radius: 2px; background: var(--muted)} input[type=range]::-moz-range-thumb{width: 14px; height: 14px; border-radius: 50%; background: #d4af37; border: 3px solid var(--bg)}
+*{scrollbar-color: rgba(139, 151, 171, .5) transparent} ::selection{background: rgba(212, 175, 55, .35)}
+@media (prefers-reduced-motion: reduce){*{transition-duration: .01ms!important; animation-duration: .01ms!important} }
+body:not(.focus):not(.dc) .wrap p.q:is([style*="20px"], [style*="19px"], [style*="22px"]), body:has(#brief) #app :is(h2, h3), body:not(.dc) details.more > summary{font-family: var(--serif)!important; font-weight: 500!important; font-variation-settings: "opsz" 6} body:not(.focus):not(.dc) .wrap p.q:is([style*="20px"], [style*="19px"], [style*="22px"]), body:has(#brief) #app h2{font-size: 24px!important}
+header.bar details.more > summary{border-color: transparent!important; background: none!important; font-size: 18px!important}
+.fbar .fscore{display: flex!important; align-items: center; gap: 18px!important} .fbar .fnum b{font-size: 19px!important; line-height: 22px!important; font-weight: 600!important; font-variant-numeric: tabular-nums} .fbar .fnum span{font-size: 13px!important; line-height: 16px!important}
+.fbar .fgrade.fgrade{border-radius: 6px!important; padding: 5px 12px!important; min-width: 0!important; height: auto!important; box-shadow: none!important} .fbar .fgrade.fgrade span{font-size: 12px!important; line-height: 14px!important} .fbar .fgrade.fgrade b{font-size: 19px!important; line-height: 22px!important}
+.fbar .fgrade:not(.rG):not(.rA):not(.rR){border: 0!important; padding: 0!important}
+body.focus:not(.swp) #card{min-height: 0!important}
+html body:not(#_):not(#__) #card button#os{width: auto!important; display: inline-flex!important; align-items: center; margin-top: 24px!important; padding: 0 28px!important}
+html body:not(#_):not(#__) #satbox > .card{padding: 22px 24px 24px!important; border-radius: 6px!important} #satbox > .card .card{border-radius: 6px!important}
+main.wrap > #intro{display: none!important} html body:not(#_):not(#__) > main.wrap > h1:has(+ #intro){margin-bottom: 56px!important} html body:not(#_):not(#__) > main.wrap > h1:has(+ #intro)::before{bottom: -32px!important}
+html body:not(#_) main.wrap select{width: auto!important; min-width: 13em; max-width: 100%; padding-right: 40px!important}
+@media (max-width: 640px){.fbar .fwhere b{white-space: nowrap!important; overflow: hidden; text-overflow: ellipsis; font-size: 17px!important} .fbar .fwhere{min-width: 0!important; overflow: hidden} .fbar .fnum span{display: none!important} body:has(#brief) .fbar .fnum span{display: block!important} }
+.rounds{grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr))!important; gap: 20px 32px!important}
+body:has(#allBtn):has(#fProg):not(:has(#roundsPanel)) #card button.btn:disabled, body:has(#app) #st button.btn:disabled{background: transparent!important; color: inherit!important; border: 1px solid var(--line)!important}
+body:has(#allBtn):has(#fProg):not(:has(#roundsPanel)) #card button#pl{background: transparent!important; color: inherit!important; border: 1px solid var(--line)!important}
+body:has(#fsc):has([data-check]):not(:has([data-r] .fb)) button.btn[data-go="1"],
+body:has(#fsc):has([data-r] .fb) button.btn[data-check]{background: transparent!important; color: inherit!important; border: 1px solid var(--line)!important}
+body:has(#crumb) .ex button.btn[data-play]{background: transparent!important; color: inherit!important; border: 1px solid var(--line)!important}
+body .fbar .fin > #crumb:has(> a.fback){order: 9!important; margin-left: auto!important}
+html body:not(#_) .steps button.btn[data-step]{background: transparent!important; color: inherit!important; border: 0!important; border-radius: 0!important; min-height: 44px!important; box-shadow: inset 0 -1px 0 rgba(128,128,128,.35)!important}
+html body:not(#_) .steps button.btn[data-step][aria-current="true"]{box-shadow: inset 0 -3px 0 #d4af37!important}
+body:is(:has(#fsc), :has(#homeA)) :is(.smma-bar .in, .fbar .fin):has(> .lk-pt) > .smma-logo{order: -1!important; margin-right: 0!important}
+body:is(:has(#fsc), :has(#homeA)) .smma-bar .in > .lk-pt{margin-right: auto!important}
+body:has(#games) .smma-bar .in > a{margin-left: auto!important; display: inline-flex!important; align-items: center; min-height: 44px!important; padding: 0 10px!important}
+body:has(#games) #games .game.on{box-shadow: inset 0 -3px 0 #d4af37!important}
+body:has(#games) .meta .tag{background: transparent!important; color: inherit!important; padding: 0!important}
+html body a#homeA:not(#_){display: inline-flex!important; align-items: center; height: auto!important; min-height: 44px!important}
+body:has(#homeA) .tiles > .tile.k2{background: #8a6300!important}
+body:has(#homeA) .feedback.ok{background: #126b33!important}
+body:has(#homeA) .feedback.no{background: #a80f35!important}
+body:has(#homeA) ol.board > li.me{background: #16243b!important; color: #fff!important; box-shadow: inset 0 -3px 0 #d4af37!important}
+body:has(#homeA):has(ol.board) #app button#bk{background: transparent!important; color: inherit!important; border: 1px solid var(--line)!important}
+body:has(#mGo) button#nSend{background: transparent!important; color: inherit!important; border: 1px solid var(--line)!important}
+body #satbox a, body #satbox summary{display: inline-flex; align-items: center; min-height: 44px}
+html body:not(#_):not(#__) #satbox .card[style*="b91c1c"]:not(#___){background: #b91c1c!important; border-color: #7f1d1d!important}
+body select#swap{display: block!important; width: 100%!important; margin: 6px 0 0!important}
+body.dc .big:not(.sea){font-family: "Bodoni Moda", Georgia, serif!important; font-weight: 600!important}
+body.dc .top .logo i{width: 46px!important; height: 24px!important; border-radius: 0!important; box-shadow: none!important; background: url(https://www.smmacademy.org/images/logo.png) left center / cover no-repeat!important}
+body.dc .top a.back{display: inline-flex!important; align-items: center; min-height: 44px!important; border-radius: 6px!important; box-sizing: border-box}
+body.dc .tpick button, body.dc .lb .tabs button{display: inline-flex!important; align-items: center; justify-content: center; min-height: 44px!important; box-sizing: border-box; border-radius: 6px!important}
+body.dc .tpick button.on, body.dc .lb .tabs button.on{background: transparent!important; color: #fff!important; box-shadow: inset 0 -3px 0 #d4af37!important}
+body.dc .wk, body.dc .btn2{border-radius: 6px!important}
+@media (max-width: 560px) {
+body:is(:has(#fsc), :has(#homeA)) :is(.smma-bar .in, .fbar .fin) > .lk-pt{display: none!important}
+body .fbar .fin > #crumb{flex: none!important; order: 9!important; white-space: nowrap}
+body .fbar .fin:has(> #crumb) > .fwhere{display: none!important}
+body .fbar .fin:has(> #crumb) > #asb{margin-left: auto!important}
+body:has(#allBtn):has(#fProg):not(:has(#roundsPanel)) .fbar .fwhere b{white-space: normal!important; line-height: 1.2}
+body:is(:has(#allBtn):has(#fProg):not(:has(#roundsPanel)), :has(#fsc)) .fbar .fnum span{display: none!important}
+body:has(#fsc) .fbar .fwhere{display: none!important}
+body:has(#fsc) .fbar .fscore{margin-left: auto!important}
+body:has(#fsc) .fbar .fgrade span{white-space: nowrap; font-size: 12px!important}
+}
+html body .lbtabs button.btn.ghost.on, html body .lbtabs button.btn.ghost.on:hover{background: transparent!important; color: var(--ink)!important; border-bottom: 2px solid #d4af37!important; border-radius: 0!important}
+html body #card .lb .medal{background: transparent!important; border: 1px solid #d4af37!important; color: var(--ink)!important}
+html body #card:has(#nextBtn:not([hidden])) .player .play, html body #card:has(#tn) #tp, html body #card .xpart .xplay, html body #card .plan button.practise{background: transparent!important; color: var(--ink)!important; border: 1px solid var(--line)!important}
+html body #fsBtn{background: var(--surface)!important; color: var(--ink)!important; border: 1px solid var(--line)!important; border-radius: 6px!important}
+html body #card table button.hear{min-height: 44px!important}
+html.dark body #card .rR, html.dark body #card .rR *{color: #ff9aa2!important}
+@media (max-width:620px){ html body #fbar .fin > .lk-pt, html body #fbar .fin > .smma-logo{display: none!important} html body #fbar .fin > .fwhere{min-width: 0} }
+html body:has(#fsBtn:not([hidden])){padding-bottom: 72px!important}
+html body #card h2#npT:focus{outline: none!important; box-shadow: none!important}
+html body #app button.back{min-height: 44px!important}
+html.dark body #toast{color: #0b0f19!important}
+html body #app .grp, html body #app .grp :is(b,span){color: #111827!important}
+html body #app .wc:is(.found,.drag){color: #0b0f19!important}
+html.dark body #app .wt:is(.g,.y), html.dark body #app .kb button.key:is(.g,.y), html body #app .wt.y, html body #app .kb button.key.y{color: #0b0f19!important}
+html.dark body #app div#g.grid{background: #64748b!important; border-color: #64748b!important}
+html.dark body #app .cell.blk{background: #0b0f19!important}
+html.dark body #app .cell.bad{color: #ff9aa2!important}
+html.dark body #app .cell :is(.n,.v){opacity: 1!important}
+html.dark body #app .cell:is(.word,.cur) :is(.n,.v){color: #fff!important}
+html.dark body #app .cell.bad .v{color: #ffc2c7!important}
+html body #app .wt.x, html body #app .kb button.key.x{background: #5b6472!important; border-color: #5b6472!important; color: #fff!important}
+html:not(.dark) body #app .grid div.cell:is(.word,.cur), html:not(.dark) body #app .grid div.cell:is(.word,.cur) :is(.n,.v){color: #111827!important}
+html:not(.dark) body #app .grid div.cell.bad.bad, html:not(.dark) body #app .grid div.cell.bad.bad .v{color: #9b0014!important}
+@media (max-width:620px){ html body #app .tile{font-size: 11px!important; padding: 2px!important; overflow-wrap: normal!important; word-break: keep-all!important; hyphens: manual!important; letter-spacing: 0!important; min-width: 0!important} }
+html body #card #pad button, html body #card button.helpq{min-height: 44px!important; min-width: 44px!important}
+html body #card:has(#check) .player #play{background: transparent!important; color: var(--ink)!important; border: 1px solid var(--line)!important}
+html body #card .btn.orig{background: transparent!important; color: var(--ink)!important; border: 1px solid var(--line)!important}
+html body #app .grid button.btn:not(.ghost):not(#save):not(#next), html body #card:has(#ob) #op{background: transparent!important; color: var(--ink)!important; border: 1px solid var(--line)!important}
+html body header.hero .stats[hidden]{display: none!important}
+html.dark body #app div#g.grid .cell:not(.blk):not(.word):not(.cur){background: #24314d!important}
+html body #app .clues li.solved{opacity: 1!important}
+html.dark body #app .clues li.on, html.dark body #app .clues li.on *{color: #fff!important}
+html body .lk-pt{--h: 52px!important; --mw: 110px!important; border-radius: 4px!important; order: 1} html body :is(.in, .fin):has(> .lk-pt) > :is(.smma-logo, .smma-word){order: 0} html body :is(.in, .fin):has(> .lk-pt) > :not(.smma-logo):not(.lk-pt){order: 2} html body :is(.in, .fin):has(> .lk-pt) > :is(.fback, .smma-home, #crumb){order: 9}
+html body > .top:has(> .lk-pt) > .smma-logo{order: 0} html body > .top:has(> .lk-pt) > :not(.smma-logo):not(.lk-pt){order: 2} html body > .top{display: flex!important; align-items: center; gap: 16px}
+html.dark body .keys .key:not(.g):not(.y):not(.x):not([style*=background]):not([style*=border]){background: rgba(11, 15, 25, .55)!important; border: 1px solid var(--line)!important; border-radius: 6px!important} html.dark body .keys .key:not([style*=background]){background: rgba(11, 15, 25, .55)!important} html.dark body .keys .key:not(:disabled):not([style*=border]):hover{border-color: #d4af37!important} html body .keys .key{border-width: 1px!important; border-radius: 6px!important}
+html.dark{--hl: rgba(212, 175, 55, .2)!important; --hl2: rgba(212, 175, 55, .55)!important} html:not(.dark){--hl: rgba(160, 126, 20, .22)!important; --hl2: rgba(160, 126, 20, .5)!important} html.dark body #app .clues li.on, html.dark body #app .cell.word:not(.cur){background: #3a3420!important}
+html body .opt:disabled, html body .key:disabled, html body .opts button:disabled, html body .tile:disabled, html body .wt:disabled, html body .tiles button:disabled{opacity: 1!important}
+html body:not(.focus) #card > :is(p.q, p.question):nth-child(-n+2){font-family: var(--serif)!important; font-weight: 500!important; font-variation-settings: "opsz" 11; font-size: 28px!important; line-height: 1.2!important}
+html body .tutov{background: rgba(5, 8, 16, .72)!important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px)} html body .tutbox{background: var(--raise)!important; color: var(--ink)!important; border: 1px solid var(--line)!important; border-radius: 10px!important; padding: 28px!important} html body .tutbox :is(h3, p, li){color: var(--ink)!important} html body .tutbox h3{font-size: 24px!important} html body .tutbox .tutn{color: var(--muted)!important; text-transform: none!important; letter-spacing: 0!important; font-weight: 500!important} html body .tutbox .btn.ghost{background: transparent!important; color: var(--ink)!important; border-color: var(--line)!important} html body .tutdots span{background: var(--muted)!important; opacity: .45} html body .tutdots span.on{background: #d4af37!important; opacity: 1}
+body.dc .top .t, body.dc .top .logo{font-family: var(--serif)!important; font-variation-settings: "opsz" 6; font-weight: 500!important}
+html:not(.dark) body #app div#g.grid .cell.word:not(.cur){background: #f3e6b8!important} html:not(.dark) body #app div#g.grid .cell.cur{background: #dfbf52!important}
+#app > button.crumb{position: relative; z-index: 2}
+html body .fbar #asb{display: contents!important} html body .fbar #asw{order: 7; margin-left: auto; white-space: nowrap} html body .fbar #asb > .fback{order: 9; margin-left: 0} html body .fbar #crumb:not(:has(> a.fback)){order: 8}
+@media (max-width: 480px){html body header.bar > div.in{padding: 0 8px!important; gap: 0!important} html body header.bar > div.in > a.pill.pill{padding: 0 4px!important; font-size: 14px!important; min-width: 0!important} html body .fbar .fin:not(:has(#fTitle)) #fs{display: none} html body .fbar #fSub{display: none} }
+html body > .top > .wrap{flex: 1!important; margin: 0!important} html body > .top .brand{margin-right: auto!important}
+@media (max-width: 640px){body.dc:has(#goDaily) #hud{display: none} main > .games{display: grid!important; grid-template-columns: 1fr 1fr!important; column-gap: 16px!important} }
+html body:has(#brief) #app .tabs > .tab{font-family: var(--serif)!important; font-variation-settings: "opsz" 6; font-size: 18px!important; font-weight: 500!important}
+html body:not(.dc) .lg-theme{position: sticky!important; top: 100vh!important}
+html body:not(.swp):not(.dc) #app > *:has(~ h1:first-of-type){position: relative; z-index: 2}
+html body #app > h1:has(+ .muted select){margin-bottom: 6px!important} html body #app > h1:has(+ .muted select)::before{bottom: -14px!important} html body #app > h1 + .muted:has(select){overflow: visible!important; white-space: normal!important; margin: 36px 0 24px!important}
+html body .asw i{flex: none!important} html body .asw{border-radius: 6px!important; min-height: 44px!important; font-weight: 500!important; font-size: 15px!important}
+@media (max-width: 480px){html body .fbar .fin:has(#asw) > .smma-logo{display: none!important} }
+@media (max-width: 620px){html body:has(#brief) #fbar .fin > .smma-logo{display: block!important} }
+input[type=file]{padding: 8px!important} input[type=file]::file-selector-button{font-family: var(--serif); font-variation-settings: "opsz" 6; font-weight: 600; font-size: 16px; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 6px; min-height: 40px; padding: 0 16px; margin-right: 14px; cursor: pointer}
+html body:not(#_):not(#__):not(.swp) #app > h1:has(+ .muted select){margin-bottom: 0!important} html body:not(#_):not(#__):not(.swp) #app > h1:has(+ .muted select)::before{bottom: -28px!important} html body:not(#_):not(#__):not(.swp) #app > h1 + .muted:has(select){margin: 52px 0 24px!important; overflow: visible!important; white-space: normal!important}
+html body:not(#_) select#swap{width: 100%!important; padding-right: 40px!important; text-overflow: ellipsis}
+@media (max-width: 480px){html body:not(#_) .steps button.btn[data-step]{padding: 0 6px!important; font-size: 16px!important; flex: 1 1 auto!important} }
+html body > .top nav#tabs{gap: 20px!important} html body:not(#_) > .top nav#tabs > :is(button, a){font-family: var(--serif)!important; font-variation-settings: "opsz" 6; font-size: 18px!important; font-weight: 500!important}
+@media (max-width: 480px){html body > .top nav#tabs{gap: 12px!important} html body:not(#_) > .top nav#tabs > :is(button, a){font-size: 16px!important} html body > .top:has(nav#tabs > *) a.smma-home{padding: 0 0 0 8px!important} html body > .top > .wrap:has(nav#tabs > *){gap: 10px!important} }
+html body #app label.lab > select, html body .lab + select{margin-left: 0!important} html body #app :is(label, .lab):has(> select){display: inline-flex; align-items: center; gap: 10px} html body:has(> .top nav#tabs) #app > h1{font-variation-settings: "opsz" 11!important}
+html:not(.dark) body:not(#_) #push:not(:disabled){background: #d4af37!important; color: #0b0f19!important}
+html body:not(#_) label.lab + select, html body:not(#_) label + select{margin-left: 10px!important}
+@media (max-width: 640px){html body:not(#_) label.lab:has(+ select){display: block; margin-bottom: 6px} html body:not(#_) label.lab + select{margin-left: 0!important} }
+main#menu{--display: var(--sans)!important; --body: var(--sans)!important}
+main#menu :is(.hello.big h1, .start b, .sh h3, .sh h3 .gsb, .boards h2){font-family: var(--serif)!important; font-weight: 500!important; letter-spacing: -.01em!important; font-variation-settings: "opsz" 26}
+main#menu :is(.hello:not(.big) h1, .sth h2, .nxt h2, .panel h2, h4){font-family: var(--sans)!important; font-weight: 600!important; font-variation-settings: normal; letter-spacing: 0!important}
+main#menu :is(.role, .pill){font-size: var(--t4)!important} main#menu .pill{min-height: 44px; padding: 0!important; font-weight: 500!important; border-radius: 0!important}
+main#menu :is(.sh .sub, .tag, .foot, .themesw button){font-size: var(--t5)!important} main#menu .themesw button{padding: 0!important}
+html:not(.dark) main#menu :is(.panel, .item, .row, .tile, .empty){box-shadow: none}
+main#menu .gl{display: none}
+main#menu .aos.aos{display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 40px; align-items: start} main#menu .aos.aos:not(:has(> .ar:nth-child(5))){grid-template-columns: repeat(2, minmax(0, 1fr))}
+main#menu .ar{grid-column: auto; display: block} main#menu .ar h4{margin: 0 0 12px; font-size: var(--t3)}
+main#menu .pw{display: block} main#menu .pw.pw > li{display: block!important; padding: 16px 0; border-top: 1px solid var(--line)}
+main#menu .sw{--hi: inherit; --tx: inherit; --mut: inherit; --line: inherit; --acc: inherit; --ok: inherit; --mid: inherit; --low: inherit; flex: none; height: auto; min-height: 0; flex-direction: row; align-items: flex-start; gap: 18px; background: none; border: 0; border-radius: 0; overflow: visible}
+main#menu .sw::after, main#menu .sw .bk{display: none}
+main#menu .sw .ph, main#menu .pw > li:last-child:nth-child(odd) .ph{flex: none; width: 120px; aspect-ratio: 4 / 3; border-radius: 4px; background-color: var(--panel)} main#menu .sw .ph img{transition: transform .5s cubic-bezier(.2,.7,.2,1)} main#menu .sw:hover .ph img{transform: scale(1.04)}
+main#menu .sw .cap{min-width: 0; padding: 0; gap: 2px; align-self: center; background: none} main#menu .sw .nm{font-size: var(--t4); font-weight: 600; line-height: 1.3}
+main#menu .sw :is(.by, .meta){font-size: var(--t5); color: var(--mut)} main#menu .sw .meta{margin-top: 0; padding-top: 6px; gap: 5px} main#menu .sw .bar{height: 2px; border-radius: 0; background: var(--line)} main#menu .sw .bar i{background: var(--hi)}
+main#menu .sw .prow{flex-wrap: nowrap} main#menu .sw .prow > *{white-space: nowrap}
+main#menu .sw .meta:not(:has(.bar)){display: none}
+main#menu .fbn{margin: 10px 0 0 138px; padding: 0; border: 0; border-radius: 0; background: none; font-size: var(--t5)} main#menu .fbn b{color: var(--acc)}
+main#menu .fbe summary{font-size: var(--t5)}
+main#menu .panel{background: none; border: 0; border-radius: 0; padding: 0} main#menu .panel.xp{margin-top: 48px} main#menu .panel h2{font-size: var(--t3); margin-bottom: 12px}
+main#menu .boards{display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 40px; margin-top: 0; padding: 56px 0 64px; border: 0; border-radius: 0; background: none} main#menu .boards h2{margin: 0; font-size: var(--t2)}
+main#menu .boards > div{grid-column: span 2}
+main#menu .board{margin-top: 4px} main#menu .board th{font-size: var(--t5); font-weight: 500} main#menu .board :is(th, td){padding-left: 0; padding-right: 12px} main#menu .board .n{padding-right: 0} main#menu .board .me td{background: none; color: var(--acc)} main#menu .board .top3{color: var(--hi)}
+main#menu .bt-row{gap: 0 32px} main#menu .bt-set{gap: 0 20px}
+main#menu .xb{padding: 0 16px; border-radius: 6px; font-size: var(--t4); font-weight: 600} main#menu .xb.main{background: transparent; border-color: var(--acc); color: var(--acc)} main#menu .prof .xb.main{background: var(--acc); color: var(--accInk)}
+main#menu .bt-set .xb{padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--mut); font-weight: 500} main#menu .bt-set .xb:hover{color: var(--hi)} main#menu .bt-set .xb[aria-pressed=true]{color: var(--hi); border-color: var(--acc)}
+main#menu .xn{font-size: var(--t5)} main#menu .ms{padding: 0; border: 0; background: none} main#menu :is(textarea, .xf input, .xf select){border-radius: 6px}
+main#menu :is(.pc i, .pc b){font-size: var(--t5)} main#menu .pc{border-radius: 6px} main#menu .gsb{font-size: inherit; gap: 12px}
+@media (max-width: 1000px){main#menu .aos.aos{grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 32px} main#menu .pw .sw.sw .ph.ph{width: 96px!important} main#menu .boards{grid-template-columns: minmax(0, 1fr)} main#menu .boards > div{grid-column: auto} }
+@media (max-width: 640px) {
+main#menu .aos.aos{display: block} main#menu .ar + .ar{margin-top: 24px} main#menu .ar h4{margin-bottom: 6px; font-size: var(--t4)}
+main#menu .pw.pw > li{padding: 10px 0} main#menu .sw{gap: 14px} main#menu .pw .sw.sw .ph.ph{width: 80px!important} main#menu .sw .meta{padding-top: 4px; gap: 4px}
+main#menu .sw .band, main#menu .sw .prior{display: none} main#menu .fbn{margin: 8px 0 0 94px}
+main#menu .boards{margin-top: 0; padding: 32px 0 36px; gap: 4px} main#menu .board td{padding-top: 7px; padding-bottom: 7px}
+}
+@media (prefers-reduced-motion: reduce){main#menu .sw .ph img{transition: none} main#menu .sw:hover .ph img{transform: none} }
+main#menu .foot{margin-top: 0; border-top: 0}
+main#menu :is(.hbar .pill, .jump button, .ks button, .hello:not(.big) h1, .sth h2, .nxt h2, .panel h2, .ar h4, .task b, .rc .nm, .sw .nm){font-family: var(--serif)!important; font-weight: 500!important; font-variation-settings: "opsz" 6; letter-spacing: 0!important; font-size: var(--t3)!important; line-height: 1.3}
+main#menu :is(.jump button, .ks button)[aria-selected=true]{font-weight: 600!important}
+main#menu .ar h4{color: var(--acc)!important}
+main#menu .rc:not(.sw){padding: 12px 0 13px}
+@media (max-width: 640px){main#menu .hbar .nav{gap: 22px} main#menu .hbar .pill{font-size: var(--t3)!important} }
+main#menu :is(.start .btn1, .panel button, .boards button:not(.lbx button)){font-family: var(--serif)!important; font-variation-settings: "opsz" 6; font-weight: 600!important; font-size: var(--t3)!important}

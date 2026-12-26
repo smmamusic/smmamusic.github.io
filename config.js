@@ -18,7 +18,7 @@ window.SMMA_CONFIG = {
     live: 'app.html?g=live', vocab: 'app.html?g=vocab', compose: 'compose.html',
     dictation: 'page.html?g=dictation', deepcuts: 'page.html?g=deepcuts', gtheory: 'gtheory.html',
     staff: 'page.html?g=staff', assess: 'page.html?g=assess', portal: 'page.html?g=portal', home: 'page.html?p=home', sectiona: 'page.html?g=sectiona', gcseexam: 'page.html?g=gcseexam', essaybuilder: 'page.html?g=essaybuilder' },   // 20 Dec 2026 (UI overhaul step 5): Staff area, Assessment, Hand in work and Teacher home (…/exec?p=home) open inside the app: page.html asks the server for the page (smmaAppPage) and draws it here, so it is always the server's latest
-  nativeArgs: (function () { var o = { staff: ['cls'], deepcuts: ['lv'], sectiona: ['essays', 'q'], essaybuilder: ['q'] }; 'pathetique brandenburg purcell wenlock festeburg psycho killerqueen starwars defyinggravity houndsoflove claraschumann revolver pine berlioz batman release breathing samba estampes riteofspring petals'.split(' ').forEach(function (g) { o[g] = ['rv']; }); return o; })(),   // 22 Dec 2026: Practise now (?rv=topic) opens the app's own copy of the game
+  nativeArgs: (function () { var o = { staff: ['cls'], deepcuts: ['lv'], puzzles: ['play'], sectiona: ['essays', 'q'], essaybuilder: ['q'] }; 'pathetique brandenburg purcell wenlock festeburg psycho killerqueen starwars defyinggravity houndsoflove claraschumann revolver pine berlioz batman release breathing samba estampes riteofspring petals'.split(' ').forEach(function (g) { o[g] = ['rv']; }); return o; })(),   // 22 Dec 2026: Practise now (?rv=topic) opens the app's own copy of the game
   // nativeArgs: the other address values these pages take with them (Staff area: the class to open)   // 18 Dec 2026: GCSE Theory (Years 10 and 11)   // 14 Dec 2026: Dictation opens the Apps Script page (…/exec?g=dictation) full window, so it works on every device
   start: 'menu'   // 20 Dec 2026 (UI overhaul): everyone lands on the home drawn in the app (to do, grades, every resource for their key stage). 'portal' = the old Apps Script portal home first
 };
@@ -28,7 +28,7 @@ window.SMMA_CONFIG = {
    Every page loads this file, so the fonts are added here once; pages the app shows in its frames get them too.
    Music symbols keep their own fonts (MetDemo, Noto Music): only the page's heading/text fonts are changed. */
 (function () {
-  var FONT = 'https://fonts.googleapis.com/css2?family=Arimo:ital,wght@0,400;0,700;1,400;1,700&display=swap';
+  var FONT = 'https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..700&family=Hanken+Grotesk:ital,wght@0,400..700;1,400..700&display=swap';
   var CSS = ':root,html.dark,html{--display:Arial,Arimo,"Helvetica Neue",Helvetica,sans-serif!important;--body:Arial,Arimo,"Helvetica Neue",Helvetica,sans-serif!important}' +
     'body{font-family:var(--body)!important}' +
     'h1,h2,h3,h4,.question,.q,.smma-word{font-family:var(--display)!important;letter-spacing:normal!important}' +
@@ -40,7 +40,7 @@ window.SMMA_CONFIG = {
     '#allBtn{display:none!important}@media (max-width:560px){.smma-bar .smma-t{display:none!important}.smma-bar .in{justify-content:space-between}.smma-bar a{padding:0 12px!important}}' +
     // 20 Dec 2026: the home (menu.js) brings its own styles; the old games-menu fixes that were here are no longer needed
     // 15 Dec 2026: light mode contrast – a darker page behind white cards, borders and outlined buttons at 3:1, darker gold text, solid tags (game pages)
-    'html:not(.dark){--bg:#e8ebf1!important;--line:#aab3c2!important;--muted:#4b5563!important;--accent:#7a5f0a!important}html:not(.dark) :is(.opt,.btn.ghost,button.ghost,.ghost,input,select,textarea,.tyBox,.lg-theme){border-color:#8b95a7!important}html:not(.dark) :is(.card,.panel,.item,.row,.tile,#card,.empty){box-shadow:0 1px 3px rgba(14,27,51,.12)}html:not(.dark) :is(.opt,button):disabled{opacity:.85!important}html:not(.dark) .chip:not(.hot){background:#f1e4b8!important;color:#3a2c04!important;border:1px solid #a8862a!important}html:not(.dark) .chip.hot{border:1px solid currentColor!important}';
+    'html:not(.dark){--bg:#d3d8e0!important;--line:#aab3c2!important;--muted:#4b5563!important;--accent:#7a5f0a!important}html:not(.dark) :is(.opt,.btn.ghost,button.ghost,.ghost,input,select,textarea,.tyBox,.lg-theme){border-color:#8b95a7!important}html:not(.dark) :is(.card,.panel,.item,.row,.tile,#card,.empty){box-shadow:0 1px 3px rgba(14,27,51,.12)}html:not(.dark) :is(.opt,button):disabled{opacity:.85!important}html:not(.dark) .chip:not(.hot){background:#f1e4b8!important;color:#3a2c04!important;border:1px solid #a8862a!important}html:not(.dark) .chip.hot{border:1px solid currentColor!important}';
   // 15 Dec 2026 (UI review): with no colour chosen yet, pages follow the device setting; Chromebooks start in light mode
   try { if (!localStorage.getItem('lg-theme')) localStorage.setItem('lg-theme', /CrOS/.test(navigator.userAgent) ? 'light' : 'system'); } catch (e) {}
   // 15 Dec 2026 (UI review): a typed question already answered shows the answer and feedback only, not an empty box and a Check button
@@ -55,7 +55,7 @@ window.SMMA_CONFIG = {
     var x = document.createElement('script'); x.src = 'examgame.js?v=20261225a1'; document.body.appendChild(x); });   // 25 Dec 2026: the full exam questions on the game's screen
   // 20 Dec 2026 (UI overhaul step 4): smma.css is the one style file for every page, in the home's colours (on for everyone).
   // ?style=old goes back to the styles above in this browser, ?style=new returns to smma.css.
-  var SHEET = new URL('smma.css?v=8', (document.currentScript && document.currentScript.src) || location.href).href, NEW = true;
+  var SHEET = new URL('smma.css?v=9', (document.currentScript && document.currentScript.src) || location.href).href, NEW = true;
   try { var q = /[?&]style=(new|old)\b/.exec(location.search); if (q) localStorage.setItem('smma-style', q[1]); NEW = localStorage.getItem('smma-style') !== 'old'; } catch (e) {}
   // the file's text is put in each page as a <style>, so it can be kept last without being fetched again
   // A page inside the app takes the copy the app window already has, so it is never drawn in its old colours first (22 Dec 2026).
@@ -108,11 +108,13 @@ window.SMMA_CONFIG = {
       var b = doc.querySelector('.smma-bar .in, body > .top, header.bar .in'), a, i, home = null, t;
       a = doc.querySelectorAll('.smma-bar a, body > .top a, header.bar a, .fbar .fback');
       for (i = 0; i < a.length; i++) { t = a[i].textContent.trim();
-        if (a[i].className === 'fback') { if (t === '← Games' || t === '← KS3 games') a[i].textContent = '← Home'; continue; }
+        if (a[i].className === 'fback') { if (/^← (Games|KS3 games|Home)$/.test(t)) a[i].textContent = 'Home'; continue; }
         if (a[i].id === 'allBtn') continue;
         if (t === 'Set works' && home) { a[i].style.display = 'none'; continue; }
         if (/^(← )?(Games menu|Main menu|All games|Listening Games)$/.test(t)) { a[i].textContent = t = 'Home'; if (!a[i].closest('.smma-bar')) a[i].classList.add('smma-home'); }
         if (t === 'Home') home = home || a[i]; }
+      // a page whose bar came without the school logo (the exam trainers) is given it, so every bar begins the same way (25 Dec 2026)
+      if (!doc.querySelector('.fbar .smma-logo')) { var fb = doc.querySelector('.fbar .fin'); if (fb) { var im = doc.createElement('img'); im.className = 'smma-logo'; im.alt = 'St Mary Magdalene Academy'; im.src = 'https://www.smmacademy.org/images/logo.png'; im.onerror = function () { im.remove(); }; fb.insertBefore(im, fb.firstChild); } }
       if (b && !home) { home = doc.createElement('a'); home.className = 'smma-home'; home.href = window.SMMA_CONFIG.execUrl; home.textContent = 'Home'; home.addEventListener('click', toHome); (b.querySelector('.wrap') || b).appendChild(home); }
     } catch (e) {}
   }

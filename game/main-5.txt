@@ -45,18 +45,18 @@
   needsRedo=function(id){ return D.tabs&&(TAB==="old"||!cleanSec(id))?false:needsRedoT(id); };   // earlier work is never asked for again, so it cannot be undone
   saveAns_=function(A,qid){ if(D.tabs) A[6]=(ALL[qid]?ALL[qid].attempts:0)+1; return saveAnsT(A,qid); };
   extDraw=function(){ const T=TCACHE; if(!D||!D.tabs||!T) return extDrawT(); const s=$("#extSlot"); if(!s) return;
-    if(!T.unlocked){ if(TAB==="new") s.innerHTML=`<h3 class="sub-h" style="margin:14px 0 8px">Extension tests</h3><p class="note">The extension tests open once you have answered ${T.total} questions in this menu (${Math.min(T.fresh||0,T.total)} so far) and scored 50% or more first time.</p>`; else s.innerHTML=""; return; }
+    if(!T.unlocked){ if(TAB==="new") s.innerHTML=`<h3 class="sub-h" style="margin:14px 0 8px">Extension tests</h3><p class="note">Answer every question first (${Math.min(T.fresh||0,T.total)} of ${T.total} so far), with at least 50% right first time.</p>`; else s.innerHTML=""; return; }
     if(!HASOLD) return extDrawT(); const sat=x=>x.old&&x.answered>=x.n;
     TCACHE=Object.assign({},T,{isTest:TAB!=="old"&&T.isTest,tests:T.tests.filter(x=>TAB==="old"?x.old:!sat(x))}); const none=!TCACHE.tests.length; try{ extDrawT(); } finally { TCACHE=T; }
-    if(none){ const b=s.querySelector(".rounds"); if(b) b.outerHTML=TAB==="old"?'<p class="note">No tests sat.</p>':'<p class="note">You have already sat every test. Your results are under Prior progress.</p>'; } lookOnly(); };
+    if(none){ const b=s.querySelector(".rounds"); if(b) b.outerHTML=TAB==="old"?'<p class="note">No tests sat.</p>':'<p class="note">Every test is done. Results are under Prior progress.</p>'; } lookOnly(); };
   function lookOnly(){ if(TAB==="old") document.querySelectorAll("#rounds .round").forEach(b=>{ b.disabled=true; b.classList.remove("redo"); b.style.cssText="cursor:default;opacity:1;transform:none"; const p=b.querySelector("h3 .pill.rR"); if(p) p.remove(); }); }
   examDraw=function(){ const X=XCACHE; if(!D||!D.tabs||!X||!X.questions) return examDrawT(); if(TAB==="old"){ const s=$("#examSlot"); if(s) s.innerHTML=""; return; }
     const all=X.done||{}, d={}; Object.keys(all).forEach(k=>{ if(!all[k].o) d[k]=all[k]; }); X.done=d; try{ examDrawT(); } finally { X.done=all; } };
   renderRounds=function(){ renderRoundsT(); if(!D||!D.tabs||!HASOLD) return; const old=TAB==="old";
     const btn=(k,t)=>`<button class="btn${TAB===k?"":" ghost"}" type="button" role="tab" aria-selected="${TAB===k}" data-tab="${k}">${t}</button>`;
     $("#rounds").insertAdjacentHTML("afterbegin",`<div id="swTabs" style="grid-column:1/-1"><div role="tablist" aria-label="Set work or prior progress" style="display:flex;gap:8px;flex-wrap:wrap">${btn("new","Set work")}${btn("old","Prior progress")}</div>
-      <div style="margin:10px 0 0;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px">${old?"<b>The work you have already done</b><br>These are your scores from before we reviewed the questions and answers to bring them closer to the Pearson exam. They are safe here, and your points and finished homework still count. Look back at the sections that went well, then open Set work and build on them.":"<b>New questions, fresh start</b><br>We have reviewed every question and answer so that your practice is closer to the Pearson exam and you can rely on your marks. Start with section 1 and follow the music to the end. The work you have already done still counts: your points and finished homework are safe, and your earlier scores are under Prior progress."}</div></div>`);
-    document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{ if(b.dataset.tab===TAB) return; tabSet(b.dataset.tab); cur={round:null,list:[],pos:0}; start(); if(TAB==="old") $("#card").innerHTML='<p class="question">Your prior progress</p><p class="note">Your scores are shown above. Open Set work to answer questions.</p>'; const n=document.querySelector(`[data-tab="${TAB}"]`); if(n) n.focus({preventScroll:true}); })); lookOnly(); };
+${old?`<p class="note" style="margin:10px 0 0">These scores still count. Open Set work to answer questions.</p>`:""}</div>`);
+    document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{ if(b.dataset.tab===TAB) return; tabSet(b.dataset.tab); cur={round:null,list:[],pos:0}; start(); if(TAB==="old") $("#card").innerHTML='<p class="question">Your prior progress</p>'; const n=document.querySelector(`[data-tab="${TAB}"]`); if(n) n.focus({preventScroll:true}); })); lookOnly(); };
   // ---------- Pearson's layout for every question on this page (25 Dec 2026, Ngoni): bold number, plain question with "two" and "three" in bold, marks in bold brackets on the right, options down the page ----------
   { const c=document.createElement("style"); c.textContent=".question.pq{display:flex;gap:14px;align-items:flex-start;font-weight:400!important;margin:0!important}.pq .qn{font-weight:700;min-width:1.1em}.pq .qt{flex:1;min-width:0}.pq b{font-weight:700!important}.pmk,.ptot{text-align:right;font-weight:700;margin:6px 0 0}#card .opts{grid-template-columns:1fr!important}#card .opts .opt{min-height:0!important}"; document.head.appendChild(c); }
   function pqFix(){ const C=$("#card"); C.querySelectorAll("p.question>.marks:last-child").forEach(m=>{ const p=m.parentNode, n=(m.textContent.match(/\d+/)||["1"])[0], N=(C.textContent.match(/Question (\d+)/)||[])[1]||"", W=/\b(two|three|four|five)\b/;
@@ -66,7 +66,7 @@
       p.classList.add("pq"); p.innerHTML='<span class="qn">'+N+'</span>'; p.appendChild(t);
       const d=document.createElement("div"); p.before(d); d.append(p); d.insertAdjacentHTML("beforeend",'<p class="pmk" aria-label="'+n+' mark'+(+n>1?"s":"")+'">('+n+')</p>');
       if(cur&&cur.mode==="round"&&C.querySelector("#prevBtn")&&cur.pos===cur.list.length-1) C.querySelector(".nav").insertAdjacentHTML("beforebegin",'<p class="ptot">(Total for this section = '+cur.list.reduce((a,q)=>a+(+q.mk||1),0)+' marks)</p>'); });
-    const h=[...C.querySelectorAll("p")].find(p=>/whole game is about an hour/.test(p.textContent)); if(h) h.textContent=h.textContent.replace(", so the whole game is about an hour",""); }
+    }
   if(GID!=="oola"){ new MutationObserver(pqFix).observe($("#card"),{childList:true}); pqFix(); }
   $("#reportBtn").addEventListener("click",()=>showReport(false));
   function showReport(isFinish){
@@ -158,12 +158,12 @@
   startRound=function(id,fresh){ if(!XJS) return void XJP.then(()=>startRound(id,fresh)); if(isXR(id)) return showXR(id); XR=null; return startRound0(id,fresh); };
   needsRedo=id=>isXR(id)?false:needsRedo0(id);   // exam practice has its own Try again
   fbar=function(){ if(XR&&FB.on&&document.querySelector("#card .xround")) return xrBar(); return fbar0(); };
-  renderRounds=function(){ renderRounds0(); const box=$("#rounds"), at=t=>[...box.querySelectorAll(".round[data-id]")].find(b=>t(b.dataset.id)), head=(b,h,n)=>{ if(b) b.insertAdjacentHTML("beforebegin",`<h3 class="sub-h" style="grid-column:1/-1;margin:14px 0 0">${h}</h3><p class="note" style="grid-column:1/-1;margin:0 0 6px">${n}</p>`); };
-    const x=at(i=>/^x\d+$/.test(i)); if(x&&x.previousElementSibling&&D.questions.some(q=>/^[xn]\d+$/.test(q.round)&&!q.ty)) x.previousElementSibling.textContent="Type your answer, or choose from the options where there are some. Spelling slips that are very close still count.";
-    head(at(isXR),"Exam practice, passage by passage","The questions on a passage are together on one screen, with their marks, as on an exam paper."); head(at(i=>/^g\d+t$/.test(i)),"Quick questions","Multiple choice.");
-    head(at(i=>/^k_/.test(i)),"The whole piece","Context, instruments, keys and vocabulary.");   // 25 Dec 2026: the sections follow the score
-    const c1=at(i=>/^c[A-Z0-9]*_/.test(i)); if(c1&&c1.previousElementSibling) c1.insertAdjacentHTML("beforebegin",'<p class="note" style="grid-column:1/-1;margin:0 0 6px">The sections follow the music from beginning to end. Type your answer, or choose from the options where there are some. Spelling slips that are very close still count.</p>');
-    if(x&&c1){ const h=x.previousElementSibling&&x.previousElementSibling.previousElementSibling; if(h&&h.tagName==="H3") h.textContent="Wider listening"; }
+  renderRounds=function(){ renderRounds0(); const box=$("#rounds"), at=t=>[...box.querySelectorAll(".round[data-id]")].find(b=>t(b.dataset.id)), head=(b,h)=>{ if(b) b.insertAdjacentHTML("beforebegin",`<h3 class="sub-h" style="grid-column:1/-1;margin:14px 0 0">${h}</h3>`); };
+    const x=at(i=>/^x\d+$/.test(i));
+    head(at(isXR),"Exam practice, passage by passage"); head(at(i=>/^g\d+t$/.test(i)),"Quick questions");
+    head(at(i=>/^k_/.test(i)),"The whole piece");   // 25 Dec 2026: the sections follow the score
+    const c1=at(i=>/^c[A-Z0-9]*_/.test(i));
+    if(x&&c1){ const h=x.previousElementSibling; if(h&&h.tagName==="H3") h.textContent="Wider listening"; }
     const f=document.querySelector("#roundsPanel>p.note"); if(f) f.textContent=f.textContent.replace("In Exam practice, each extract","In the past-paper questions, each extract"); };
   function xrBar(){ const L=XR.list, T=XR.total, n=XR.done; $("#fSub").textContent=XR.title;
     if(!XR.sent) fset(L.filter((q,i)=>xrVal(q,i)!=="").length+"/"+L.length,"answered",null,L.filter((q,i)=>xrVal(q,i)!=="").length/L.length); else fset(r1(XR.got)+"/"+T,"marks",XR.got/T,n/L.length); }

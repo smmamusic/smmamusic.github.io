@@ -99,17 +99,14 @@ function menu(st){
   clearClock();
   const done=st.tests.filter(t=>t.sittings).length;
   app.innerHTML=`<h1>Harmony and Tonality Tests</h1>
-   <p class="note">${st.tests.length} timed tests · one minute per mark, like Section A of Paper 3 · every answer typed · ${done} of ${st.tests.length} completed</p>
-   <ul class="rules"><li>Each question has its own clock. When it reaches zero your answer is saved and marked.</li>
-   <li>Answer with precise vocabulary: name the <b>quality</b> of intervals (major, minor, perfect…), the <b>7th</b> in 7th chords, and the <b>key</b> as well as major/minor.</li>
-   <li>After each question you see your mark and the mark scheme. Your first try at each test counts for the leaderboard; you can retake any test to improve.</li>
-   <li>The tests open in order – finish one to open the next.</li></ul>
-   <div class="tests">${st.tests.map(t=>`<div class="tcard${t.unlocked?"":" lock"}"><span class="no">Test ${t.no}${t.open?" · in progress":""}</span><b>${esc(t.title)}</b><span class="note">${esc(t.sub)}</span>
-     <span class="note">${t.count} questions · ${t.marks} marks · ${t.mins} min</span>
+   <p class="note">${done} of ${st.tests.length} completed</p>
+   <ul class="rules"><li>Each question has its own clock: one minute for each mark. At zero your answer is saved and marked.</li>
+   <li>Name the <b>quality</b> of an interval, the <b>7th</b> in a 7th chord, and the <b>key</b> as well as major or minor.</li></ul>
+   <div class="tests">${st.tests.map(t=>`<div class="tcard${t.unlocked?"":" lock"}"><span class="no">Test ${t.no}${t.open?" · in progress":""}</span><b>${esc(t.title)}</b><span class="note">${t.marks} marks, ${t.mins} minutes</span>
      <div class="row">${t.first?`<span class="pill${t.first.pct<50?" amber":""}">First try ${t.first.got}/${t.marks} · ${t.first.pct}%</span>`:"<span></span>"}
      ${t.unlocked?`<span>${t.sittings?`<button class="btn ghost" data-rev="${t.id}">Results</button> `:""}<button class="btn" data-go="${t.id}">${t.open?"Carry on":t.sittings?"Retake":"Start"}</button></span>`:`<span class="note">Finish test ${t.no-1} first</span>`}</div></div>`).join("")}</div>
    <h2 style="margin-top:22px">Leaderboard <span class="note">(first tries only)</span></h2><div id="lb" class="note">Loading…</div>
-   <div class="foot"><a class="btn ghost" target="_top" href="${esc(HOME)}">Listening Games menu</a>${st.test?'<button class="btn ghost" id="reset">Reset my tests (test account)</button>':''}</div>`;
+   <div class="foot"><a class="btn ghost" target="_top" href="${esc(HOME)}">Home</a>${st.test?'<button class="btn ghost" id="reset">Reset my tests (test account)</button>':''}</div>`;
   app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ const t=st.tests.find(x=>x.id===b.dataset.go);
     if(!t.open&&b.dataset.armed!=="1"){ const lab=b.textContent; b.dataset.armed="1"; b.textContent="Press again – the clock starts"; setTimeout(()=>{ if(b.dataset.armed==="1"&&!b.disabled){ b.dataset.armed=""; b.textContent=lab; } },6000); return; }
     b.disabled=true; b.textContent="Starting…"; run("startTheory",t.id).then(show).catch(fail); });

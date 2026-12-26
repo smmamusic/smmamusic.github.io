@@ -111,10 +111,10 @@ function clock(st,onZero){
 function start(st){
   clearClock();
   app.innerHTML=`<h1>${esc(st.title)}</h1>
-   <p class="note">${st.count} questions · ${st.total} marks · ${st.mins} minutes · one sitting</p>
+   <p class="note">${st.total} marks, ${st.mins} minutes, one sitting</p>
    <ul class="rules">${(st.intro||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
    <ol class="secs">${st.sections.map(s=>`<li><b>${esc(s.name)}</b> – ${s.n} question${s.n>1?"s":""}, ${s.marks} marks</li>`).join("")}</ol>
-   <div class="foot"><a class="btn ghost" target="_top" href="${esc(HOME)}">Listening Games menu</a><button class="btn" id="go">Start – the clock starts</button></div>`;
+   <div class="foot"><a class="btn ghost" target="_top" href="${esc(HOME)}">Home</a><button class="btn" id="go">Start – the clock starts</button></div>`;
   $("#go").onclick=e=>{ const b=e.currentTarget; if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="Press again to start the hour"; return; }
     b.disabled=true; b.textContent="Starting…"; run("startOola13t").then(show).catch(fail); };
 }
