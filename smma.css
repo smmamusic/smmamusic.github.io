@@ -444,3 +444,7 @@ main#menu .ar h4{color: var(--acc)!important}
 main#menu .rc:not(.sw){padding: 12px 0 13px}
 @media (max-width: 640px){main#menu .hbar .nav{gap: 22px} main#menu .hbar .pill{font-size: var(--t3)!important} }
 main#menu :is(.start .btn1, .panel button, .boards button:not(.lbx button)){font-family: var(--serif)!important; font-variation-settings: "opsz" 6; font-weight: 600!important; font-size: var(--t3)!important}
+/* 26 Dec 2026 (Ngoni): no darker bar at the foot of Dictation, the exam trainers and the other pages drawn by page.html and app.html. Their first
+   screen sets html and body to one window high with a plain colour, so the page's own background stopped there and the plain colour showed under it. */
+html:not(:has(> body.swp)):not(:has(> body.dc)):not(:has(> body > #menu)){height: auto!important; background: none!important}
+html > body:not(.swp):not(.dc):not(:has(> #menu)){height: auto!important}
