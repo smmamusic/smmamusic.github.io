@@ -398,6 +398,9 @@ html body #app label.lab > select, html body .lab + select{margin-left: 0!import
 html:not(.dark) body:not(#_) #push:not(:disabled){background: #d4af37!important; color: #0b0f19!important}
 html body:not(#_) label.lab + select, html body:not(#_) label + select{margin-left: 10px!important}
 @media (max-width: 640px){html body:not(#_) label.lab:has(+ select){display: block; margin-bottom: 6px} html body:not(#_) label.lab + select{margin-left: 0!important} }
+html body main.wrap:has(> #qw){display: flex!important; flex-direction: column} html body main.wrap:has(> #qw) > *{min-width: 0} html body main.wrap > #qw{order: -1} html body main.wrap:has(> #qw) > h1{order: -3} html body main.wrap:has(> #qw) > h1 + .muted{order: -2}
+html body:not(#_):not(#__) #qw h1{font-family: var(--serif)!important; font-size: 26px!important; font-weight: 500!important; margin: 0 0 8px!important} html body main.wrap > *:not(#qw):has(~ h1:first-of-type){position: relative; z-index: 2}
+html body > .top nav#tabs > a.tab.games{display: none!important}
 main#menu{--display: var(--sans)!important; --body: var(--sans)!important}
 main#menu :is(.hello.big h1, .start b, .sh h3, .sh h3 .gsb, .boards h2){font-family: var(--serif)!important; font-weight: 500!important; letter-spacing: -.01em!important; font-variation-settings: "opsz" 26}
 main#menu :is(.hello:not(.big) h1, .sth h2, .nxt h2, .panel h2, h4){font-family: var(--sans)!important; font-weight: 600!important; font-variation-settings: normal; letter-spacing: 0!important}
