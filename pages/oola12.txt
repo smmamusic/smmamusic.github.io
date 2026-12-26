@@ -84,14 +84,12 @@ function show(st){ setTimeout(()=>{ try{ pre(st&&st.next); }catch(e){} },300);
 function intro(st){
   $("#qclk").textContent=fmt(st.mins*60); $("#pclk").textContent="";
   app.innerHTML=`<h1>${esc(st.title)}</h1>
-    <p class="note">${st.marks} marks · ${st.mins} minutes · ${st.count} questions · written answers</p>
+    <p class="note">${st.marks} marks, ${st.mins} minutes, ${st.count} questions</p>
     <ul class="rules">
       <li>Answer every question in writing. Use precise musical vocabulary and refer to bar numbers where you can.</li>
-      <li>Each question has its own time, shown at the top: <b>one minute for each mark</b>. A 4-mark question has 4 minutes.</li>
-      <li>When the time for a question reaches zero, your answers are saved and the next question opens.</li>
-      <li>If you finish a question early, press <b>Save and continue</b>. Saved questions cannot be reopened.</li>
-      <li>Every question has its score extract beside it. Click an extract to enlarge it.</li>
-      <li>Where there is a recording, press <b>Play</b> to hear the exact bars the question is about. You can play it as many times as you like, always from the start.</li>
+      <li>Each question has its own time: <b>one minute for each mark</b>. At zero your answers are saved and the next question opens.</li>
+      <li>Saved questions cannot be reopened.</li>
+      <li>You can play each recording as many times as you like.</li>
       <li>Your work saves as you type, so if the page closes, open it again and carry on.</li>
     </ul>
     <div class="foot"><span class="note">The time starts when you press Start.</span><button class="btn" id="go">Start the OOLA</button></div>`;
