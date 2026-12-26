@@ -3,6 +3,35 @@
    that is no longer in a page is simply left alone, so a change in Apps Script can never break anything here.
    Each entry: [the pages it is for, the words as the page has them, what stands there instead]. */
 (function () {
+  // GCSE Exam Trainer on a phone (26 Dec 2026, Ngoni): one row of tabs, full-width buttons, a score that fills the screen, nothing wider than the phone
+  var PHONE = [
+    '@media (max-width: 640px) {',
+    'html body:not(#_):not(#__) main.xgt nav.tabs:not(:has(> :nth-child(5))){flex-wrap: nowrap!important; justify-content: space-between!important; gap: 0!important; overflow: visible!important}',
+    'html body:not(#_):not(#__) main.xgt nav.tabs:has(> :nth-child(5)){display: grid!important; grid-template-columns: repeat(3, auto)!important; justify-content: space-between!important; gap: 0 12px!important; overflow: visible!important}',
+    'html body:not(#_):not(#__) main.xgt nav.tabs > button.btn{font-size: clamp(14px, 4.1vw, 17px)!important; min-height: 48px!important; white-space: nowrap!important}',
+    'html body:not(#_):not(#__) main.xgt > h1::before{left: -20px!important; right: -20px!important}',
+    'html body:not(#_):not(#__) main.xgt > h1{font-size: 26px!important; line-height: 1.25!important; overflow-wrap: anywhere!important}',
+    'html body:not(#_):not(#__) main.xgt .qh h2.same{display: none!important}',
+    'html body:not(#_):not(#__) main.xgt .qh h2{font-size: 21px!important; line-height: 1.3!important}',
+    'html body:not(#_):not(#__) main.xgt .row .r{max-width: 34vw!important}',
+    'html body:not(#_):not(#__) main.xgt .row[data-e] > .r:last-of-type{grid-column: 1 / -1!important; max-width: none!important; text-align: left!important}',
+    'html body:not(#_):not(#__) main.xgt .row[data-e] > span:nth-of-type(2){grid-column: 1 / -1!important}',
+    'html body:not(#_):not(#__) main.xgt .mut.sm:has(+ .pl){display: none!important}',
+    'html body:not(#_):not(#__) main.xgt .pl{gap: 4px 14px!important}',
+    'html body:not(#_):not(#__) main.xgt .pl .tr{height: 44px!important}',
+    'html body:not(#_):not(#__) main.xgt .pl .tr input{height: 44px!important; touch-action: pan-y!important}',
+    'html body:not(#_):not(#__) main.xgt .pl .t{flex: 1 0 100%!important; text-align: left!important}',
+    'html body:not(#_):not(#__) main.xgt .sc{margin-left: -20px!important; margin-right: -20px!important; border-radius: 0!important; border-width: 1px 0!important; max-height: 60vh!important; max-height: 60dvh!important; overflow-x: hidden!important}',
+    'html body:not(#_):not(#__) main.xgt :is([data-check], [data-hand], [data-finish], [data-build], [data-savemark], [data-score]){width: 100%!important; min-height: 48px!important}',
+    'html body:not(#_):not(#__) main.xgt .act:has(> [data-go]){display: grid!important; grid-template-columns: 1fr 1fr!important; gap: 12px!important}',
+    'html body:not(#_):not(#__) main.xgt [data-go]{width: 100%!important; min-height: 48px!important; padding: 8px 6px!important}',
+    'html body:not(#_):not(#__) main.xgt :is(input:not([type=range]):not([type=checkbox]):not([type=radio]), textarea){font-size: 16px!important}',
+    'html body:not(#_):not(#__) main.xgt .op label{min-height: 50px!important; touch-action: manipulation!important}',
+    'html body:not(#_):not(#__) main.xgt :is(p, li, span, b, h2, h3){overflow-wrap: break-word!important}',
+    'html body:not(#_):not(#__) main.xgt .gap button{max-width: 100%!important; min-height: 40px!important}',
+    'html body:not(#_):not(#__) main.xgt .sts .mv{grid-template-columns: repeat(auto-fit, minmax(84px, 1fr))!important}',
+    'html body:has(main.xgt) .lg-theme{max-width: calc(100vw - 40px)!important; box-sizing: border-box!important; flex-wrap: wrap!important}',
+    '}'].join('');
   var LAT = /^(lat|k3\w+)$/, D_ = /^dictation$/, T = [
     // Dictation: one way in to the instructions (the tutorial), no paragraph above the questions
     [D_, 'How to use Dictation – quick tutorial', 'How Dictation works'],
@@ -34,6 +63,10 @@
     [LAT, 'Ranked by the percentage of questions right first time, across all seven games. You join a board once you have answered ${lb.min} questions in that period.', 'Answer ${lb.min} questions to join.'],
     [LAT, 'background:#fff6d6;color:#111', 'color:var(--accent-ink)'],
     [LAT, 'Your answers are saved to your school account and your teacher can see them. Play again to practise – your first answer to each question is the one that counts.', 'Your first answer to each question is the one that counts.'],
+    // GCSE Exam Trainer: a name for its phone layout (PHONE, above), and no second copy of the set work's name above its own question
+    [/^gcseexam$/, '<style>.btn{font-size:15px}</style>', '<style>.btn{font-size:15px}</style><style>' + PHONE + '</style>'],
+    [/^gcseexam$/, '<main class="wrap" id="app">', '<main class="wrap xgt" id="app">'],
+    [/^gcseexam$/, "<h2>${paper?'Question '+no", "<h2${!paper&&V&&V.title===D.work[q.g].t?' class=\"same\"':''}>${paper?'Question '+no"],
     [/^gcseexam$/, '<p class="mut">Past-paper answers are marked from Pearson’s mark schemes, box by box.</p>', ''],
     [/^gcseexam$/, '<p class="mut">Most often asked first. Each one opens with how to answer it.</p>', ''],
     [/^gcseexam$/, "o.y+(o.y===1?' part':' parts')+' in the papers since 2018'", "''"],
