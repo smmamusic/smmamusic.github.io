@@ -272,7 +272,7 @@ ${old?`<p class="note" style="margin:10px 0 0">These scores still count. Open Se
   function lqAudio(id){ if(!lqAud[id]) lqAud[id]=run("getLessonAudio",id).catch(e=>{ delete lqAud[id]; throw e; }); return lqAud[id]; }
   const PH={"I do":"ph-i","We do":"ph-w","You do":"ph-y","Retrieval":"ph-r","Exit":"ph-x"};
   const PHNOTE={"I do":"Your teacher will model this one. Watch, listen, then answer.","We do":"Answer on your mini whiteboard first. Boards up together, then answer here.","You do":"On your own. The timer starts when you press Start.","Retrieval":"On your own, from memory.","Exit":"On your own. Two plays only."};
-  function renderLQ(){
+  function renderLQ(){ phoneTop();
     lqStop();
     const L=lcur.list; if(lcur.pos>=L.length) return lqSetEnd();
     const q=L[lcur.pos], prev=LA[q.id], youN=L.filter(x=>x.phase==="You do"), yi=youN.indexOf(q);

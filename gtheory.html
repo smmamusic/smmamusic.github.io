@@ -43,7 +43,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{padding:6px 8px;b
 </style>
 <script>/* Light / Dark / System colour setting (24 Nov 2026). Saved per browser; "System" follows the device. Runs before the page paints, so there is no white flash. */
 (function(){var K='lg-theme',d=document.documentElement,mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
-function pref(){try{var v=localStorage.getItem(K);return v==='light'||v==='dark'||v==='system'?v:'dark'}catch(e){return 'system'}}
+function pref(){try{var v=localStorage.getItem(K);return v==='light'||v==='dark'||v==='system'?v:/CrOS/.test(navigator.userAgent)?'light':'system'}catch(e){return 'system'}}
 function apply(){var p=pref(),dark=p==='dark'||(p==='system'&&mq&&mq.matches);d.classList.toggle('dark',!!dark);d.setAttribute('data-theme-pref',p);var b=document.querySelectorAll('.lg-theme button');for(var i=0;i<b.length;i++)b[i].setAttribute('aria-pressed',b[i].getAttribute('data-v')===p?'true':'false')}
 window.lgSetTheme=function(v){try{localStorage.setItem(K,v)}catch(e){}apply()};
 apply();if(mq){mq.addEventListener?mq.addEventListener('change',apply):mq.addListener(apply)}
@@ -281,7 +281,7 @@ html.dark .fb.up{color:#d4af37}
   <div class="fwhere"><b>GCSE Theory</b><span id="fSub"></span></div>
   <div class="fscore" aria-live="polite"><div class="fnum"><b id="fNum">0/0</b><span>right</span></div><div class="fgrade" id="fGrade"><span>Grade</span><b id="fG">–</b></div></div>
 </div><div class="fprog"><i id="fProg" style="width:0"></i></div></div>
-<div class="wrap">
+<div class="wrap" role="main">
   <header class="hero">
     <h1>GCSE Theory<small id="sub">20 minutes a week</small></h1>
     <div class="stats" id="stats" hidden>
@@ -323,7 +323,12 @@ const fail=e=>{$("#card").innerHTML='<p class="err">Something went wrong.</p><p 
 /* ---------- answers kept on this device until the server has them ---------- */
 const OUTK="gtOut:v1";
 let OUT={who:"",sid:"",items:[],stage:1}, SENDING=0, FINISHING=false;
-function outSave(){ try{ OUT.items.length?localStorage.setItem(OUTK,JSON.stringify(OUT)):localStorage.removeItem(OUTK); }catch(e){} }
+// OUT.sent: answers on their way to the server. They stay in the copy on this device until it confirms them.
+function outSave(){ const all=(OUT.sent||[]).concat(OUT.items);
+  try{ all.length?localStorage.setItem(OUTK,JSON.stringify(Object.assign({},OUT,{items:all,sent:undefined}))):localStorage.removeItem(OUTK); outWarn(false); return true; }catch(e){ outWarn(true); return false; } }
+function outWarn(on){ let n=$("#outFull"); if(!on){ if(n) n.remove(); return; } if(n) return;   // storage full or blocked: say so, and send each answer at once
+  n=document.createElement("p"); n.id="outFull"; n.className="note"; n.setAttribute("role","status"); n.textContent="This device cannot keep a spare copy of your answers. They are still being sent, so stay online and keep this page open until you finish."; $("#card").before(n); }
+const outGo=x=>{ OUT.sent=(OUT.sent||[]).concat(x); }, outBack=x=>{ OUT.sent=(OUT.sent||[]).filter(i=>!x.includes(i)); };
 function outLoad(){ try{ const o=JSON.parse(localStorage.getItem(OUTK)||"null"); return o&&Array.isArray(o.items)?o:null; }catch(e){ return null; } }
 window.smmaBusy=()=>{ if(window.__gtFlush&&OUT.items.length&&!SENDING) window.__gtFlush(); return OUT.items.length>0||SENDING>0||FINISHING; };
 // answers left from a visit that closed before they were sent: sent as the same pupil (the server checks each one was asked while the sitting was open)
@@ -410,14 +415,15 @@ function game(d){
   let stage=Math.min(ST.length,Math.max(1,d.stage||1)), nR=0, nA=0, hist={}, Q=null, opts=null, WU=null, t0=0, busy=false, asked=0, qTimer=null, ended=false;
   const prev=PV?null:outLoad(); if(!PV) OUT={who:d.email,sid:SID,items:(prev&&prev.who===d.email&&prev.sid===SID?prev.items:[]),stage:stage}; const queue=PV?[]:OUT.items;
   const end=Date.now()+d.left*1000; let flushing=false;
-  const flush=()=>{ if(PV||flushing||!queue.length) return Promise.resolve(); flushing=true; SENDING++; const x=queue.splice(0,queue.length); OUT.stage=stage;
-    return run("submitGcseTheory",SID,x,stage).then(()=>{flushing=false; SENDING--; outSave();}).catch(()=>{queue.unshift(...x); outSave(); flushing=false; SENDING--;}); };
+  const flush=()=>{ if(PV||flushing||!queue.length) return Promise.resolve(); flushing=true; SENDING++; const x=queue.splice(0,queue.length); outGo(x); OUT.stage=stage;
+    return run("submitGcseTheory",SID,x,stage).then(()=>{flushing=false; SENDING--; outBack(x); outSave();}).catch(()=>{outBack(x); queue.unshift(...x); outSave(); flushing=false; SENDING--;}); };
   if(!PV) window.__gtFlush=flush;
   const fl=setInterval(flush,20000);
   const tick=setInterval(()=>{const left=(end-Date.now())/1000; $("#sTime").textContent=fmt(left); const fs=$("#fSub"); if(fs) fs.textContent=fs.textContent.replace(/[\d:]+ left$/,fmt(left)+" left"); if(left<=0) done();},500);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden") flush()});
   window.addEventListener("pagehide",()=>{ if(!PV) outSave(); flush(); });
   window.addEventListener("online",()=>{ flush(); });
+  const phoneTop=()=>{ matchMedia("(max-width:760px),(pointer:coarse) and (max-height:500px)").matches&&window.scrollTo(0,0); };   // on a phone each new question starts at the top of the page
   // questions come from the server, a few at a time, so the next one is always ready
   const BUF={}, WANT={}; let NONE=false;   // NONE: every possible question of this unit has been asked
   const fetchQ=s=>{ if(WANT[s]) return WANT[s]; WANT[s]=run("gtNext",SID,s,4).then(r=>{ WANT[s]=null; if(r&&r.over&&!PV) done(); if(r&&r.none&&!(BUF[s]||[]).length) NONE=true; (BUF[s]=BUF[s]||[]).push(...((r&&r.qs)||[])); },e=>{ WANT[s]=null; throw e; }); return WANT[s]; };
@@ -425,10 +431,10 @@ function game(d){
   function stop(){ ended=true; hush(); clearInterval(tick); clearInterval(qTimer); clearInterval(fl); document.onkeydown=null; }
   function done(){ if(ended) return; stop(); if(PV) return back(N); $("#card").innerHTML='<p class="note">All done. Saving your score…</p>';
     FINISHING=true;
-    const finish=n=>{ const x=queue.splice(0,queue.length); OUT.stage=stage;
-      run("finishGcseTheory",SID,x,stage).then(r=>{ FINISHING=false; outSave(); $("#stats").hidden=true;document.body.classList.remove("focus");$("#fbar").hidden=true;
+    const finish=n=>{ const x=queue.splice(0,queue.length); outGo(x); OUT.stage=stage;
+      run("finishGcseTheory",SID,x,stage).then(r=>{ FINISHING=false; outBack(x); outSave(); $("#stats").hidden=true;document.body.classList.remove("focus");$("#fbar").hidden=true;
           const mine=(r.history||[]).find(h=>h.sid===SID); if(r.result) draw(r); else if(mine) result(r,mine); else draw(r); })
-        .catch(e=>{ queue.unshift(...x); outSave();
+        .catch(e=>{ outBack(x); queue.unshift(...x); outSave();
           if(n<4) return setTimeout(()=>finish(n+1),1500*(n+1));
           FINISHING=false;
           $("#card").innerHTML='<p class="q">Your answers are safe on this device.</p><p class="note">We could not reach the server just now. Check the connection, then press the button to finish saving.</p><p><button class="btn" type="button" id="again">Finish saving</button></p>';
@@ -447,7 +453,7 @@ function game(d){
     const h=hist[stage]||[]; if(stage<ST.length&&h.slice(-need()).filter(Boolean).length>=6) fetchQ(stage+1).catch(()=>{}); }
   function startQTimer(){ clearInterval(qTimer); const lim=Q.secs*1000, s0=Date.now();
     qTimer=setInterval(()=>{ const f=Math.max(0,1-(Date.now()-s0)/lim), x=$("#qt i"); if(x) x.style.width=(100*f)+"%"; if(f<=0){ clearInterval(qTimer); if(!busy){ document.querySelectorAll("[data-k]").forEach(e=>e.disabled=true); check(WU?WU.value():"",true); } } },200); }
-  function show(){
+  function show(){ phoneTop();
     const n=need(), right=(hist[stage]||[]).slice(-n).filter(Boolean).length, WR=!!Q.write, long=Q.long||opts.some(o=>plain(o).length>4), can=!WR&&((Q.play&&Q.play.length)||Q.beat); WU=null;
     $("#card").innerHTML=`<p style="margin:0"><span class="chip">Stage ${stage} of ${ST.length} · ${H(ST[stage-1].name)}</span> <span class="note">Question ${asked} of ${MAXQ}</span></p>
       <div class="meter" title="Progress to the next stage"><i style="width:${Math.min(100,100*right/(n*0.8))}%"></i></div>
@@ -469,7 +475,7 @@ function game(d){
   document.onkeydown=e=>{ if(WU&&e.key==="Enter"&&!busy){ e.preventDefault(); check(WU.value()); return; } if(WU) return; const k=Number(e.key); if(opts&&k>=1&&k<=opts.length&&!busy&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();key(opts[k-1])} };
   function check(ans,timeUp){
     if(ended) return; busy=true; clearInterval(qTimer); const q=Q, secs=Math.round((Date.now()-t0)/100)/10; if(WU) WU.lock();
-    if(!PV){ queue.push({tok:q.tok,ans:ans,secs:secs}); OUT.stage=stage; outSave(); if(queue.length>=6) flush(); }
+    if(!PV){ queue.push({tok:q.tok,ans:ans,secs:secs}); OUT.stage=stage; const kept=outSave(); if(!kept||queue.length>=6) flush(); }
     const fb=$("#fb"); fb.className="fb"; fb.textContent="Checking…";
     run("gtCheck",q.tok,ans).then(r=>{ if(ended||Q!==q) return; verdict(r,timeUp); },()=>{ if(ended||Q!==q) return;
       fb.className="fb up"; fb.textContent="Saved. This one will be marked as soon as the connection is back."; setTimeout(next,1800); }); }

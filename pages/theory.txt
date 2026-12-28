@@ -70,7 +70,7 @@ input.ans:focus{outline:3px solid var(--accent);outline-offset:1px;border-color:
 <body>
 <div class="top"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.remove()"><div class="t" id="tt">Harmony and Tonality</div><div class="clk" id="pclk"></div><div class="clk" id="qclk"></div></div>
 <div class="bar"><i id="bar"></i></div>
-<div class="wrap"><div id="app" class="panel load">Loading…</div></div>
+<div class="wrap" role="main"><div id="app" class="panel load">Loading…</div></div>
 <div class="toast" id="toast"></div>
 <script src="crops.js?v=20261222x3"></script>
 <script>
@@ -91,7 +91,7 @@ function load(){ // 24 Nov 2026 (speed): screens with no clock running open inst
   run("getTheory").then(st=>{ document.body.classList.remove("syncing"); try{ safe(st)?localStorage.setItem(K,JSON.stringify(st)):localStorage.removeItem(K); }catch(e){} if(!(safe(c)&&JSON.stringify(c)===JSON.stringify(st))) draw(st); }).catch(e=>{ document.body.classList.remove("syncing"); fail(e); }); }
 function show(st){ setTimeout(()=>{ try{ pre(st&&st.next); }catch(e){} },300);
   S=st; clearInterval(timer); stopAll(); app.className="panel"; busy=false;
-  if(st.gate){ clearClock(); app.innerHTML=`<h2>Harmony and Tonality</h2><p>${esc(st.gate)}</p><p><a class="btn" target="_top" href="${esc(HOME)}">Listening Games menu</a></p>`; return; }
+  if(st.gate){ clearClock(); app.innerHTML=`<h2 role="heading" aria-level="1">Harmony and Tonality</h2><p>${esc(st.gate)}</p><p><a class="btn" target="_top" href="${esc(HOME)}">Listening Games menu</a></p>`; return; }
   $("#tt").textContent=`${st.title} · ${st.name||""}`;
   ({menu,question,feedback,result})[st.view](st);
 }
@@ -118,7 +118,7 @@ function menu(st){
 function question(st){
   const q=st.q; drafts=Object.assign({},st.draft||{}); dirty=false;
   const hasSc=(q.score||[]).length; app.className=hasSc?"panel":"panel single";
-  app.innerHTML=`<div class="head"><div><p class="note">${esc(st.t.title)} · Question ${st.idx+1} of ${st.t.count}${st.t.attempt>1?" · retake":""}</p><h2>${esc(q.work)}</h2><p class="work">${esc(q.bars)}</p></div><span class="chip">${q.marks} mark${q.marks>1?"s":""} · ${fmt(q.secs)}</span></div>
+  app.innerHTML=`<div class="head"><div><p class="note">${esc(st.t.title)} · Question ${st.idx+1} of ${st.t.count}${st.t.attempt>1?" · retake":""}</p><h2 role="heading" aria-level="1">${esc(q.work)}</h2><p class="work">${esc(q.bars)}</p></div><span class="chip">${q.marks} mark${q.marks>1?"s":""} · ${fmt(q.secs)}</span></div>
     ${hasSc?'<div class="grid"><div>':''}${audioBox(q)}${q.intro?`<p>${esc(q.intro)}</p>`:""}
     <div id="parts">${q.parts.map(p=>`<div class="part"><div class="pq"><div>${q.parts.length>1?`<b>(${esc(p.id.slice(-1))})</b>&nbsp; `:""}${esc(p.q)}</div><span class="mk">(${p.marks})</span></div>
       ${p.marks>1?`<textarea data-p="${esc(p.id)}" spellcheck="false" autocomplete="off" aria-label="Answer">${esc(drafts[p.id]||"")}</textarea>`:`<input class="ans" data-p="${esc(p.id)}" spellcheck="false" autocomplete="off" aria-label="Answer" value="${esc(drafts[p.id]||"")}">`}</div>`).join("")}</div>
@@ -262,7 +262,7 @@ function feedback(st){
   clearClock(); const f=st.fb, got=f.parts.reduce((a,p)=>a+p.got,0), cls=got>=f.marks?"full":got>0?"part":"none";
   const last=st.idx>=st.t.count;
   const hasSc=(f.score||[]).length; app.className=hasSc?"panel":"panel single";
-  app.innerHTML=`<div class="head"><div><p class="note">${esc(st.t.title)} · Question ${f.n} of ${st.t.count}</p><h2>${esc(f.work)}</h2><p class="work">${esc(f.bars)}</p></div><span class="got ${cls}">${got}/${f.marks}</span></div>
+  app.innerHTML=`<div class="head"><div><p class="note">${esc(st.t.title)} · Question ${f.n} of ${st.t.count}</p><h2 role="heading" aria-level="1">${esc(f.work)}</h2><p class="work">${esc(f.bars)}</p></div><span class="got ${cls}">${got}/${f.marks}</span></div>
    ${hasSc?'<div class="grid"><div>':''}${f.parts.map(p=>`<div class="fb"><div class="pq"><div>${f.parts.length>1?`<b>(${esc(p.id.slice(-1))})</b>&nbsp; `:""}${esc(p.q)}</div><span class="got ${p.got>=p.marks?"full":p.got>0?"part":"none"}" style="font-size:18px">${p.got}/${p.marks}</span></div>
      <p style="margin:6px 0">Your answer: <b>${esc(p.their)}</b></p>
      <div class="ms">${msList("Mark scheme",p.answer)}${msList("Also accept",p.accept)}${msList("Do not accept",p.reject)}</div>

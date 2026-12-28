@@ -220,7 +220,7 @@ body.staff-view .stats,body.staff-view #who,body.staff-view #rounds .meter,body.
 </style>
 <script>/* Light / Dark / System colour setting (24 Nov 2026). Saved per browser; "System" follows the device. Runs before the page paints, so there is no white flash. */
 (function(){var K='lg-theme',d=document.documentElement,mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
-function pref(){try{var v=localStorage.getItem(K);return v==='light'||v==='dark'||v==='system'?v:'dark'}catch(e){return 'system'}}
+function pref(){try{var v=localStorage.getItem(K);return v==='light'||v==='dark'||v==='system'?v:/CrOS/.test(navigator.userAgent)?'light':'system'}catch(e){return 'system'}}
 function apply(){var p=pref(),dark=p==='dark'||(p==='system'&&mq&&mq.matches);d.classList.toggle('dark',!!dark);d.setAttribute('data-theme-pref',p);var b=document.querySelectorAll('.lg-theme button');for(var i=0;i<b.length;i++)b[i].setAttribute('aria-pressed',b[i].getAttribute('data-v')===p?'true':'false')}
 window.lgSetTheme=function(v){try{localStorage.setItem(K,v)}catch(e){}apply()};
 apply();if(mq){mq.addEventListener?mq.addEventListener('change',apply):mq.addListener(apply)}
@@ -522,7 +522,7 @@ html.dark .devbar{background:rgba(212,175,55,.08)}
   <div class="fwhere"><b id="fTitle"></b><span id="fSub"></span></div>
   <div class="fscore" aria-live="polite"><div class="fnum"><b id="fNum">0/0</b><span id="fNumL">correct</span></div><div class="fgrade" id="fGrade"><span>Grade</span><b id="fG">–</b></div></div>
 </div><div class="fprog"><i id="fProg" style="width:0"></i></div></div>
-<div class="wrap">
+<div class="wrap" role="main">
   <header class="hero">
     <h1><span id="gTitle">Listening Challenge</span><small id="gSub"></small></h1>
     <div class="stats" aria-live="polite">

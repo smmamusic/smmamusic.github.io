@@ -15,7 +15,7 @@
    After the Theme block comes the app look: Montserrat, uppercase headings, gold #d4af37 on navy #0e1b33, Light / Dark / System kept.
    After a change to one of these pages in Apps Script, copy it into pages/<g>.txt again and raise V. */
 (function () {
-  var V = '20261225p1';
+  var V = '20261228p1';
   var THEME_START = '<script>/* Light / Dark / System colour setting', THEME_END = '.lg-theme .lg-snd[aria-pressed=false]{color:var(--bad)}</style>\n';
 
   function bridge(O) {
@@ -32,8 +32,9 @@
     function me() { var m = menu(); if (m && !m.mirror && m.email) return String(m.email).toLowerCase();
       try { var u = window.SMMA_API && SMMA_API.user && SMMA_API.user(); if (u && u.email) return String(u.email).toLowerCase(); } catch (e) {} return ''; }
     function mirror() { var m = menu(); return !!(m && m.mirror); }
-    function outGet() { try { var o = JSON.parse(localStorage.getItem(OUTK) || '[]'); return Array.isArray(o) ? o : []; } catch (e) { return []; } }
-    function outPut(o) { try { o.length ? localStorage.setItem(OUTK, JSON.stringify(o.slice(-200))) : localStorage.removeItem(OUTK); } catch (e) {} }
+    var MEM = null;   // storage full: answers wait here, so they are still sent again while the page is open
+    function outGet() { if (MEM) return MEM.slice(); try { var o = JSON.parse(localStorage.getItem(OUTK) || '[]'); return Array.isArray(o) ? o : []; } catch (e) { return []; } }
+    function outPut(o) { o = o.slice(-200); try { o.length ? localStorage.setItem(OUTK, JSON.stringify(o)) : localStorage.removeItem(OUTK); MEM = null; } catch (e) { MEM = o; } }
     // a newer draft of the same question replaces the older one; anything else is kept exactly as sent
     function key(fn, a) { return fn + '|' + JSON.stringify(/Draft$/.test(fn) ? a.slice(0, -1) : a); }
     function hold(fn, a, who, at) { var k = key(fn, a), o = outGet().filter(function (x) { return x.k !== k; }); o.push({ k: k, fn: fn, a: a, who: who, at: at }); outPut(o); return k; }

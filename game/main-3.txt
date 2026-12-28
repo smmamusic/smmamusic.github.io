@@ -81,7 +81,8 @@
   function scoreAhead(q){ if(q&&window.SMMA_X) SMMA_X.map(GID).then(X=>SMMA_X.ahead(GID,SMMA_X.find(X,q.id,q.score),xget)); }
 
   // ---------- question ----------
-  function renderQ(){ try{reviewAudio.pause()}catch(e){}
+  const phoneTop=()=>{ matchMedia("(max-width:760px),(pointer:coarse) and (max-height:500px)").matches&&window.scrollTo(0,0); };   // 28 Dec 2026 (Ngoni): on a phone each new question starts at the top of the page
+  function renderQ(){ phoneTop(); try{reviewAudio.pause()}catch(e){}
     if(!FB.on||FB.mode!=="game") focusOn("game",D.title||"",""); 
     const L=cur.list; if(cur.pos>=L.length){ fbar(); return summary(); } setTimeout(fbar,0);
     const q=L[cur.pos], p=prog[q.id], rt=(D.rounds.find(r=>r.id===q.round)||{}).title||"";

@@ -66,7 +66,7 @@ table.mk{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}.mk th,
   <div class="fwhere"><b>GCSE Composition Planner</b><span id="fSub">Your answers save automatically</span></div>
   <div class="fscore" aria-live="polite"><div class="fnum"><b id="fNum">0/0</b><span>answered</span></div><div class="fgrade" id="fGrade"><span>Best quiz</span><b id="fG">–</b></div></div>
 </div><div class="fprog"><i id="fProg" style="width:0"></i></div></div>
-<div class="wrap"><div id="app" class="panel load">Loading…</div></div>
+<div class="wrap" role="main"><div id="app" class="panel load">Loading…</div></div>
 <div class="toast" id="toast"></div>
 <script>
 {
@@ -221,7 +221,7 @@ const ping=()=>{ if(document.visibilityState==="visible") try{ google.script.run
 async function load(){
   app.className="panel load"; app.textContent="Loading…";
   try{ D=await run("getCompose",kind);
-    if(D.gate){ app.className="panel"; app.innerHTML=`<h2>Composition Planner</h2><p>${esc(D.gate)}</p><p><a class="btn" href="${esc(HOME)}">Games menu</a></p>`; return; }
+    if(D.gate){ app.className="panel"; app.innerHTML=`<h2 role="heading" aria-level="1">Composition Planner</h2><p>${esc(D.gate)}</p><p><a class="btn" href="${esc(HOME)}">Games menu</a></p>`; return; }
     try{ const old=JSON.parse(localStorage.getItem(LSK())||"{}"); Object.keys(old).forEach(sid=>Object.keys(old[sid]||{}).forEach(id=>{ (pend[sid]=pend[sid]||{})[id]=old[sid][id]; D.saved[id]=Object.assign({},D.saved[id]||{},{a:old[sid][id]}); })); }catch(e){}
     $("#tt").textContent=D.title; if(!val("B.6")) tab="sb"; render(); if(waiting()) flush(); if(!window._pinging){ window._pinging=1; ping(); setInterval(ping,60000); }
   }catch(e){ app.className="panel"; app.innerHTML=`<p class="err">The planner could not load: ${esc(e.message||e)}</p><p><button class="btn" onclick="location.reload()">Try again</button></p>`; }

@@ -53,7 +53,7 @@ table.res{width:100%;border-collapse:collapse;font-size:15px;margin-top:14px}.re
 <body>
 <div class="top"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.remove()"><div class="t" id="tt">Y12 OOLA</div><div class="clk" id="pclk"></div><div class="clk" id="qclk"></div></div>
 <div class="bar"><i id="bar"></i></div>
-<div class="wrap"><div id="app" class="panel load">Loading…</div></div>
+<div class="wrap" role="main"><div id="app" class="panel load">Loading…</div></div>
 <div class="zoom" id="zoom"><img alt="Score extract, enlarged"></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -75,7 +75,7 @@ function load(){ // 24 Nov 2026 (speed): screens with no clock running open inst
   run("getOola12").then(st=>{ document.body.classList.remove("syncing"); try{ safe(st)?localStorage.setItem(K,JSON.stringify(st)):localStorage.removeItem(K); }catch(e){} if(!(safe(c)&&JSON.stringify(c)===JSON.stringify(st))) draw(st); }).catch(e=>{ document.body.classList.remove("syncing"); fail(e); }); }
 function show(st){ setTimeout(()=>{ try{ pre(st&&st.next); }catch(e){} },300);
   S=st; clearInterval(timer); app.className="panel";
-  if(st.gate){ $("#tt").textContent="Y12 OOLA"; app.innerHTML=`<h2>Y12 OOLA</h2><p>${esc(st.gate)}</p><p><a class="btn" target="_top" href="${esc(HOME)}">Listening Games menu</a></p>`; return; }
+  if(st.gate){ $("#tt").textContent="Y12 OOLA"; app.innerHTML=`<h2 role="heading" aria-level="1">Y12 OOLA</h2><p>${esc(st.gate)}</p><p><a class="btn" target="_top" href="${esc(HOME)}">Listening Games menu</a></p>`; return; }
   $("#tt").textContent=`${st.title} · ${st.name||""}`;
   if(!st.started) return intro(st);
   if(st.finished) return done(st);
@@ -97,7 +97,7 @@ function intro(st){
 }
 function question(st){
   const q=st.q; drafts=Object.assign({},st.draft||{}); dirty=false; qT0=Date.now();
-  app.innerHTML=`<div class="head"><div><p class="note">${esc(q.section)}</p><h2>Question ${esc(q.id)} · ${esc(q.song)} · ${esc(q.bars)}</h2></div><span class="chip">${q.marks} mark${q.marks>1?"s":""} · ${fmt(q.secs)}</span></div>
+  app.innerHTML=`<div class="head"><div><p class="note">${esc(q.section)}</p><h2 role="heading" aria-level="1">Question ${esc(q.id)} · ${esc(q.song)} · ${esc(q.bars)}</h2></div><span class="chip">${q.marks} mark${q.marks>1?"s":""} · ${fmt(q.secs)}</span></div>
     <div class="grid"><div>${audioBox(q)}<div id="parts">${q.parts.map(p=>`<div class="part"><div class="pq"><div><b>${esc(p.id)}</b>&nbsp; ${esc(p.q)}</div><span class="mk">(${p.marks})</span></div>
       <textarea data-p="${esc(p.id)}" spellcheck="false" autocomplete="off" aria-label="Answer ${esc(p.id)}">${esc(drafts[p.id]||"")}</textarea></div>`).join("")}</div></div>
       <div class="score" id="score">${q.scores.map(k=>`<figure><div class="load" data-k="${esc(k)}">Loading score…</div><figcaption>${esc(CAP[k]||k)}</figcaption></figure>`).join("")}</div></div>
