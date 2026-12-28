@@ -4,9 +4,9 @@
 (function () {
   'use strict';
   var X = window.SMMA_EXTRA; if (!X || window.SMMA_PICS) return; window.SMMA_PICS = 1;
-  var SETS = [['A level', [['festeburg', 'Ein feste Burg'], ['wenlock', 'On Wenlock Edge'], ['claraschumann', 'Clara Schumann Trio'], ['berlioz', 'Symphonie fantastique'], ['psycho', 'Psycho'], ['batman', 'Batman Returns'],
-    ['pine', 'Courtney Pine'], ['houndsoflove', 'Hounds of Love'], ['revolver', 'Revolver'], ['estampes', 'Estampes'], ['breathing', 'Breathing Under Water'], ['petals', 'Petals'], ['riteofspring', 'Rite of Spring']]],
-    ['GCSE', [['brandenburg', 'Brandenburg'], ['pathetique', 'Path\u00e9tique'], ['purcell', 'Music for a While'], ['killerqueen', 'Killer Queen'], ['defyinggravity', 'Defying Gravity'], ['starwars', 'Star Wars'], ['release', 'Release'], ['samba', 'Samba em Prel\u00fadio']]]];
+  var SETS = [['A level', [['festeburg', 'Ein feste Burg'], ['wenlock', 'On Wenlock Edge'], ['claraschumann', 'Clara Schumann Piano Trio'], ['berlioz', 'Symphonie fantastique'], ['psycho', 'Psycho'], ['batman', 'Batman Returns'],
+    ['pine', 'Back in the Day'], ['houndsoflove', 'Hounds of Love'], ['revolver', 'Revolver'], ['estampes', 'Estampes'], ['breathing', 'Breathing Under Water'], ['petals', 'Petals'], ['riteofspring', 'The Rite of Spring']]],
+    ['GCSE', [['brandenburg', 'Brandenburg Concerto No. 5'], ['pathetique', 'Path\u00e9tique'], ['purcell', 'Music for a While'], ['killerqueen', 'Killer Queen'], ['defyinggravity', 'Defying Gravity'], ['starwars', 'Star Wars'], ['release', 'Release'], ['samba', 'Samba em Prel\u00fadio']]]];
   var open = false, asked = false, SAY = {}, PIC = {}, ERR = '', MAXPX = 1600;
   var st = document.createElement('style');
   st.textContent = '#menu .pcs { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin:6px 0 16px; }' +

@@ -14,8 +14,8 @@
   'use strict';
   if (window.SMMA_REVIEW) return;
   var KEY = 'smma-review-out', NOT = /^(staff|assess|portal|home)$/, sending = false;
-  var NAMES = { notes: 'KS3 Theory', gtheory: 'GCSE Theory', theory: 'Harmony and Tonality tests', oola: 'Y13 OOLA', oola12: 'Y12 OOLA', oola13t: 'Y13 OOLA: cadences and intervals', puzzles: 'Interactive games',
-    dictation: 'Dictation', deepcuts: 'Music Krillion', live: 'Live quiz', vocab: 'Vocabulary games', compose: 'Composition planner', sectiona: 'A level Exam Trainer', gcseexam: 'GCSE Exam Trainer', essaybuilder: 'A level Exam Trainer: essays' };
+  var NAMES = { notes: 'KS3 Theory', gtheory: 'GCSE Theory', theory: 'Harmony and Tonality Tests', oola: 'Y13 OOLA', oola12: 'Y12 OOLA', oola13t: 'Y13 OOLA – Cadences and Intervals', puzzles: 'Interactive Games',
+    dictation: 'Dictation', deepcuts: 'Music Krillion', live: 'Live Quiz', vocab: 'Vocabulary Games', compose: 'Composition Planner', sectiona: 'A level Exam Trainer', gcseexam: 'GCSE Exam Trainer', essaybuilder: 'A level Exam Trainer: essays' };
 
   function tester() { var L = window.SMMA_MENU && window.SMMA_MENU.last, m = L && L[0]; return !!(m && m.isTest && !m.mirror); }
   function clean(s) { return String(s || '').replace(/[\u00a0\t ]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{2,}/g, '\n').trim(); }
