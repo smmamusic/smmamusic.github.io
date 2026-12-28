@@ -13,6 +13,12 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- crops.js adds these four; named here so they download alongside it, not after it -->
+<link rel="preload" as="script" href="areas.js">
+<link rel="preload" as="script" href="look.js">
+<link rel="preload" as="script" href="review.js">
+<link rel="preload" as="script" href="groups.js">
 <script>/* iPhone, iPad and Safari (22 Dec 2026): Apple blocks Google's hidden sign-in here, so on those devices the same app opens inside the
    school Google page (…/exec?g=app), where the sign-in works. Used only once this device has shown it needs it; ?host=0 turns it off. */
 window.SMMA_APPLE=(function(){var u=navigator.userAgent;return /iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&/Safari\//.test(u)&&!/Chrome|Chromium|CriOS|FxiOS|Edg|Firefox/.test(u))})();
@@ -81,7 +87,7 @@ window.SMMA_HOST=function(slug){try{localStorage.setItem('smma-host','1')}catch(
   var CFG = window.SMMA_CONFIG, url = CFG.execUrl;
   var A = document.getElementById('pageA'), B = document.getElementById('pageB');
   var cover = document.getElementById('cover'), bar = document.getElementById('bar');
-  var shown = null, pending = null, timer, coverUp = true, menuTried = false;
+  var shown = null, pending = null, timer, coverUp = true;
   var startMenu = CFG.start !== 'portal';
   var MKEY = 'smma-menu-v1';
 
@@ -186,7 +192,6 @@ window.SMMA_HOST=function(slug){try{localStorage.setItem('smma-host','1')}catch(
   // ---- the menu ----
   function cachedMenu() { try { return JSON.parse(localStorage.getItem(MKEY) || 'null'); } catch (x) { return null; } }
   function loadMenu() {
-    menuTried = true;
     var c = cachedMenu();
     if (c && c.m) { SMMA_MENU.draw(c.m, c.p, false); hideCover(); }
     var t0 = Date.now(), wait = setInterval(function () {
@@ -257,7 +262,6 @@ window.SMMA_HOST=function(slug){try{localStorage.setItem('smma-host','1')}catch(
   }
   // App opening on the portal: the games menu is fetched out of sight, so it is ready the moment a pupil asks for it.
   function warmMenu() {
-    menuTried = true;
     Promise.all([SMMA_API.call('getMenu'), SMMA_API.call('getPuzzleMenu').catch(function () { return null; })]).then(function (r) {
       var m = r[0], p = r[1] && !r[1].gate ? r[1] : null;
       if (coverUp && !shown && pending) swap(pending);   // signed in: the portal comes up even if it was slow to say it was ready

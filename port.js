@@ -130,6 +130,7 @@
       var out = src.replace(/<\?!=\s*include_\('Theme'\)\s*\?>/g, function () { n++; return th + LOOK; })
         .replace(/<\?!=\s*JSON\.stringify\(home\)\s*\?>/g, function () { n++; return home; });
       if (n !== 2 || out.indexOf('<?') >= 0) throw new Error('Part of the page is out of date');
+      out = out.replace(/<link [^>]*fonts\.googleapis\.com\/css2\?family=Montserrat[^>]*>\s*/, '');   // smma.css sets every font, so this one was fetched and never seen
       var m = /<head[^>]*>/i.exec(out); if (!m) throw new Error('Part of the page is out of date');
       return out.slice(0, m.index + m[0].length) + head + out.slice(m.index + m[0].length);
     }

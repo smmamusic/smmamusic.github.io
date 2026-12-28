@@ -109,8 +109,7 @@
   ].join('\n');
   (function () {
     if (document.getElementById('smma-home-css')) return;
-    var s = document.createElement('style'), f = document.createElement('link'); s.id = 'smma-home-css'; s.textContent = CSS;
-    f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..700&family=Hanken+Grotesk:wght@400..700&display=swap'; (document.head || document.documentElement).appendChild(f);
+    var s = document.createElement('style'); s.id = 'smma-home-css'; s.textContent = CSS;   // the fonts come from config.js
     (document.head || document.documentElement).appendChild(s);
   })();
 
@@ -168,7 +167,7 @@
 
   /* ---------- what each key stage has, grouped by what it is for ---------- */
   function stages(m, P, live) {
-    var out = [], games = m.games || [], lat = (m.lat && m.lat.games) || [], sets = (P && P.sets) || [], y = yearOf(m);
+    var out = [], games = m.games || [], lat = (m.lat && m.lat.games) || [], sets = (P && P.sets) || [];
     // each puzzle by its own name; a comment on the puzzles stands under the first
     var puzz = function (lvl) {
       var s = sets.filter(function (x) { return x.level === lvl; }); if (!s.length) return [];
@@ -315,6 +314,8 @@
       (m.dev ? '<div class="wrap mirror"><label for="devPick">See the app as a pupil</label><select id="devPick"><option value="">Off: my own view</option></select></div>' : '');
   }
 
+  var pupils = null;   // the mirror list, asked for once a visit rather than at every draw
+  function devPupils() { return pupils || (pupils = SMMA_API.call('devPupils').catch(function (e) { pupils = null; throw e; })); }
   function draw(m, P, live) {
     el = el || document.getElementById('menu');
     if (!m) return;
@@ -344,7 +345,7 @@
     theme(); measure(); X.mount(m, pick, live); foldSets(); heroPic(); lateSets();
     if (fk) { var k = el.querySelector('[data-k="' + fk + '"]'); if (k) k.focus(); }
     var dp = document.getElementById('devPick');
-    if (dp && window.SMMA_API) SMMA_API.call('devPupils').then(function (l) {
+    if (dp && window.SMMA_API) devPupils().then(function (l) {
       (l || []).filter(function (p) { return p.email; }).sort(function (a, b) { return (a.cls + a.name).localeCompare(b.cls + b.name); }).forEach(function (p) {
         var o = document.createElement('option'); o.value = p.email; o.textContent = (p.cls ? p.cls + ' · ' : '') + (p.name || p.email); dp.appendChild(o); });
     }).catch(function () {});
