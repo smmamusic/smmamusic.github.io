@@ -172,25 +172,28 @@
     ls(OUTBOX, box); flush();
     return Promise.resolve({ queued: true });
   }
+  // Taken out by what it is, not by its place: another open tab may have sent and removed the first item meanwhile
+  function same(a, b) { return a.at === b.at && a.fn === b.fn && JSON.stringify(a.args) === JSON.stringify(b.args); }
+  function find(b, item) { for (var i = 0; i < b.length; i++) if (same(b[i], item)) return i; return -1; }
   function flush() {
     if (flushing || !ready || !navigator.onLine) return;
     var box = ls(OUTBOX) || []; if (!box.length) return;
     flushing = true;
     var item = box[0];
     call.apply(null, [item.fn].concat(item.args)).then(function () {
-      var b = ls(OUTBOX) || []; b.shift(); ls(OUTBOX, b); flushing = false; flush();
+      var b = ls(OUTBOX) || [], i = find(b, item); if (i >= 0) { b.splice(i, 1); ls(OUTBOX, b); } flushing = false; flush();
     }, function (err) {
-      var b = ls(OUTBOX) || [], msg = String(err && err.message || err);
+      var b = ls(OUTBOX) || [], i = find(b, item), mine = b[i], msg = String(err && err.message || err);
       // Waiting for the pupil to sign in again: keep the answer and send it once they have (signing in calls flush)
       if (/not signed in/i.test(msg)) { flushing = false; return; }
       // The server refused it for good (e.g. time up, already answered): drop it, keep it in a log, move on.
       // An answer that simply could not reach the server is never dropped: it is kept and tried again.
-      if (/time is up|already|unknown question|not need|press start/i.test(msg) || (b[0] && b[0].tries >= 20 && !/no reply/i.test(msg))) {
-        var dead = ls(OUTBOX + ':failed') || []; dead.push({ item: b.shift(), error: msg, when: Date.now() }); ls(OUTBOX + ':failed', dead.slice(-50));
-        ls(OUTBOX, b); flushing = false; flush(); return;
+      if (/time is up|already|unknown question|not need|press start/i.test(msg) || (mine && mine.tries >= 20 && !/no reply/i.test(msg))) {
+        if (mine) { var dead = ls(OUTBOX + ':failed') || []; dead.push({ item: b.splice(i, 1)[0], error: msg, when: Date.now() }); ls(OUTBOX + ':failed', dead.slice(-50)); ls(OUTBOX, b); }
+        flushing = false; flush(); return;
       }
-      if (b[0]) { b[0].tries++; ls(OUTBOX, b); }
-      flushing = false; setTimeout(flush, Math.min(30000, 1000 * Math.pow(2, Math.min(15, (b[0] && b[0].tries) || 1))));
+      if (mine) { mine.tries++; ls(OUTBOX, b); }
+      flushing = false; setTimeout(flush, Math.min(30000, 1000 * Math.pow(2, Math.min(15, (mine && mine.tries) || 1))));
     });
   }
 

@@ -18,7 +18,7 @@
    (localStorage "lgLatOut:v1"): same server call (submitLat), same arguments, only as the same signed-in pupil. */
 (function(){
   var P=window.parent, inApp=false; try{ inApp=P!==window&&!!P.SMMA_OPEN&&P.location.origin===location.origin; }catch(e){}
-  var C=window.SMMA_CONFIG||{}, Q=new URLSearchParams(location.search), g=Q.get('g')||'lat', flushOnly=Q.get('flush')==='1';
+  var Q=new URLSearchParams(location.search), g=Q.get('g')||'lat', flushOnly=Q.get('flush')==='1';
   if(!/^(lat|k3[a-z]+)$/.test(g)) g='lat';
   var K='lgLatOut:v1', busy=0;
   window.smmaBusy=function(){ return busy>0; };
