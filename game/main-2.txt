@@ -9,7 +9,7 @@
         if(m.oola!==false) ex.push(row("oola","Y13 OOLA","Seven A level set works in 50 minutes. One sitting.",""));
         if(m.oola13t) ex.push(row("oola13t","Y13 OOLA – Cadences and Intervals","Theory only. Real set-work scores and recordings, typed answers, you mark your own. One hour, one sitting.",""));
         if(m.oola12) ex.push(row("oola12","Y12 OOLA","On Wenlock Edge and Psycho. Written answers, 55 minutes, one sitting.",""));
-        if(m.theory) ex.push(row("theory","Harmony and Tonality tests","Cadences, chords, keys and modes. Typed answers, 14 timed tests.",""));
+        if(m.theory) ex.push(row("theory","Harmony and Tonality Tests","Cadences, chords, keys and modes. Typed answers, 14 timed tests.",""));
         lvls.push({k:"alevel",tab:"A level",h:"A level",d:"Pearson Edexcel 9MU0",main:[row("dictation","Dictation","Melodic and rhythmic dictation, set out like Question 4.","")].concat(al.map(x=>row(x.id,name(x.title),x.work,prog(x)))),extra:ex}); }
       const yr=(String(m.year||m.cls||"").match(/\d+/)||[])[0], mine=yr?({7:"ks3",8:"ks3",10:"gcse",11:"gcse",12:"alevel",13:"alevel"})[yr]:"";
       let pick=VA?"":LS.get("menu-ks"); if(!lvls.some(l=>l.k===pick)) pick=(lvls.find(l=>l.k===mine)||lvls[0]||{}).k;
