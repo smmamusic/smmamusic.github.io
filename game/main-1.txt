@@ -156,6 +156,7 @@
   if(VIEW==="live"){ showLive(); } else if(GID==="oola"){ showOola(); } else if(!GID){ showMenu(); } else
   (function boot(n){ return run("getBoot",LS.get("pg-name"),LS.get("pg-class")).catch(e=>{ if(n>=4) throw e; $("#card").innerHTML='<p class="spin">Busy – trying again…</p>'; return new Promise(r=>setTimeout(r,1200*(n+1))).then(()=>boot(n+1)); }); })(0).then(b=>{
     D=b; me={email:b.email,name:b.name,cls:b.cls}; prog=b.progress||{}; document.body.classList.toggle("staff-view",!!b.staff); markCQ();
+    b.title=({riteofspring:"The Rite of Spring Listening Challenge",brandenburg:"Brandenburg Concerto No. 5 Listening Challenge",pine:"Back in the Day Listening Challenge"})[GID]||b.title;   // proper names (28 Dec 2026)
     $("#gTitle").textContent=String(b.title||"Set work").replace(/ Listening Challenge$/,""); $("#gSub").textContent=b.subtitle||""; document.title=b.title||document.title;
     if(b.locked) return showLocked(b.locked);   // key-stage lock (12 Nov 2026)
     if(b.needProfile) return showProfile(b,p=>{ $("#card").innerHTML='<p class="spin">Loading…</p>'; run("getBoot","","").then(b2=>{ if(b2.locked) return showLocked(b2.locked); D=b2; prog=b2.progress||{}; document.body.classList.toggle("staff-view",!!b2.staff); markCQ(); me={email:b2.email,name:b2.name||p.name,cls:b2.cls||p.cls}; start(); }).catch(e=>{$("#card").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'}) });
@@ -172,7 +173,7 @@
 
   // ---------- teacher: who is online ----------
   function showLive(){
-    document.querySelector(".stats").hidden=true; $("#gTitle").textContent="Who is online"; $("#gSub").textContent="SMMA Listening Games · refreshes every 20 seconds";
+    document.querySelector(".stats").hidden=true; $("#gTitle").textContent="Who is online"; $("#gSub").textContent="Listening Games · refreshes every 20 seconds";
     const ago=s=>s<60?"just now":(s<3600?Math.round(s/60)+" min ago":Math.round(s/3600)+" h ago");
     const tm=t=>new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
     const tag=p=>p.staff?' <span class="note">(staff)</span>':'';

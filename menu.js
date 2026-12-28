@@ -17,7 +17,9 @@
   function pc(x) { return Math.round((x || 0) * 100) + '%'; }
   function band(p) { return p >= 0.6875 ? ['ok', 'Strong'] : p >= 0.4875 ? ['mid', 'Growing'] : ['low', 'Focus']; }
   function fmtDate(iso) { if (!iso) return ''; var d = new Date(iso + 'T12:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); }
-  function short(t) { return String(t || '').replace(/ Listening Challenge$/, ''); }
+  // 28 Dec 2026: the server's short titles, given their proper names
+  var PROPER = { 'Rite of Spring': 'The Rite of Spring', 'Brandenburg': 'Brandenburg Concerto No. 5', 'Courtney Pine': 'Back in the Day' };
+  function short(t) { t = String(t || '').replace(/ Listening Challenge$/, ''); return Object.prototype.hasOwnProperty.call(PROPER, t) ? PROPER[t] : t; }
 
   /* ---------- styles: added after index.html's own, so the old games-menu styles there no longer apply ---------- */
   // 25 Dec 2026 redesign. Five text sizes only (--t1 to --t5). Titles in Bodoni Moda, the engraved face of printed scores and concert
@@ -202,7 +204,7 @@
         m.oola !== false ? card(g('oola'), 'Y13 OOLA', '', { meta: '50 minutes, in one sitting' }) : '',
         m.oola13t ? card(g('oola13t'), 'Y13 OOLA: cadences and intervals', '', { meta: '60 minutes, in one sitting' }) : '',
         m.oola12 ? card(g('oola12'), 'Y12 OOLA', '', { meta: '55 minutes, in one sitting' }) : '']),
-      group('Exam skills', '', [tr ? card(g(tr.id), tr.title, '', { meta: setworkMeta(m, tr, live), idle: !started(m, tr, live) }) : '', m.theory ? card(g('theory'), 'Harmony and tonality tests', '') : '', card(g('dictation'), 'Dictation', '')]),
+      group('Exam skills', '', [tr ? card(g(tr.id), tr.title, '', { meta: setworkMeta(m, tr, live), idle: !started(m, tr, live) }) : '', m.theory ? card(g('theory'), 'Harmony and Tonality Tests', '') : '', card(g('dictation'), 'Dictation', '')]),
       group('Practice games', 'Not part of your grade', [
         P && P.krillion ? card(P.krillion, 'Music Krillion', '') : '', ].concat(puzz('alevel'), live_))
     ] });
