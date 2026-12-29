@@ -52,17 +52,27 @@ function getGcseTheory() {
   const open = sits.filter(s => !gtOver_(s)).pop() || null;
   const res = s => { const x = scores[s.sid] || { right: 0, tries: 0, stage: 0 }; return { sid: s.sid, unit: s.unit, hol: s.hol, week: s.week, right: x.right, tries: x.tries, pct: x.tries ? x.right / x.tries : 0, stage: Math.max(s.stage, x.stage || 1) }; };
   const mode = u.rev ? 'rev' : u.before ? 'before' : 'week';
-  const mine = mode === 'week' ? sits.filter(s => s.week === week && s.mode !== 'Revision').pop() || null : null;
+  const mine = mode === 'week' ? sits.filter(s => s.week === week && (s.mode === 'Week' || s.mode === 'Holiday')).pop() || null : null;
   const cur = open || (mode === 'week' ? mine : null);
   const best = {}; if (mode === 'rev') sits.forEach(s => { const r = res(s); if (!r.tries) return; const b = best[s.unit] || (best[s.unit] = { best: 0, plays: 0 }); b.plays++; b.best = Math.max(b.best, r.pct); });
   return { title: GTH.title, mins: GTH.mins, maxQs: GTH.maxQs, name: who.name, cls: who.cls, email: who.email, isTest: isTest_(who.email), week: week, scale: scale_({ level: 'gcse' }), mode: mode, cohort: cohort,
     unit: cur ? { n: cur.unit, hol: cur.hol } : u.n ? { n: u.n, hol: !!u.hol } : null, before: u.before ? Utilities.formatDate(new Date(u.before), 'Europe/London', 'EEEE d MMMM yyyy') : '',
     started: !!cur, finished: !!(cur && gtOver_(cur)), sid: cur ? cur.sid : '', stage: cur ? cur.stage : 1,
     left: cur ? Math.max(0, Math.round((cur.start + GTH.mins * 60000 - Date.now()) / 1000)) : GTH.mins * 60,
-    result: cur && gtOver_(cur) ? res(cur) : null, best: best,
+    result: cur && gtOver_(cur) ? res(cur) : null, best: best, units: gtUnits_(cohort, week, mode === 'rev', sits, scores),
     history: sits.filter(s => gtOver_(s)).slice(-8).reverse().map(res) };
 }
-// n: the unit to play (revision only; in a teaching week the server decides)
+/* 19 Dec 2026 (Ngoni): every unit is listed. A unit opens on its Monday and shows a padlock until then; a pupil may try a locked unit
+   early once they have 80% or more (over at least 10 answers) on the unit before it. Year 11 (revision): every unit is open.
+   29 Dec 2026 (Ngoni): no padlocks. Every unit can be played now, ahead of its Monday; those goes are still saved as 'Early'. */
+const GT_MIN = 10;
+function gtUnits_(cohort, week, rev, sits, scores) {
+  const x = noteWms_(week), best = {};
+  sits.forEach(s => { const r = scores[s.sid]; if (!r || !r.tries) return; const b = best[s.unit] || (best[s.unit] = { best: 0, plays: 0 }); b.plays++; if (r.tries >= GT_MIN) b.best = Math.max(b.best, r.right / r.tries); });
+  return GT.plan().map((p, i, a) => { const o = rev ? 0 : GT.when(cohort, p.n), open = !!(rev || (o && o <= x)), b = best[p.n];
+    return { n: p.n, opens: o, open: open, early: !open, best: b ? b.best : null, plays: b ? b.plays : 0 }; });
+}
+// n: the unit to play (in a teaching week, 0 or this week's unit plays the week's own sitting; any other unit is practice or an early go)
 function startGcseTheory(n) {
   ksGate_('gcse');
   const who = pupil_('', ''); if (!who.email) throw new Error('Please sign in with your school Google account.');
@@ -71,9 +81,16 @@ function startGcseTheory(n) {
     const week = noteWeek_(), u = GT.unit(week, gtCohort_(who.email, week)) || { rev: 1 }, sits = gtSittings_(who.email);
     if (sits.some(s => !gtOver_(s))) return getGcseTheory();   // a sitting is already running: carry on with it
     let unit, mode;
-    if (u.rev) { unit = Math.round(Number(n)); if (!(unit >= 1 && unit <= GT.total)) throw new Error('Choose a unit first.'); mode = 'Revision'; }
+    const want = Math.round(Number(n)) || 0;
+    if (u.rev) { unit = want; if (!(unit >= 1 && unit <= GT.total)) throw new Error('Choose a unit first.'); mode = 'Revision'; }
+    else if (want && !(want === u.n && !u.hol && !sits.some(s => s.week === week && s.mode === 'Week'))) {   // 19 Dec 2026: any other unit – open (practice) or tried early
+      const x = gtUnits_(gtCohort_(who.email, week), week, false, sits, gtScores_(gtAnsTab_(who.email), who.email))[want - 1];
+      if (!x) throw new Error('Choose a unit first.');
+      if (!x.open && !x.early) throw new Error('Unit ' + want + ' opens on ' + Utilities.formatDate(new Date(x.opens), 'Europe/London', 'EEEE d MMMM') + '. Score 80% or more on unit ' + (want - 1) + ' to try it early.');
+      unit = want; mode = x.open ? 'Practice' : 'Early';
+    }
     else if (u.before) throw new Error('Your GCSE Theory course starts on ' + Utilities.formatDate(new Date(u.before), 'Europe/London', 'd MMMM yyyy') + '.');
-    else { if (sits.some(s => s.week === week && s.mode !== 'Revision')) return getGcseTheory(); unit = u.n; mode = u.hol ? 'Holiday' : 'Week'; }
+    else { if (sits.some(s => s.week === week && (s.mode === 'Week' || s.mode === 'Holiday'))) return getGcseTheory(); unit = u.n; mode = u.hol ? 'Holiday' : 'Week'; }
     gtSits_().appendRow([new Date(), who.email, who.name, who.cls, week, unit, mode, '', 1, Utilities.getUuid().slice(0, 13)]);
   } finally { lock.releaseLock(); }
   return getGcseTheory();
@@ -104,8 +121,8 @@ function gtNext(sid, stage, k) {
         const sg = gtSig_(b); if (seen.has(sg)) continue; seen.add(sg); asked.push(sg); got = { q: q, b: b };
       }
       if (!got) break;
-      const q = got.q, b = got.b, o = GT.options(b);
-      out.push({ tok: gtSign_({ q: q, s: s.sid, u: s.unit, st: n, t: Date.now() }), task: b.task, ask: b.ask, big: b.big || '', draw: b.draw || null, play: b.play || null, beat: b.beat || '', ear: b.ear || 0, long: b.long || 0, secs: b.secs, opts: o, stage: n });
+      const q = got.q, b = got.b, wi = WI.is(q.k), o = wi ? [] : GT.options(b);
+      out.push({ tok: gtSign_({ q: q, s: s.sid, u: s.unit, st: n, t: Date.now() }), task: b.task, ask: b.ask, big: b.big || '', draw: b.draw || null, play: b.play || null, beat: b.beat || '', ear: b.ear || 0, long: b.long || 0, secs: b.secs, opts: o, write: wi ? b.write : null, stage: n });
     }
     C.put(key, JSON.stringify(asked), 21600);
   } finally { lock.releaseLock(); }
@@ -114,10 +131,12 @@ function gtNext(sid, stage, k) {
 function gtMark_(tok, ans) {   // → { q, x (token), want, why, ok } or null
   const x = gtOpen_(tok); if (!x || !x.q || GT.kinds.concat(Object.keys(NT.gens)).indexOf(x.q.k) < 0) return null;
   let b; try { b = GT.build(x.q); } catch (e) { return null; }
+  if (WI.is(x.q.k)) { const r = String(ans == null ? '' : ans).slice(0, 300); return { x: x, b: b, want: b.say, why: b.why, ok: WI.ok(b, r), ans: WI.say(b, r), raw: r, wi: true }; }   // write-in (19 Dec 2026)
   const a = String(ans == null ? '' : ans).slice(0, 120); return { x: x, b: b, want: b.want, why: b.why, ok: a === b.want, ans: a };
 }
 // the verdict on one answer: nothing is saved here (submitGcseTheory saves, and marks every answer again)
-function gtCheck(tok, ans) { const m = gtMark_(tok, ans); if (!m) throw new Error('That question could not be checked.'); return { ok: m.ok, want: m.want, why: m.why }; }
+function gtCheck(tok, ans) { const m = gtMark_(tok, ans); if (!m) throw new Error('That question could not be checked.'); const r = { ok: m.ok, want: m.want, why: m.why };
+  if (m.wi) { r.marks = WI.marks(m.b, m.raw); r.cols = m.b.cols; r.rh = m.b.rh || null; } return r; }
 /* answers arrive in small batches: [{ tok, ans, secs }]. Each is marked again from its signed facts. */
 function submitGcseTheory(sid, items, stage) {
   ksGate_('gcse');
@@ -135,8 +154,9 @@ function submitGcseTheory(sid, items, stage) {
       rows.push([new Date(), who.email, who.name, who.cls, s.week, s.unit + (s.hol ? ' (holiday)' : ''), m.x.st, safe(m.b.task), txt(safe(m.b.desc || m.b.ask)), txt(safe(m.ans)) || '(none)', txt(safe(m.want)), m.ok ? 'Correct' : 'Not yet', Math.round(10 * Math.max(0, Math.min(600, Number(it.secs) || 0))) / 10, s.sid]); });
     if (rows.length) { const sh = sheet_(hub_(), gtAnsTab_(who.email), GT_ANS_HEAD), at = sh.getLastRow() + 1;
       sh.getRange(at, 5, rows.length, 1).setNumberFormat('@'); sh.getRange(at, 1, rows.length, GT_ANS_HEAD.length).setValues(rows); SpreadsheetApp.flush();
-      c.putAll(keys, 21600); }   // 29 Dec 2026: remembered only once written, so an answer sent again after a failed save is still saved
+      try { c.putAll(keys, 21600); } catch (e) {} }   // 29 Dec 2026: remembered only once written, so an answer sent again after a failed save is still saved
     const n = Math.max(1, Math.min(5, Math.round(Number(stage) || 1))); if (n > s.stage) hub_().getSheetByName('GCSE theory – sittings').getRange(s.row, 9).setValue(n);
+    if (rows.length) tlNote_();   // 29 Dec 2026: copied to Live responses within a minute (TheoryLive.gs)
     return { saved: rows.length, late: late };
   } finally { lock.releaseLock(); }
 }
