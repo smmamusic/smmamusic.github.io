@@ -1,4 +1,4 @@
-const CACHE = 'smma-shell-v38';
+const CACHE = 'smma-shell-v39';
 const SHELL = ['./', 'index.html', 'config.js', 'smma.css', 'trims.js', 'api.js', 'menu.js', 'crops.js', 'extras.js', 'areas.js', 'look.js', 'review.js', 'groups.js', 'lat.html', 'page.html', 'app.html', 'manifest.webmanifest', 'icon.svg', 'favicon.png', 'xmas.js'];
 
 self.addEventListener('install', e => {

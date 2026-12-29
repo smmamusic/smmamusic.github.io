@@ -1,7 +1,7 @@
 /* SMMA app ports (8 Dec 2026): Apps Script pages running from smmamusic.github.io.
-   <g>.html calls SMMA_PORT({ g, title, src, first, keep }). pages/<g>.txt is the Apps Script page, copied unchanged
+   <g>.html calls SMMA_PORT({ g, title, src, first, keep }). pages/<g>.txt is the Apps Script page, as copied
    (Apps Script version 166). It is drawn here with only the two values Apps Script wrote into it filled in:
-     <?!= include_('Theme') ?>        -> the Theme block (Theme.html; the same block notes.html carries)
+     <?!= include_('Theme') ?>        -> theme.js and theme.css (the house style, one copy for every page kept here)
      <?!= JSON.stringify(home) ?>     -> the web-app address from config.js (what siteLink_('home') gives)
    Before the page's own code, the bridge below runs:
    - google.script.run: each call goes, with the same arguments, through the app's data bridge (SMMA_API) to the same
@@ -13,10 +13,11 @@
    - 'smma-portal-ready' goes to the app once the page has drawn its first screen (the reply to a "first" call), or after 2.5 s;
    - links to other portal pages open in the app, in the same window; other sites open in a new tab.
    After the Theme block comes the app look: Montserrat, uppercase headings, gold #d4af37 on navy #0e1b33, Light / Dark / System kept.
-   After a change to one of these pages in Apps Script, copy it into pages/<g>.txt again and raise V. */
+   After a change to one of these pages in Apps Script, make the same change in pages/<g>.txt and raise V. Do not copy the whole page over it:
+   since 29 Dec 2026 theory, oola13t and puzzles hold repairs the Apps Script copies lack, and the first two share marker.js. */
 (function () {
-  var V = '20261229a';
-  var THEME_START = '<script>/* Light / Dark / System colour setting', THEME_END = '.lg-theme .lg-snd[aria-pressed=false]{color:var(--bad)}</style>\n';
+  var V = '20261229b';
+  var THEME = '<script src="theme.js?v=20261229a"><\/script>\n<link rel="stylesheet" href="theme.css?v=20261229a">\n';
 
   function bridge(O) {
     var P = window.parent, inApp = false; try { inApp = P !== window && !!P.SMMA_OPEN && P.location.origin === location.origin; } catch (e) {}
@@ -120,7 +121,6 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function get(u, mode) { return fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + V, { cache: mode || 'default' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }); }
-  function theme(mode) { return get('notes.html', mode).then(function (s) { var a = s.indexOf(THEME_START), b = a < 0 ? -1 : s.indexOf(THEME_END, a); if (b < 0) throw new Error('Part of the page is out of date'); return s.slice(a, b + THEME_END.length); }); }
 
   window.SMMA_PORT = function (o) {
     var C = window.SMMA_CONFIG || {}, tries = 0;
@@ -135,7 +135,7 @@
       var m = /<head[^>]*>/i.exec(out); if (!m) throw new Error('Part of the page is out of date');
       return out.slice(0, m.index + m[0].length) + head + out.slice(m.index + m[0].length);
     }
-    function load(mode) { return Promise.all([get('pages/' + o.g + '.txt', mode), theme(mode)]).then(function (t) { return fill(t[0], t[1]); }); }
+    function load(mode) { return get('pages/' + o.g + '.txt', mode).then(function (t) { return fill(t, THEME); }); }
     function write(html) { document.open(); document.write(html); document.close(); }
     function fail(e) {
       if (++tries < 3) return setTimeout(function () { load('reload').then(write, fail); }, 800 * tries);
