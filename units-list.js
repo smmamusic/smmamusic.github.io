@@ -1,6 +1,7 @@
 /* ================= Every unit, with padlocks (Ngoni, 19 Dec 2026) – KS3 Theory and GCSE Theory =================
    The server sends each unit as { n, opens, open, early, best, plays }. An open unit is a button. A locked unit shows a padlock and
-   the Monday it opens; if the pupil has scored 80% or more on the unit before it, it also offers "Attempt these questions today".
+   the Monday it opens. 29 Dec 2026 (Ngoni): the server now marks every unit still to come as early, so none has a padlock: each is a
+   button with the date it is taught.
    UL.html(units, { title: n => text, now: this week's unit, groups: [[first unit, heading], …] })   UL.wire(root, (n, early) => …) */
 const UL = (function () {
   // 22 Dec 2026 (Ngoni): test accounts have no padlocks, and tester.js gives them skip, go to and end. Never in the mirror view of a pupil.
@@ -22,8 +23,7 @@ const UL = (function () {
     const t = (window.H || String)(o.title(x.n)), score = x.best > 0 ? 'Best ' + Math.round(x.best * 100) + '%' : x.plays ? 'Played' : '';
     if (x.open) return '<button class="ub" type="button" data-u="' + x.n + '"><span class="un">' + x.n + '</span><span class="ut">' + t + (x.n === o.now ? ' <span class="chip">This week</span>' : '') + '</span><span class="us">' + (score || 'Open') + '</span></button>';
     const when = x.opens ? 'Opens ' + day(x.opens) : 'Opens soon';
-    if (x.early) return '<div class="ub lockd"><span class="un">' + LOCK + '<span class="sr">Locked</span></span><span class="ut">' + x.n + '. ' + t + '<small>' + when + '</small></span>' +
-      '<button class="btn ghost ue" type="button" data-e="' + x.n + '">Attempt these questions today</button></div>';
+    if (x.early) return '<button class="ub" type="button" data-e="' + x.n + '"><span class="un">' + x.n + '</span><span class="ut">' + t + (x.opens ? '<small>Taught from ' + day(x.opens) + '</small>' : '') + '</span><span class="us">' + (score || 'Open') + '</span></button>';
     return '<div class="ub lockd off"><span class="un">' + LOCK + '<span class="sr">Locked</span></span><span class="ut">' + x.n + '. ' + t + '<small>' + when + '</small></span></div>';
   }
   function html(units, o) {
@@ -31,7 +31,7 @@ const UL = (function () {
     units.forEach((x, i) => {
       if (o.groups) { let g = -1; o.groups.forEach((gr, k) => { if (x.n >= gr[0]) g = k; }); if (g !== gi) { gi = g; if (g >= 0) out += '<h3>' + o.groups[g][1] + '</h3>'; } }
       out += row(x, i ? units[i - 1].n : 0, o); });
-    return '<div class="ul">' + (units.some(x => !x.open) ? '<p class="note uln">Score 80% on a unit to open the next one early.</p>' : '') + out + '</div>';
+    return '<div class="ul">' + (units.some(x => !x.open && !x.early) ? '<p class="note uln">Score 80% on a unit to open the next one early.</p>' : '') + out + '</div>';
   }
   function wire(root, play) { root = root || document;
     root.querySelectorAll('[data-u]').forEach(b => { b.onclick = () => play(Number(b.dataset.u), false); });

@@ -71,7 +71,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{padding:6px 8px;b
 <script src="notes-draw.js?v=20261226a"></script>
 <script src="notes-writeui.js?v=20261219c"></script>
 <script src="theory-kit.js?v=20261229a"></script>
-<script src="units-list.js?v=20261226a"></script>
+<script src="units-list.js?v=20261229b"></script>
 <script src="notes-pages.js?v=20261219a"></script>
 <script>
 /* Note Names (Years 7 and 8), rebuilt for the SMMA Music app (8 Dec 2026) from NotesPage.html in Apps Script.
@@ -124,15 +124,14 @@ const gensOf=s=>s.gens||(s.kind==="read"?[["word",{c:["t"],min:s.min,max:s.max}]
 const norm=d=>{ if(d&&d.unit){ const u={y:d.unit.y,n:d.unit.n,hol:d.unit.hol}; d.info=NT.info(u); d.stages=NT.stages(u); d.startStage=Math.min(d.stages.length,d.unit.st||1); } return d; };
 const unitOf=d=>d.info||{title:"Treble clef note names",learn:["Spaces from the bottom: FACE in the space.","Lines from the bottom: Every Good Boy Deserves Football."]};
 function exampleOf(d){ const st=d.stages[Math.min(1,d.stages.length-1)], g=gensOf(st).find(x=>!(typeof WI!=="undefined"&&WI.is(x[0])))||gensOf(st)[0]; if(typeof WI!=="undefined"&&WI.is(g[0])) return null; for(let i=0;i<20;i++){ const b=NT.build(NT.make(g)); if(b.draw) return b; } return null; }
-/* 19 Dec 2026 (Ngoni): every unit of the course is listed. It opens on its Monday (a padlock until then); a pupil with 80% or more
-   on the unit before it may try a locked one early. Early goes and goes at open units are saved as their own sittings. */
+/* 19 Dec 2026 (Ngoni): every unit of the course is listed. 29 Dec 2026: every unit can be played now, ahead of its Monday. Early goes and goes at open units are saved as their own sittings. */
 function doneHtml(d){ const x=d.done; return x&&x.tries?`<div class="fb ok" style="margin:0 0 12px">Your last go: unit ${x.n}, ${NT.info({y:d.course||1,n:x.n}).title} · ${Math.round(x.pct*100)}% (${x.right} of ${x.tries})</div>`:""; }
 function allHtml(d){ return d.units&&d.units.length?`<p class="q" style="font-size:20px">All units</p>`+UL.html(d.units,{title:n=>NT.info({y:d.course||1,n:n}).title,now:d.unit&&!d.unit.hol?d.unit.n:0}):""; }
 function allWire(d){ UL.wire($("#card"),(n,e)=>kpick(d,n,e)); }
 function kpick(d,n,early){ norm(d); const u={y:d.course||1,n:n}, info=NT.info(u), x=(d.units||[]).find(z=>z.n===n)||{}, pg=NPG.own(u), P=pg.length?pg:NPG.back(u);
   WHERE="KS3 Theory – unit "+n; document.body.classList.remove("focus"); $("#fbar").hidden=true;
   $("#card").innerHTML=`<p class="q">Unit ${n}: ${H(info.title)}</p><div class="mn">${info.learn.map(t=>`<div>${H(t)}</div>`).join("")}</div>
-    ${early&&x.opens?`<p class="note">${n>1?`Unlocked early: you scored 80% or more on unit ${n-1}.`:"Unlocked early."}</p>`:""}
+    ${early&&x.opens?`<p class="note">Taught from ${UL.day(x.opens)}. You can play it now.</p>`:""}
     <p><b>${d.mins} minutes</b>, up to ${d.maxQs||60} questions.</p>
     <p><button class="btn" id="go" type="button">${early?"Attempt these questions today":`Start my ${d.mins} minutes`}</button> ${P.length?'<button class="btn ghost" id="pgs" type="button">Read the ideas first</button> ':""}<button class="btn ghost" id="bk" type="button">Choose another unit</button></p>`;
   const go=()=>{ ac(); $("#card").innerHTML='<p class="note">Starting…</p>'; run("startNotesUnit",n).then(r=>{ N=r; norm(r); r.started&&!r.finished?game(r):r.finished?result(r):intro(r); }).catch(fail); };

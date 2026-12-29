@@ -73,7 +73,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{padding:6px 8px;b
 <script src="notes-draw.js?v=20261226a"></script>
 <script src="notes-writeui.js?v=20261219c"></script>
 <script src="theory-kit.js?v=20261229a"></script>
-<script src="units-list.js?v=20261226a"></script>
+<script src="units-list.js?v=20261229b"></script>
 <script src="notes-pages.js?v=20261219a"></script>
 <script src="gt-pages.js?v=20261219a"></script>
 <script>
@@ -120,7 +120,7 @@ function shell(){ WHERE="GCSE Theory – start"; document.body.classList.remove(
 // before the course starts (Year 10, until 4 January 2027)
 function before(d){ shell(); const u={n:1};
   $("#sub").textContent="";
-  $("#card").innerHTML=`<p class="q">Your GCSE Theory course starts on ${dd(d.before)}.</p>
+  $("#card").innerHTML=`<p class="q">Your GCSE Theory course starts on ${dd(d.before)}. You can play any unit now.</p>
     <p><button class="btn" type="button" id="pgs">Read week 1’s new ideas</button> <a class="btn ghost" href="${esc(HOME)}">Back to the games</a></p>${allHtml(d)}${d.isTest?pvHtml(d):""}`;
   $("#pgs").onclick=()=>GTP.show(GTP.own(u),{chip:"New idea",label:"Done",go:()=>before(d)},()=>before(d)); allWire(d); pvWire(d); }
 
@@ -147,13 +147,12 @@ function units(d){ shell(); WHERE="GCSE Theory – revision";
   $("#card").innerHTML=`<p class="q">Choose a unit to revise.</p>
     ${UL.html(d.units||plan.map(p=>({n:p.n,open:true,best:(b[p.n]||{}).best,plays:(b[p.n]||{}).plays})),{title:n=>GT.info(n).title,groups:TERMS})}${d.isTest?pvHtml(d):""}${histHtml(d)}`;
   UL.wire($("#card"),(n,e)=>unitPick(d,n,e)); pvWire(d); }
-/* 19 Dec 2026 (Ngoni): every unit is listed under the week's own one. It opens on its Monday (a padlock until then);
-   a pupil with 80% or more on the unit before it may try a locked one early. */
+/* 19 Dec 2026 (Ngoni): every unit is listed under the week's own one. 29 Dec 2026: every unit can be played now, ahead of its Monday. */
 function allHtml(d){ return d.units&&d.units.length?`<p class="q" style="font-size:20px">All units</p>`+UL.html(d.units,{title:n=>GT.info(n).title,now:d.unit&&!d.unit.hol?d.unit.n:0,groups:TERMS}):""; }
 function allWire(d){ UL.wire($("#card"),(n,e)=>unitPick(d,n,e)); }
 function unitPick(d,n,early){ shell(); const u={n:n}, info=unitOf(u), P=pagesFor(u), x=(d.units||[])[n-1]||{};
   $("#card").innerHTML=`<p class="q">Unit ${n}: ${H(info.title)}</p><div class="mn">${info.learn.map(x=>`<div>${H(x)}</div>`).join("")}</div>
-    ${early&&x.opens?`<p class="note">${n>1?`Unlocked early: you scored 80% or more on unit ${n-1}.`:"Unlocked early."}</p>`:""}
+    ${early&&x.opens?`<p class="note">Taught from ${UL.day(x.opens)}. You can play it now.</p>`:""}
     <p><b>${d.mins} minutes</b>, up to ${d.maxQs} questions.</p>
     <p><button class="btn" id="go" type="button">${early?"Attempt these questions today":`Start my ${d.mins} minutes`}</button> ${P.list.length?`<button class="btn ghost" id="pgs" type="button">Read the ideas first</button> `:""}<button class="btn ghost" id="bk" type="button">Choose another unit</button></p>`;
   $("#go").onclick=()=>start(d,n); $("#bk").onclick=()=>d.mode==="rev"?units(d):draw(N||d);
