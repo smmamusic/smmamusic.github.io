@@ -14,14 +14,14 @@
 html.light,html.light body{background:#d3d8e0;color:#1f2937}</style>
 </head>
 <body>
-<script src="trims.js?v=20261226c"></script>
+<script src="trims.js?v=20261229a"></script>
 <script>
 /* SMMA app port host (8 Dec 2026): app.html?g=<page>
    Runs these Apps Script pages from smmamusic.github.io inside the app, so they open on every device without a
    script.google.com frame:
    - kept here (pages/<g>.txt is the Apps Script page, unchanged, as of Apps Script version 166):
        oola13t (Oola13Page.html), oola12 (Oola12Page.html), theory (TheoryPage.html), puzzles (PuzzlesPage.html), compose (ComposePage.html).
-     The two values Apps Script wrote into them are filled in here: the Theme include (the same Theme block notes.html
+     The two values Apps Script wrote into them are filled in here: the Theme include (theme.js and theme.css: what notes.html
      carries, read from there) and HOME (the web-app address, as siteLink_('home') gives while SITE.url is empty).
      After a change to one of those pages in Apps Script, copy the page into pages/<g>.txt again and raise V.
    - drawn by Apps Script on each visit (smmaAppPage, as page.html does): vocab and live, whose pages live in Drive so
@@ -35,7 +35,7 @@ html.light,html.light body{background:#d3d8e0;color:#1f2937}</style>
   try { if (P !== window && P.location.origin === location.origin && P.SMMA_API && P.SMMA_OPEN) API = P.SMMA_API; } catch (e) {}
   if (!API) { location.replace('./'); return; }   // opened on its own: go through the app
 
-  var V = '20261208a';
+  var V = '20261229b';
   var LOCAL = { oola13t: 'Y13 OOLA – Cadences and Intervals', oola12: 'Y12 OOLA', theory: 'Harmony and Tonality Tests',
     puzzles: 'Interactive Games', compose: 'GCSE Composition Planner' };
   var C = P.SMMA_CONFIG || {}, q = {};
@@ -122,15 +122,8 @@ html.light,html.light body{background:#d3d8e0;color:#1f2937}</style>
   }
 
   function get(u) { return fetch(u + '?v=' + V).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }); }
-  // Theme.html from Apps Script, as notes.html carries it (identical, checked 8 Dec 2026)
-  var T0 = '<script>/* Light / Dark / System colour setting', T1 = '.lg-theme .lg-snd[aria-pressed=false]{color:var(--bad)}</style>\n';
-  function theme() {
-    return get('notes.html').then(function (s) {
-      var a = s.indexOf(T0), b = a < 0 ? -1 : s.indexOf(T1, a);
-      if (b < 0) throw new Error('Theme not found');
-      return s.slice(a, b + T1.length);
-    });
-  }
+  // Theme.html from Apps Script is theme.js and theme.css here, one copy for every page kept here
+  var THEME = '<script src="theme.js?v=20261229a"><\/script>\n<link rel="stylesheet" href="theme.css?v=20261229a">\n';
   function fill(src, th) {
     var home = JSON.stringify(C.execUrl || '').replace(/</g, '\\u003c');
     var out = src.replace(/<\?!=\s*include_\('Theme'\)\s*\?>/g, function () { return th; })
@@ -149,7 +142,7 @@ html.light,html.light body{background:#d3d8e0;color:#1f2937}</style>
   }
 
   if (LOCAL[g] && Object.keys(q).length === 1) {
-    Promise.all([get('pages/' + g + '.txt'), theme()]).then(function (t) { return fill(t[0], t[1]); })
+    get('pages/' + g + '.txt').then(function (t) { return fill(t, THEME); })
       .then(function (html) { write(html, LOCAL[g]); }, function () { return server(); })
       .catch(fail);
   } else server().catch(fail);

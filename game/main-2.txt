@@ -205,11 +205,11 @@
       // A level (Ngoni, 12 Dec 2026): read: -1 in exam.json = the pupil controls the extract (play, pause, replay at will), as in the A level exam.
       if(+part.read<0){ run("getExamAudio",id,pid).then(src=>{ a.src=src; a.controls=true; a.style.display="block"; a.style.width="100%"; b.style.display="none"; st.textContent="Play, pause and replay the extract as often as you need."; document.querySelectorAll(".xplay").forEach(x=>x.disabled=false); })
         .catch(()=>{ document.querySelectorAll(".xplay").forEach(x=>x.disabled=false); b.textContent="Load the extract"; }); return; }
-      const wait=(sec,label,then)=>{ let t=sec; st.textContent=label+" "+mmss(t); xTimer=setInterval(()=>{ t--; if(t<=0){ clearInterval(xTimer); xTimer=null; then(); } else st.textContent=label+" "+mmss(t); },1000); };
+      const wait=(sec,label,then)=>{ let t=sec; st.textContent=label+" "+mmss(t); xTimer=setInterval(()=>{ if(!document.body.contains(st)){ xStop(); return; } t--; if(t<=0){ clearInterval(xTimer); xTimer=null; then(); } else st.textContent=label+" "+mmss(t); },1000); };
       const play=n=>{ st.textContent="Playing "+n+" of "+XPLAYS+"…"; a.currentTime=0; a.play().catch(()=>{ st.textContent="Tap the page, then press Play again."; });
         a.onended=()=>{ if(n>=XPLAYS){ st.textContent="The extract has been played "+XPLAYS+" times."; document.querySelectorAll(".xplay").forEach(x=>x.disabled=false); return; }
           wait(+part.gap||xGap(mk),"Playing "+(n+1)+" of "+XPLAYS+" starts in",()=>play(n+1)); }; };
-      run("getExamAudio",id,pid).then(src=>{ a.src=src; b.style.display="none"; wait(+part.read||xRead(mk),"Reading time – the extract starts in",()=>play(1)); })
+      run("getExamAudio",id,pid).then(src=>{ if(!document.body.contains(a)) return; a.src=src; b.style.display="none"; wait(+part.read||xRead(mk),"Reading time – the extract starts in",()=>play(1)); })
         .catch(()=>{ document.querySelectorAll(".xplay").forEach(x=>x.disabled=false); b.textContent="Play the extract (four times)"; }); }));
     $("#xBack").addEventListener("click",()=>{ xStop(); const s=$("#examSlot"); if(s) s.scrollIntoView({behavior:"smooth",block:"start"}); });
     $("#xSend").addEventListener("click",()=>{ const ans={}; q.parts.forEach(p=>{ const v=p.opts?[...document.querySelectorAll(`[data-xm="${p.id}"] input:checked`)].map(x=>x.value).join(" | "):p.essay?(document.querySelector(`[data-xe="${p.id}"]`).value||"").trim():tyRead("x-"+id+"-"+p.id); if(v) ans[p.id]=v; });

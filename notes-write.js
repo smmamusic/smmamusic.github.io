@@ -73,7 +73,7 @@ const WI = (function () {
     wcinv: p => tries(() => { const f = ri(p.lo, p.hi), m = rnd(p.m || ['maj']), g = rnd(p.g || [0, 3, 4]), s = p.sev && g === 4 && Math.random() < 0.4 ? 1 : 0, i = ri(0, Math.min(p.inv == null ? 2 : p.inv, s ? 3 : 2)), c = rnd((p.c || ['t', 'b']).filter(x => BASE[x] != null));
       return Math.abs(f) <= 6 && !wild(kchord(f, m, g, s)) ? { c: c, f: f, m: m, g: g, i: i, s: s } : null; }),
     wcad: p => tries(() => { const f = p.f ? rnd(p.f) : ri(p.lo, p.hi), m = p.f ? 'maj' : rnd(p.m || ['maj']), prog = !!p.prog, t = prog ? '' : rnd(p.t || ['perfect', 'imperfect', 'plagal', 'interrupted']), x = prog ? ri(0, PROGS[m].length - 1) : ri(0, CADS[t].length - 1);
-      return Math.abs(f) <= 5 ? { f: f, m: m, t: t, x: x, c: rnd(['t', 'b']) } : null; }),
+      return Math.abs(f) <= 5 && !(m === 'min' && f > 4) ? { f: f, m: m, t: t, x: x, c: rnd(['t', 'b']) } : null; }),
     wtrans: p => tries(() => { const x = rnd(p.x || [0, 1, 2]), dir = p.dir || 'up', k = rnd(p.len || [1]), I = INST[x], sg = dir === 'up' ? 1 : -1; let d = BASE.t + ri(dir === 'up' ? -2 : 3, dir === 'up' ? 4 : 8); const ns = [];
       for (let i = 0; i < k; i++) { if (i) d += rnd([-2, -1, -1, 1, 1, 2]); ns.push({ d: d, a: rnd([0, 0, 0, 0, 1, -1]) }); }
       const out = ns.map(n => step(n, sg * I[1], sg * I[2])); return ns.concat(out).every(n => P('t', n) >= -3 && P('t', n) <= 11) && !wild(ns.concat(out)) && !odd(ns.concat(out)) ? { x: x, dir: dir, ns: ns.map(n => [n.d - BASE.t, n.a]) } : null; }),
@@ -150,10 +150,10 @@ const WI = (function () {
         write: { mode: 'acc', st: 0, cols: ns.map((x, i) => i), tools: [1, -1].concat(ns.some(n => Math.abs(n.a) === 2) ? [2, -2] : []) }, secs: 44, say: ns.map(nm).join(' '), why: name + ': ' + ns.map(nm).join(' ') + ' (' + SCX[q.t] + ').', desc: clefW(q.c) + ': ' + name };
       return { task: 'Scales', ask: 'Write the missing notes of ' + name + ', going up.', cols: q.x.map(i => [ns[i]]), mk: 'pitch', draw: { staves: [st(q.c, q.f || 0, ns.map((n, i) => ({ n: q.x.indexOf(i) >= 0 ? [] : [n] })))] },
         write: { mode: 'notes', st: 0, cols: q.x.slice(), max: 1, lo: -3, hi: 12, tools: q.f != null ? KSN : T1 }, secs: 30 + 10 * q.x.length, why: name + ': ' + ns.map(nm).join(' ') + ' (' + SCX[q.t] + ').', desc: clefW(q.c) + ': ' + name + ', missing ' + q.x.map(i => i + 1).join(', ') }; },
-    wrhy: q => { const want = q.need === 1.5 ? ['q.'] : q.need === 3 ? ['q.', 'q.'] : q.need === 2 ? ['h'] : q.need === 0.5 ? ['e'] : ['q'], comp = /\/8$/.test(q.ts);
+    wrhy: q => { const want = q.need === 1.5 ? ['q.'] : q.need === 3 ? ['q.', 'q.'] : q.need === 2 ? ['h'] : q.need === 0.5 ? ['e'] : ['q'], comp = /\/8$/.test(q.ts), u = comp ? 2 : 1, w = comp ? 'quaver' : 'beat', given = tlen(q.g) * u, need = q.need * u;
       const vals = (comp ? ['q.', 'q', 'e', 's', 're'] : ['h', 'q.', 'q', 'e', 's', 'rq', 're']).filter(v => RV[v] <= q.need + 0.01);
       return { task: 'Completing a bar', ask: 'This bar is in ' + q.ts + '. Add notes or rests to complete it.', cols: [], rh: want, need: q.need, mk: 'rhy', draw: { rh: q.g, tsig: q.ts }, beat: q.g,
-        write: { mode: 'rhy', vals: vals, ts: q.ts }, secs: 32, say: want.map(v => RN_[v]).join(', '), why: 'A bar of ' + q.ts + ' holds ' + (comp ? q.ts.split('/')[0] + ' quavers' : q.ts.split('/')[0] + ' crotchet beats') + '. The notes given add up to ' + fr(tlen(q.g)) + ' beat' + (tlen(q.g) === 1 ? '' : 's') + ', so ' + fr(q.need) + (q.need === 1 ? ' more beat is' : ' more beats are') + ' needed: for example ' + want.map(v => 'a ' + RN_[v]).join(' and ') + '.', desc: q.ts + ': ' + q.g + ' + ' + fr(q.need) + ' beats' }; }
+        write: { mode: 'rhy', vals: vals, ts: q.ts }, secs: 32, say: want.map(v => RN_[v]).join(', '), why: 'A bar of ' + q.ts + ' holds ' + (comp ? q.ts.split('/')[0] + ' quavers' : q.ts.split('/')[0] + ' crotchet beats') + '. The notes given add up to ' + fr(given) + ' ' + w + (given === 1 ? '' : 's') + ', so ' + fr(need) + ' more ' + w + (need === 1 ? ' is' : 's are') + ' needed: for example ' + want.map(v => 'a ' + RN_[v]).join(' and ') + '.', desc: q.ts + ': ' + q.g + ' + ' + fr(need) + ' ' + w + (need === 1 ? '' : 's') }; }
   };
   const kinds = Object.keys(B);
   const is = k => kinds.indexOf(k) >= 0;

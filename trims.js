@@ -41,6 +41,13 @@
     [D_, "': first attempts <b>' + got + ' out of ' + out + '</b>.'", "': <b>' + got + ' of ' + out + '</b>'"],
     [D_, "'<p class=\"note\">' + B.total + (B.total === 1 ? ' pupil' : ' pupils') + ' on this board.</p>'", "''"],
     [D_, 'Only your first attempt at each question counts (this week: first attempts since Monday). The top 10 are shown, plus your own place.', 'First attempts only.'],
+    // Dictation: a playing cut short (another app opened, the names ticked) no longer leaves Play stuck and the answers locked.
+    // All five go together, so they are made only if the page has every one
+    [D_, [["playing = []; timers.forEach(clearTimeout); timers = []; }", "playing = []; timers.forEach(clearTimeout); timers = []; playOver(); }\n  // the end of a playing, whether it ran out or was stopped (another app opened, the rhythm clapped): the Play button and the answer pad always come back\n  var OVER = null; function playOver() { var f = OVER; OVER = null; if (f) f(); }"],
+      ["c.plays++; btn.disabled = true; btn.textContent = 'Playing…';\n    timers.push(setTimeout(function () {\n      if (S.cur !== c) return; c.heard = true;", "c.plays++; c.on = true; btn.disabled = true; btn.textContent = 'Playing…';\n    OVER = function () {\n      c.on = false; if (S.cur !== c) return; c.heard = true; btn = $('#play') || btn;"],
+      ["pad.classList.remove('locked');\n    }, (t - a.currentTime) * 1000 + 200));", "pad.classList.remove('locked');\n    };\n    timers.push(setTimeout(playOver, (t - a.currentTime) * 1000 + 200));"],
+      ["id=\"play\"' + (c.maxPlays && c.plays >= c.maxPlays ? ' disabled'", "id=\"play\"' + (c.on || c.maxPlays && c.plays >= c.maxPlays ? ' disabled'"],
+      ["var playLbl = c.maxPlays ?", "var playLbl = c.on ? 'Playing…' : c.maxPlays ?"]]],
     // Vocabulary: the app's own bar and title, and the games by name
     [/^vocab$/, '<header><div class="row"><h1>GCSE Music <span>Vocabulary</span> Games</h1>', '<div class="smma-bar"><div class="in"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy"></div></div><header hidden style="display:none"><div class="row">'],
     [/^vocab$/, '<main>\n<div class="label">Element (MADTSHIRT)</div>', '<main>\n<h1>Vocabulary</h1>\n<div class="label">Element</div>'],
@@ -97,5 +104,6 @@
     [/^sectiona$/, "$('#asb').innerHTML=(`<button type=\"button\" class=\"asw\"", "$('#asb').innerHTML=(HOME?`<a class=\"fback\" href=\"${esc(HOME)}\">Home</a>`:'')+(`<button type=\"button\" class=\"asw\""],
     [/^home$/, 'The list is at the top of the Staff area', 'Open Pupils to see the list']
   ];
-  window.SMMA_TRIM = function (g, html) { try { T.forEach(function (t) { if (t[0].test(g || 'home')) html = html.split(t[1]).join(t[2]); }); } catch (e) {} return html; };
+  window.SMMA_TRIM = function (g, html) { try { T.forEach(function (t) { if (!t[0].test(g || 'home')) return; var all = Array.isArray(t[1]) ? t[1] : [[t[1], t[2]]];
+    if (all.length > 1 && !all.every(function (p) { return html.indexOf(p[0]) >= 0; })) return; all.forEach(function (p) { html = html.split(p[0]).join(p[1]); }); }); } catch (e) {} return html; };
 })();

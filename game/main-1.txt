@@ -18,8 +18,9 @@
   // is closed, the connection drops or Google is busy, it is sent again automatically the next time this pupil opens the games on
   // this device (only ever as the same signed-in pupil). Each answer carries its own id, so a resent answer is never saved twice.
   const OUTK="lgOut:v1", OUT_ERR=/network|http|connection|timed? ?out|too many|quota|busy|unavailable|try again|internal|lock|server error|failed to fetch|exceeded/i;
-  const outGet=()=>{ try{ const o=JSON.parse(localStorage.getItem(OUTK)||"[]"); return Array.isArray(o)?o:[]; }catch(e){ return []; } };
-  const outPut=o=>{ try{ localStorage.setItem(OUTK,JSON.stringify(o.slice(-400))); }catch(e){} };
+  let OUT_MEM=null;   // storage full: answers wait here instead, so they are still sent again while the page is open
+  const outGet=()=>{ if(OUT_MEM) return OUT_MEM.slice(); try{ const o=JSON.parse(localStorage.getItem(OUTK)||"[]"); return Array.isArray(o)?o:[]; }catch(e){ return []; } };
+  const outPut=o=>{ o=o.slice(-400); try{ localStorage.setItem(OUTK,JSON.stringify(o)); OUT_MEM=null; }catch(e){ OUT_MEM=o; } };
   const outAdd=x=>{ const o=outGet(); o.push(x); outPut(o); };
   const outDel=rid=>outPut(outGet().filter(x=>x.rid!==rid));
   const newRid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);

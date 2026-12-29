@@ -1,7 +1,12 @@
-          if(local){ right+=local.got/local.marks; FB.test={right,done:qi+1,n:Q.length}; fbar(); paint(local); window.lgChime&&lgChime(local.ok);
-            go(0).then(r=>{ const sg=r.got!==undefined?r.got/(r.marks||1):(r.ok?1:0); if(!r.already&&sg!==local.got/local.marks){ right+=sg-local.got/local.marks; FB.test={right,done:Math.max(qi+1,FB.test.done),n:Q.length}; fbar(); if(i===qi&&$("#tf")) paint(r); } })
-              .catch(e=>{ const f=$("#tf"), msg=String(e&&e.message||e); if(f&&i===qi) f.insertAdjacentHTML("beforeend",(me.email&&OUT_ERR.test(msg))?'<p class="note">Your answer is kept on this device and is being sent again automatically.</p>':'<p class="err">Not saved: '+esc(msg)+'</p>'); });
-          } else { $("#tf").innerHTML='<p class="spin">Checking…</p>'; go(0).then(r=>{ if(r.id&&r.id!==q.id) return; if(r.queued){ $("#tf").innerHTML='<div class="feedback ok"><b>Saved – marking shortly.</b>Your answer is safe; the mark will appear in your results soon.</div><p><button class="btn" id="tn" type="button">Next</button></p>'; $("#tn").addEventListener("click",()=>{i++;next()}); return; } if(!r.already) right+=r.got!==undefined?r.got/(r.marks||1):(r.ok?1:0); FB.test={right,done:qi+1,n:Q.length}; fbar(); paint(r); window.lgChime&&lgChime(r.ok); }).catch(e=>{$("#tf").innerHTML='<p class="err">'+esc(e.message||e)+'</p>'}); } };
+          const nextB='<p><button class="btn" id="tn" type="button">Next</button></p>', onNext=()=>$("#tn").addEventListener("click",()=>{i++;next()});
+          tf.innerHTML='<p class="spin">Checking…</p>';
+          go(0).then(r=>{ if(r.id&&r.id!==q.id) return;
+            if(r.queued){ if(here()){ tf.innerHTML='<div class="feedback ok"><b>Saved – marking shortly.</b>Your answer is safe; the mark will appear in your results soon.</div>'+nextB; onNext(); } return; }
+            if(!r.already) right+=r.got!==undefined?r.got/(r.marks||1):(r.ok?1:0); if(!here()) return;
+            FB.test={right,done:qi+1,n:Q.length}; fbar(); paint(r); window.lgChime&&lgChime(r.ok); })
+            .catch(e=>{ if(!here()) return; const msg=String(e&&e.message||e);   // kept on this device: carry on; not saved: the same question opens again
+              if(kept(msg)){ tf.innerHTML='<p class="note">Your answer is kept on this device and is being sent again automatically.</p>'+nextB; onNext(); return; }
+              tf.innerHTML='<p class="err">Your answer did not save ('+esc(msg)+'). Try again.</p>'; document.querySelectorAll(".opt,#ts,[data-tb=ta]").forEach(b=>b.disabled=false); }); };
         if(q.typed){ const gv=()=>{const v=tyRead("ta"); if(v) send(v);}; $("#ts").addEventListener("click",gv); tyWire("ta",gv); }
         else document.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>send(+b.dataset.i)));
         // 16 Dec 2026 (Ngoni): show each question as written in the bank – the server's copy has its bar numbers taken out ("Compare the melody in this extract with in this extract")
@@ -227,6 +232,7 @@ ${old?`<p class="note" style="margin:10px 0 0">These scores still count. Open Se
   const LQ_GAMES=["pathetique"];
   const isTimed=q=>q.time>0&&q.phase!=="I do"&&q.phase!=="We do";
   function lqStop(){ if(!lcur) return; clearInterval(lcur.tick); clearInterval(lcur.gapT); clearInterval(lcur.liveT); lAudio.onended=null; lAudio.pause(); }
+  new MutationObserver(()=>{ if(lcur&&!$("#card #lqPrev,#card #lqBack")) lqStop(); }).observe($("#card"),{childList:true});   // leaving a lesson question stops its clip and its timer
   function lessonHook(){
     if(LQ_GAMES.indexOf(GID)<0) return;
     run("getLessonBoot").then(b=>{ const was=!!LQ; LQ=b&&b.available?b:null; document.body.classList.toggle("lq-staff",!!(LQ&&LQ.staff)); renderLessonSlot(); if(was&&!LQ&&lcur){ lqStop(); lcur=null; start(); } }).catch(()=>{});
@@ -272,7 +278,7 @@ ${old?`<p class="note" style="margin:10px 0 0">These scores still count. Open Se
   function lqAudio(id){ if(!lqAud[id]) lqAud[id]=run("getLessonAudio",id).catch(e=>{ delete lqAud[id]; throw e; }); return lqAud[id]; }
   const PH={"I do":"ph-i","We do":"ph-w","You do":"ph-y","Retrieval":"ph-r","Exit":"ph-x"};
   const PHNOTE={"I do":"Your teacher will model this one. Watch, listen, then answer.","We do":"Answer on your mini whiteboard first. Boards up together, then answer here.","You do":"On your own. The timer starts when you press Start.","Retrieval":"On your own, from memory.","Exit":"On your own. Two plays only."};
-  function renderLQ(){
+  function renderLQ(){ phoneTop();
     lqStop();
     const L=lcur.list; if(lcur.pos>=L.length) return lqSetEnd();
     const q=L[lcur.pos], prev=LA[q.id], youN=L.filter(x=>x.phase==="You do"), yi=youN.indexOf(q);
@@ -347,7 +353,8 @@ ${old?`<p class="note" style="margin:10px 0 0">These scores still count. Open Se
     if(LQ.staff){ const ok=picks.length===q.answer.length&&picks.every((v,k)=>v===q.answer[k]); return lqDone(q,picks,{ok,answer:q.answer,exp:q.exp},timedOut); }
     $("#lqFb").innerHTML='<p class="spin">Saving…</p>';
     const send=n=>run("submitLesson",q.id,picks,secs,!!timedOut).catch(e=>{ if(n<3) return new Promise(r=>setTimeout(r,2000)).then(()=>send(n+1)); throw e; });
-    send(0).then(r=>lqDone(q,picks,r,timedOut)).catch(e=>{ lcur.done=false; document.querySelectorAll("#card .opt").forEach(b=>b.disabled=false); $("#lqSub").disabled=!lcur.sel.size; $("#lqFb").innerHTML='<p class="err">Your answer did not save ('+esc(e.message||e)+'). Press Submit again.</p>'; });
+    const L0=lcur, on=()=>lcur===L0&&lcur.list[lcur.pos]===q&&$("#lqFb");   // the pupil may have skipped on while it was saving
+    send(0).then(r=>{ if(on()) lqDone(q,picks,r,timedOut); else LA[q.id]={picks,answer:r.answer,exp:r.exp,ok:r.ok}; }).catch(e=>{ if(!on()) return; lcur.done=false; document.querySelectorAll("#card .opt").forEach(b=>b.disabled=false); $("#lqSub").disabled=!lcur.sel.size; $("#lqFb").innerHTML='<p class="err">Your answer did not save ('+esc(e.message||e)+'). Press Submit again.</p>'; });
   }
   function lqDone(q,picks,r,timedOut){
     if(!LQ.staff) LA[q.id]={picks,answer:r.answer,exp:r.exp,ok:r.ok};

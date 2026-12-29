@@ -76,9 +76,9 @@ h1{margin:0 0 4px;font-size:30px}h2{margin:0 0 6px;font-size:22px}.note{color:va
 </head>
 <body>
 <div class="top"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.remove()"><div class="t" id="tt">Interactive Games</div></div>
-<div class="wrap"><div id="app" class="panel">Loading…</div></div>
+<div class="wrap" role="main"><div id="app" class="panel">Loading…</div></div>
 <div class="toast" id="toast"></div>
-<input id="kin" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-hidden="true">
+<input id="kin" autocomplete="off" autocapitalize="characters" spellcheck="false" tabindex="-1" aria-label="Type a letter">
 <script>
 {
 const HOME=<?!= JSON.stringify(home) ?>;
@@ -129,13 +129,13 @@ function openSet(id){
 function setHub(){
   setKeys(null); $("#tt").textContent="Interactive Games · "+SET.work;
   const have={crossword:SET.crossword&&SET.crossword.words.length,connections:!!SET.connections,wordle:SET.wordle&&SET.wordle.length,search:SET.search&&SET.search.words.length};
-  app.innerHTML=`<button class="back" id="bk">‹ All set works</button><h2>${esc(SET.work)}</h2>
+  app.innerHTML=`<button class="back" id="bk">‹ All set works</button><h2 role="heading" aria-level="1">${esc(SET.work)}</h2>
    <div class="games">${Object.keys(NAMES).filter(g=>have[g]).map(g=>`<button class="game" data-g="${g}"><span class="ic" style="background:${ICON[g][0]}">${ICON[g][1]}</span><b>${NAMES[g]}</b>${store.get(SET.id+":"+g+":done")?'<span class="done">✓ Solved</span>':""}</button>`).join("")}</div>`;
   $("#bk").onclick=()=>{ $("#tt").textContent="Interactive Games"; menu(); };
   app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>({crossword,connections,wordle,search})[b.dataset.g]());
   window.scrollTo(0,0);
 }
-const head=g=>PLAY?`<button class="back" id="bk">‹ All set works</button><h2>${NAMES[g]}: ${esc(SET.work)}</h2>`:`<button class="back" id="bk">‹ ${esc(SET.work)}</button><h2>${NAMES[g]}</h2>`;
+const head=g=>PLAY?`<button class="back" id="bk">‹ All set works</button><h2 role="heading" aria-level="1">${NAMES[g]}: ${esc(SET.work)}</h2>`:`<button class="back" id="bk">‹ ${esc(SET.work)}</button><h2 role="heading" aria-level="1">${NAMES[g]}</h2>`;
 const wireBack=()=>{ $("#bk").onclick=()=>{ $("#kin").blur(); PLAY?menu():setHub(); }; };
 const WON={};   // answer chimes (27 Nov 2026): fanfare once when a puzzle is solved by the pupil, never on reopening a finished one
 const solved=g=>{ const k=SET.id+":"+g; if(!WON[k]&&(!navigator.userActivation||navigator.userActivation.isActive)){ WON[k]=1; window.lgChime&&lgChime("up"); } store.set(k+":done",1); };
@@ -146,6 +146,7 @@ function crossword(){
   const sol=[...Array(R)].map(()=>Array(K).fill(null)), num={}, cellWords={};
   C.words.forEach((w,i)=>{ for(let j=0;j<w.w.length;j++){ const r=w.r+(w.d==="D"?j:0), c=w.c+(w.d==="A"?j:0); sol[r][c]=w.w[j]; (cellWords[r+","+c]=cellWords[r+","+c]||{})[w.d]=i; } num[w.r+","+w.c]=w.n; });
   let fill=store.get(key)||[...Array(R)].map(()=>Array(K).fill("")), marks={}, cur={r:C.words[0].r,c:C.words[0].c,d:C.words[0].d};
+  if(fill.length!==R||fill.some(x=>!x||x.length!==K)) fill=[...Array(R)].map(()=>Array(K).fill(""));   // the puzzle has changed since
   const wordAt=(r,c,d)=>{ const o=cellWords[r+","+c]||{}; return o[d]!=null?o[d]:o[d==="A"?"D":"A"]; };
   app.innerHTML=`${head("crossword")}<p class="note">Click a square or a clue, then type. Click the same square again to switch between across and down. Numbers in brackets give the letters in each word.</p>
    <div class="cw"><div><div class="clue-bar" id="cb"></div><div class="grid" id="g" style="grid-template-columns:repeat(${K},auto)"></div>

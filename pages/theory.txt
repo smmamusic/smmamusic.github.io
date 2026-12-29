@@ -66,11 +66,12 @@ input.ans:focus{outline:3px solid var(--accent);outline-offset:1px;border-color:
 .work{font-size:14px;font-weight:700;color:var(--muted)}
 </style>
 <?!= include_('Theme') ?>
+<script src="marker.js?v=20261229a"></script>
 </head>
 <body>
 <div class="top"><img class="smma-logo" src="https://www.smmacademy.org/images/logo.png" alt="St Mary Magdalene Academy" onerror="this.remove()"><div class="t" id="tt">Harmony and Tonality</div><div class="clk" id="pclk"></div><div class="clk" id="qclk"></div></div>
 <div class="bar"><i id="bar"></i></div>
-<div class="wrap"><div id="app" class="panel load">Loading…</div></div>
+<div class="wrap" role="main"><div id="app" class="panel load">Loading…</div></div>
 <div class="toast" id="toast"></div>
 <script src="crops.js?v=20261222x3"></script>
 <script>
@@ -91,7 +92,7 @@ function load(){ // 24 Nov 2026 (speed): screens with no clock running open inst
   run("getTheory").then(st=>{ document.body.classList.remove("syncing"); try{ safe(st)?localStorage.setItem(K,JSON.stringify(st)):localStorage.removeItem(K); }catch(e){} if(!(safe(c)&&JSON.stringify(c)===JSON.stringify(st))) draw(st); }).catch(e=>{ document.body.classList.remove("syncing"); fail(e); }); }
 function show(st){ setTimeout(()=>{ try{ pre(st&&st.next); }catch(e){} },300);
   S=st; clearInterval(timer); stopAll(); app.className="panel"; busy=false;
-  if(st.gate){ clearClock(); app.innerHTML=`<h2>Harmony and Tonality</h2><p>${esc(st.gate)}</p><p><a class="btn" target="_top" href="${esc(HOME)}">Listening Games menu</a></p>`; return; }
+  if(st.gate){ clearClock(); app.innerHTML=`<h2 role="heading" aria-level="1">Harmony and Tonality</h2><p>${esc(st.gate)}</p><p><a class="btn" target="_top" href="${esc(HOME)}">Listening Games menu</a></p>`; return; }
   $("#tt").textContent=`${st.title} · ${st.name||""}`;
   ({menu,question,feedback,result})[st.view](st);
 }
@@ -118,7 +119,7 @@ function menu(st){
 function question(st){
   const q=st.q; drafts=Object.assign({},st.draft||{}); dirty=false;
   const hasSc=(q.score||[]).length; app.className=hasSc?"panel":"panel single";
-  app.innerHTML=`<div class="head"><div><p class="note">${esc(st.t.title)} · Question ${st.idx+1} of ${st.t.count}${st.t.attempt>1?" · retake":""}</p><h2>${esc(q.work)}</h2><p class="work">${esc(q.bars)}</p></div><span class="chip">${q.marks} mark${q.marks>1?"s":""} · ${fmt(q.secs)}</span></div>
+  app.innerHTML=`<div class="head"><div><p class="note">${esc(st.t.title)} · Question ${st.idx+1} of ${st.t.count}${st.t.attempt>1?" · retake":""}</p><h2 role="heading" aria-level="1">${esc(q.work)}</h2><p class="work">${esc(q.bars)}</p></div><span class="chip">${q.marks} mark${q.marks>1?"s":""} · ${fmt(q.secs)}</span></div>
     ${hasSc?'<div class="grid"><div>':''}${audioBox(q)}${q.intro?`<p>${esc(q.intro)}</p>`:""}
     <div id="parts">${q.parts.map(p=>`<div class="part"><div class="pq"><div>${q.parts.length>1?`<b>(${esc(p.id.slice(-1))})</b>&nbsp; `:""}${esc(p.q)}</div><span class="mk">(${p.marks})</span></div>
       ${p.marks>1?`<textarea data-p="${esc(p.id)}" spellcheck="false" autocomplete="off" aria-label="Answer">${esc(drafts[p.id]||"")}</textarea>`:`<input class="ans" data-p="${esc(p.id)}" spellcheck="false" autocomplete="off" aria-label="Answer" value="${esc(drafts[p.id]||"")}">`}</div>`).join("")}</div>
@@ -144,13 +145,13 @@ function lock(byClock){
   if($("#save")){ $("#save").disabled=true; $("#save").textContent="Marking…"; }
   if(byClock) toast("Time – answer saved");
   // 24 Nov 2026 (no wait after answering): mark here with the same auto-marker, show the feedback at once, save in the background.
-  const cur=S; let local=null; try{ local=localMark(cur,drafts); }catch(e){ local=null; }
+  const cur=S, dr=Object.assign({},drafts); let local=null;   // dr: a copy, so a second try never sends the next question's boxes
+  try{ local=localMark(cur,drafts); }catch(e){ local=null; }
   if(local) show(local);
-  const send=n=>run("lockTheory",cur.t.id,cur.idx,drafts,!!byClock).catch(e=>{ if(n<3) return new Promise(r=>setTimeout(r,2000)).then(()=>send(n+1)); throw e; });
-  PEND=send(0).then(st=>{ if(!local) return show(st);
+  const send=n=>run("lockTheory",cur.t.id,cur.idx,dr,!!byClock).catch(e=>{ if(n<3) return new Promise(r=>setTimeout(r,2000)).then(()=>send(n+1)); throw e; });
+  PEND=PEND.catch(()=>{}).then(()=>send(0)).then(st=>{ if(!local) return show(st);
     if(S.view==="feedback"&&S.idx===local.idx){ if(st.view==="feedback"&&st.idx===local.idx){ const same=st.fb.parts.every((p,i)=>local.fb.parts[i]&&p.got===local.fb.parts[i].got); const nx=S.next; S=st; if(!S.next) S.next=nx; if(!same) show(st); } else show(st); }
   }).catch(e=>{ fail(e); });
-  PEND.catch(()=>{});
 }
 let PEND=Promise.resolve();
 const deob=(id,k)=>{ const b=atob(k), a=new Uint8Array(b.length); for(let i=0;i<b.length;i++) a[i]=b.charCodeAt(i)^(id.charCodeAt(i%id.length)&127); return JSON.parse(new TextDecoder().decode(a)); };
@@ -159,110 +160,12 @@ function localMark(cur,dr){ const q=cur.q; if(!q||!q.k) return null; const K=deo
     try{ const m=o12AutoMark_(Object.assign({},kp,{marks:p.marks}),their); got=Number(m.mark)||0; }catch(e){ got=0; }
     return {id:p.id,q:p.q,marks:p.marks,got:got,their:their||"(no answer)",asked:false,answer:kp.answer||[],accept:kp.accept||[],reject:kp.reject||[]}; });
   return Object.assign({},cur,{view:"feedback",idx:cur.idx+1,fb:{n:q.n,work:q.work,bars:q.bars,exp:K.exp,marks:q.marks,basis:K.basis,score:q.score,parts:parts},next:cur.next,laterSecs:cur.laterSecs}); }
-// ---- the same auto-marker the server uses (copied from Oola12.gs, 24 Nov 2026) ----
-function o12Norm_(s) {
-  return String(s || '').toLowerCase().replace(/♭/g, 'b').replace(/♯/g, '#').replace(/♮/g, '')
-    .replace(/\b([a-g])\s*-?\s*flat\b/g, '$1b').replace(/\b([a-g])\s*-?\s*sharp\b/g, '$1#').replace(/\b([a-g])\s*natural\b/g, '$1')
-    .replace(/[–—−]/g, '-').replace(/\s+/g, ' ').trim();
-}
-function o12Any_(t, list) { return (list || []).some(r => new RegExp(r, 'i').test(t)); }
-function o12Pos_(t, list) { let best = -1; (list || []).forEach(r => { const m = new RegExp(r, 'i').exec(t); if (m && (best < 0 || m.index < best)) best = m.index; }); return best; }
-// ---- Spelling tolerance for the auto-marker (added 20 Nov 2026, Ngoni). Used by the Y12 OOLA and the Harmony and Tonality tests;
-// typedOk_ in Code.gs uses the same rules for typed set-work test answers and the Y13 OOLA.
-// A clear, unintentional spelling slip in a music term earns the mark:
-//   'interupted' → interrupted, 'phyrgian' → phrygian, 'perfec' → perfect, 'minor 2rd' → minor 2nd.
-// Safeguards, so a different answer is never mistaken for a slip:
-//   • only words of 5+ letters are corrected – note names, numbers and Roman numerals are never touched;
-//   • the slip must start with the same letter as the term (so 'perfect' can never become 'imperfect');
-//   • one slip allowed (two in words of 9+ letters); a swapped pair of letters counts as one slip;
-//   • a word that is itself a term in the rule (major, minor, perfect, plagal …) is never changed;
-//   • if the slip is equally close to two terms, it is left alone;
-
-function o12Ordinals_(t) {   // '2rd' → '2nd', '3th' → '3rd', '5nd' → '5th' …
-  return t.replace(/\b(\d+)\s*(st|nd|rd|th)\b/g, (m, n) => {
-    const k = Number(n) % 100, e = (k >= 11 && k <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[k % 10] || 'th');
-    return n + e;
-  });
-}
-function o12Dist_(a, b, cap) {   // optimal-string-alignment distance (counts a swapped pair as one), stops early past cap
-  if (Math.abs(a.length - b.length) > cap) return cap + 1;
-  const d = [];
-  for (let i = 0; i <= a.length; i++) { d[i] = [i]; }
-  for (let j = 0; j <= b.length; j++) d[0][j] = j;
-  for (let i = 1; i <= a.length; i++) {
-    let rowMin = Infinity;
-    for (let j = 1; j <= b.length; j++) {
-      const c = a[i - 1] === b[j - 1] ? 0 : 1;
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
-      rowMin = Math.min(rowMin, d[i][j]);
-    }
-    if (rowMin > cap) return cap + 1;
-  }
-  return d[a.length][b.length];
-}
-function o12Vocab_(rule) {   // the music terms named in this part's rule (accept and reject lists)
-  const v = {};
-  (rule.points || []).forEach(pt => [].concat(pt.re || [], pt.all || [], pt.not || []).forEach(r =>
-    (String(r).toLowerCase().replace(/\\[a-z]/g, ' ').match(/[a-z]{5,}/g) || []).forEach(w => v[w] = true)));
-  return Object.keys(v);
-}
-function o12Respell_(t, rule) { return o12RespellWords_(t, o12Vocab_(rule)); }
-function o12RespellWords_(t, vocab) {   // returns {text, fixes[]}
-  const known = {}, fixes = [];
-  vocab.forEach(w => known[w] = true);
-  const text = t.replace(/[a-z]{5,}/g, w => {
-    if (known[w]) return w;
-    const cap = w.length >= 9 ? 2 : 1;
-    let best = null, bestD = cap + 1, tie = false;
-    vocab.forEach(v => {
-      if (v[0] !== w[0]) return;
-      if (w.length < v.length && v.indexOf(w) === 0 && v.length - w.length > cap) return;
-      const dd = o12Dist_(w, v, cap);
-      if (dd < bestD) { best = v; bestD = dd; tie = false; } else if (dd === bestD && v !== best) tie = true;
-    });
-    if (!best || tie || bestD > cap) return w;
-    fixes.push(w + ' → ' + best); return best;
-  });
-  return { text: text, fixes: fixes };
-}
-function o12AutoMark_(p, answer) {   // exact marking first; if marks are missing, try again with clear spelling slips corrected (20 Nov 2026, Ngoni)
-  const base = o12AutoMarkExact_(p, answer);
-  if (base.mark === '' || base.mark >= p.marks || !p.auto) return base;
-  const t = o12Norm_(answer); if (!t || t === '(no answer)') return base;
-  const ord = o12Ordinals_(t), rs = o12Respell_(ord, p.auto);
-  if (ord === t && !rs.fixes.length) return base;
-  const alt = o12AutoMarkExact_(p, rs.text);
-  if (alt.mark === '' || alt.mark <= base.mark) return base;
-  const f = rs.fixes.slice(); if (ord !== t) f.unshift('number ending (e.g. 2rd → 2nd)');
-  return { mark: alt.mark, why: alt.why + ' · spelling slip credited: ' + f.join(', ') };
-}
-function o12AutoMarkExact_(p, answer) {
-  const rule = p.auto, t = o12Norm_(answer);
-  if (!rule) return { mark: '', why: 'No auto rule – mark by hand' };
-  if (!t || t === '(no answer)') return { mark: 0, why: 'No answer' };
-  const hit = {}, got = [];
-  rule.points.forEach(pt => {
-    const ok = (!pt.re || o12Any_(t, pt.re)) && (pt.all || []).every(r => new RegExp(r, 'i').test(t)) && !o12Any_(t, pt.not) && (!pt.needs || hit[pt.needs]);
-    if (ok) { hit[pt.l] = true; got.push(pt); }
-  });
-  let credited = got;
-  if (rule.ordered) {   // chords in order: credit the longest run that appears in the right order
-    const idx = rule.points.map(pt => got.indexOf(pt) >= 0 ? o12Pos_(t, pt.re) : -1);
-    let last = -1; credited = rule.points.filter((pt, i) => { if (idx[i] >= 0 && idx[i] > last) { last = idx[i]; return true; } return false; });
-  }
-  const mark = Math.min(p.marks, credited.length);
-  const why = credited.length ? '✓ ' + credited.map(pt => pt.l).join('; ✓ ') : 'No mark-scheme point found';
-  const flag = (!mark && t.length > 25) ? ' · CHECK: long answer, no point matched' : (credited.length > p.marks ? ' · capped at ' + p.marks : '');
-  return { mark: mark, why: why + flag };
-}
-
 function msList(h,a){ return a&&a.length?`<h4>${h}</h4><ul>${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""; }
 function feedback(st){
   clearClock(); const f=st.fb, got=f.parts.reduce((a,p)=>a+p.got,0), cls=got>=f.marks?"full":got>0?"part":"none";
   const last=st.idx>=st.t.count;
   const hasSc=(f.score||[]).length; app.className=hasSc?"panel":"panel single";
-  app.innerHTML=`<div class="head"><div><p class="note">${esc(st.t.title)} · Question ${f.n} of ${st.t.count}</p><h2>${esc(f.work)}</h2><p class="work">${esc(f.bars)}</p></div><span class="got ${cls}">${got}/${f.marks}</span></div>
+  app.innerHTML=`<div class="head"><div><p class="note">${esc(st.t.title)} · Question ${f.n} of ${st.t.count}</p><h2 role="heading" aria-level="1">${esc(f.work)}</h2><p class="work">${esc(f.bars)}</p></div><span class="got ${cls}">${got}/${f.marks}</span></div>
    ${hasSc?'<div class="grid"><div>':''}${f.parts.map(p=>`<div class="fb"><div class="pq"><div>${f.parts.length>1?`<b>(${esc(p.id.slice(-1))})</b>&nbsp; `:""}${esc(p.q)}</div><span class="got ${p.got>=p.marks?"full":p.got>0?"part":"none"}" style="font-size:18px">${p.got}/${p.marks}</span></div>
      <p style="margin:6px 0">Your answer: <b>${esc(p.their)}</b></p>
      <div class="ms">${msList("Mark scheme",p.answer)}${msList("Also accept",p.accept)}${msList("Do not accept",p.reject)}</div>
@@ -273,7 +176,7 @@ function feedback(st){
   anth(f).then(ok=>{ if(!ok) wireScore(); });
   $("#next").onclick=()=>{ const base=S, nx=base.next; $("#next").disabled=true; const go=()=>run("nextTheory",base.t.id);
     if(nx&&!last){ const qs=Object.assign({},base,{view:"question",left:nx.secs,q:nx,draft:{},next:null,laterSecs:Math.max(0,(base.laterSecs||0)-nx.secs)}); show(qs);
-      PEND.then(go).then(st2=>{ if(S.view==="question"&&S.idx===qs.idx&&st2.view==="question"&&st2.idx===qs.idx){ S.next=st2.next; try{ pre(S.next); }catch(e){} S.laterSecs=st2.laterSecs; } else show(st2); }).catch(fail);
+      (PEND=PEND.then(go)).then(st2=>{ if(S!==qs) return; if(st2.view==="question"&&st2.idx===qs.idx){ S.next=st2.next; try{ pre(S.next); }catch(e){} S.laterSecs=st2.laterSecs; } else show(st2); }).catch(fail);
     } else { $("#next").textContent="Finishing…"; PEND.then(go).then(show).catch(fail); } };
   window.scrollTo(0,0);
 }
@@ -331,7 +234,7 @@ function wireAudio(q){
 }
 // drafts save every 5 seconds while typing, so a closed page loses nothing
 setInterval(()=>{ if(dirty&&S&&S.view==="question"&&!busy){ dirty=false; run("saveTheoryDraft",S.t.id,S.q.id,drafts).catch(()=>{dirty=true;}); } },5000);
-document.addEventListener("visibilitychange",()=>{ if(!S||S.view!=="question"||document.hidden||busy) return; run("getTheory").then(st=>{ if(st.view!=="question"||st.idx!==S.idx) show(st); }).catch(()=>{}); });
+document.addEventListener("visibilitychange",()=>{ if(!S||S.view!=="question"||document.hidden||busy) return; const at=S; PEND.catch(()=>{}).then(()=>S===at?run("getTheory"):null).then(st=>{ if(!st||S!==at||busy) return; if(st.view!=="question"||st.idx!==S.idx) show(st); }).catch(()=>{}); });
 const ping=()=>{ if(document.visibilityState==="visible") try{ google.script.run.withFailureHandler(()=>{}).ping("theory", S&&S.t?"Harmony & Tonality · "+S.t.title:"Harmony & Tonality",""); }catch(e){} };
 setInterval(ping,60000);
 load();
