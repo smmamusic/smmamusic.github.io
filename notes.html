@@ -182,6 +182,8 @@ function game(d){ norm(d);
           $("#again").onclick=()=>{ $("#card").innerHTML='<p class="note">Saving your score…</p>'; FINISHING=true; finish(0); }; }); };
     finish(0); }
   const cfg=()=>ST[stage-1], words=()=>gensOf(cfg()).every(g=>g[0]==="word"), need=()=>words()?5:10, most=()=>words()?8:12;   // a stage never lasts longer than this, so everyone meets the whole week's work
+  // 29 Dec 2026 (Ngoni): every stage is met in every sitting. A stage ends once its share of the time has gone, however few questions were answered
+  const late=()=>d.mins*60-(end-Date.now())/1000>=stage*d.mins*60/ST.length;
   function stats(){ $("#sPts").textContent=pts; $("#sStreak").textContent=streak; $("#sStage").textContent=stage;
     // live grade bar: right / answered and the grade for that percentage, pinned at the top
     const nb=$("#fNum"), gb=$("#fGrade"), was=nb.textContent, p=nA?nR/nA:null, w=p===null?0:Math.round(p*100);
@@ -246,7 +248,7 @@ function game(d){ norm(d);
     document.querySelectorAll("[data-k]").forEach(e=>{ if(e.dataset.k===want){e.style.background="var(--good-soft)";e.style.borderColor="var(--good)"} });
     stats();
     const h=hist[stage], n=need(), up=h.length>=n&&h.slice(-n).filter(Boolean).length>=Math.ceil(n*0.8), wait=(ok?650:Math.min(6500,2200+28*b.why.length))+(WU?(ok?700:1800):0);
-    if(stage<ST.length&&(up||(d.unit&&h.length>=most()))){
+    if(stage<ST.length&&(up||(d.unit&&(h.length>=most()||late())))){
       stage++; OUT.stage=PV?OUT.stage:stage; setTimeout(()=>{ if(ended) return; window.lgChime&&lgChime("up"); $("#fb").className="fb up"; $("#fb").innerHTML=(up?"Stage up! ":"On to ")+`Stage ${stage}: ${H(ST[stage-1].name)}`; },ok?400:wait-600); setTimeout(next,ok?2000:wait+1200); return; }
     setTimeout(next,wait);
   }

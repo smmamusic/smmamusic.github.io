@@ -163,7 +163,7 @@ function histHtml(d){ const h=(d.history||[]).filter(x=>x.tries); if(!h.length||
 /* ---------- playing ---------- */
 function game(d){
   WHERE="Playing GCSE Theory"; $("#stats").hidden=true; document.body.classList.add("focus"); $("#fbar").hidden=false; $("#fBack").href=HOME;
-  const PV=!!d.preview, SID=PV?"P|"+d.unit.n+"|"+(d.unit.hol?1:0)+"|"+Date.now():d.sid, SC=d.scale||null, ST=GT.stages(d.unit.n,d.unit.hol), MAXQ=d.maxQs||40;
+  const PV=!!d.preview, SID=PV?"P|"+d.unit.n+"|"+(d.unit.hol?1:0)+"|"+Date.now():d.sid, SC=d.scale||null, ST=GT.stages(d.unit.n,d.unit.hol), MAXQ=d.maxQs||60;
   let stage=Math.min(ST.length,Math.max(1,d.stage||1)), nR=0, nA=0, hist={}, Q=null, opts=null, WU=null, t0=0, busy=false, asked=0, qTimer=null, ended=false;
   const prev=PV?null:outLoad(); if(!PV) OUT={who:d.email,sid:SID,items:(prev&&prev.who===d.email&&prev.sid===SID?prev.items:[]),stage:stage}; const queue=PV?[]:OUT.items;
   const end=Date.now()+d.left*1000; let flushing=false;
@@ -192,7 +192,9 @@ function game(d){
           $("#card").innerHTML='<p class="q">Your answers are safe on this device.</p><p class="note">We could not reach the server just now. Check the connection, then press the button to finish saving.</p><p><button class="btn" type="button" id="again">Finish saving</button></p>';
           $("#again").onclick=()=>{ $("#card").innerHTML='<p class="note">Saving your score…</p>'; FINISHING=true; finish(0); }; }); };
     finish(0); }
-  const need=()=>10, most=()=>12;
+  const need=()=>10, most=()=>Math.max(12,Math.round(MAXQ/ST.length));   // the most questions a stage can take: an equal share of the sitting
+  // 29 Dec 2026 (Ngoni): every stage is met in every sitting. A stage ends once its share of the time has gone, however few questions were answered
+  const late=()=>d.mins*60-(end-Date.now())/1000>=stage*d.mins*60/ST.length;
   function stats(){ $("#sStage").textContent=stage;
     const nb=$("#fNum"), gb=$("#fGrade"), was=nb.textContent, p=nA?nR/nA:null, w=p===null?0:Math.round(p*100);
     nb.textContent=nR+"/"+nA; $("#fG").textContent=p===null||!SC?"–":((SC.cut.find(c=>w>=c.pct)||{grade:"U"}).grade);
@@ -240,7 +242,7 @@ function game(d){
     document.querySelectorAll("[data-k]").forEach(e=>{ if(e.dataset.k===r.want){e.style.background="var(--good-soft)";e.style.borderColor="var(--good)"} });
     stats();
     const h=hist[stage], n=need(), up=h.length>=n&&h.slice(-n).filter(Boolean).length>=Math.ceil(n*0.8), wait=(ok?650:Math.min(7500,2600+28*String(r.why||"").length))+(WU?(ok?700:1800):0);
-    if(stage<ST.length&&(up||h.length>=most())){
+    if(stage<ST.length&&(up||h.length>=most()||late())){
       stage++; if(!PV) OUT.stage=stage; setTimeout(()=>{ if(ended) return; window.lgChime&&lgChime("up"); $("#fb").className="fb up"; $("#fb").innerHTML=(up?"Stage up! ":"On to ")+`Stage ${stage}: ${H(ST[stage-1].name)}`; },ok?400:wait-600); setTimeout(next,ok?2000:wait+1200); return; }
     setTimeout(next,wait); }
   if(PV) $("#fBack").onclick=e=>{ if(ended) return; e.preventDefault(); e.stopPropagation(); stop(); $("#fBack").onclick=null; back(N); };
