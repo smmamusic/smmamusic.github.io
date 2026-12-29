@@ -70,7 +70,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{padding:6px 8px;b
 <script src="gt-glyphs.js?v=20261219a"></script>
 <script src="notes-draw.js?v=20261226a"></script>
 <script src="notes-writeui.js?v=20261219c"></script>
-<script src="theory-kit.js?v=20261229a"></script>
+<script src="theory-kit.js?v=20261229p"></script>
 <script src="units-list.js?v=20261229b"></script>
 <script src="notes-pages.js?v=20261219a"></script>
 <script>
@@ -80,7 +80,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{padding:6px 8px;b
    Added for the app: answers not yet confirmed by the server are also kept on this device and sent again on the next visit
    (same pupil only), and the app waits for them (smmaBusy) before it closes the page. */
 (function(){
-const {$,esc,run,rnd,fmt,keep,fontReady}=THEORY_KIT();   // theory-kit.js
+const {$,esc,run,rnd,fmt,keep,fontReady,clock,clockOf}=THEORY_KIT();   // theory-kit.js
 let HOME="";
 const VIA=(()=>{try{const a=location.ancestorOrigins;if(a&&a.length){for(let k=0;k<a.length;k++){if(/\/\/sites\.google\.com$/.test(a[k]))return"Google Site"}return"Direct link"}}catch(e){}return""})();
 let WHERE="KS3 Theory";
@@ -93,12 +93,16 @@ const OUTK="notesOut:v1";
 let OUT={who:"",week:"",items:[],stage:1}, SENDING=0, FINISHING=false;
 const {outSave,outGo,outBack,outLoad}=keep(OUTK,()=>OUT);
 // The app waits for this before it closes the page, so no answer is ever cut off. Asking also sends anything still waiting.
-window.smmaBusy=()=>{ if(window.__notesFlush&&OUT.items.length&&!SENDING) window.__notesFlush(); return OUT.items.length>0||SENDING>0||FINISHING; };
+// Leaving also stops the clock (29 Dec 2026).
+const CLKK="notesClock:v1"; let CLK=null;
+window.smmaBusy=()=>{ if(CLK) CLK.pause("away"); if(window.__notesFlush&&(OUT.items.length||(CLK&&CLK.dirty))&&!SENDING) window.__notesFlush(); return OUT.items.length>0||SENDING>0||FINISHING; };
+// a clock that stopped as the page closed, before the server heard: told now, before the server is asked how much time is left
+function clockFirst(){ const c=clockOf(CLKK); if(!c||c.sent||!c.sit) return Promise.resolve(); return run("submitNotes",[],1,{used:c.used,run:false,sit:c.sit}).then(()=>{ try{ localStorage.setItem(CLKK,JSON.stringify(Object.assign(c,{sent:true}))); }catch(e){} },()=>{}); }
 // Answers left over from a visit that closed before they were sent: sent once, as the same pupil, for this week's sitting only
 function resend(d){ const o=outLoad(); if(!o||!o.items.length||!d||!d.email) return;
-  if(d.started&&!d.finished) return;   // a sitting still running: the game picks these up itself and sends them
-  if(o.who!==d.email||o.week!==d.week){ if(o.who===d.email) try{ localStorage.removeItem(OUTK); }catch(e){} return; }
-  SENDING++; run("submitNotes",o.items,o.stage).then(()=>{ SENDING--; const c=outLoad(); if(c&&c.items.length===o.items.length) try{ localStorage.removeItem(OUTK); }catch(e){} },()=>{ SENDING--; }); }
+  if(d.started&&!d.finished&&(!o.sit||o.sit===d.sit)) return;   // a sitting still running: the game picks these up itself and sends them
+  if(o.who!==d.email) return; if(o.week!==d.week&&!o.sit){ try{ localStorage.removeItem(OUTK); }catch(e){} return; }   // with sit, the server knows which sitting they belong to
+  SENDING++; run("submitNotes",o.items,o.stage,o.sit?{sit:o.sit}:null).then(()=>{ SENDING--; const c=outLoad(); if(c&&c.items.length===o.items.length) try{ localStorage.removeItem(OUTK); }catch(e){} },()=>{ SENDING--; }); }
 
 Object.assign(window,{render:render,H:H,sound:sound,hush:hush,$:$,esc:esc});
 // ---------- KS3 leaderboards (12 Nov 2026): Year 7 · Year 8 · KS3, this week / all time ----------
@@ -115,7 +119,7 @@ let N=null;
 function load(){ // screens with no clock running open instantly from this device's last copy; buttons wait the second it takes to check with the server
   const K="notesState:v2", safe=s=>!!s&&!s.locked&&!s.needProfile&&(!s.started||s.finished); let c=null; try{ c=JSON.parse(localStorage.getItem(K)||"null"); }catch(e){}
   const draw=d=>{N=d; if(d.locked) return locked(d); if(d.needProfile) return needProfile(); d.finished?result(d):d.started?game(d):intro(d)}; if(safe(c)){ document.body.classList.add("syncing"); try{ draw(c); }catch(e){ c=null; } }
-  run("getNotes").then(st=>{ document.body.classList.remove("syncing"); try{ safe(st)?localStorage.setItem(K,JSON.stringify(st)):localStorage.removeItem(K); }catch(e){} resend(st); if(!(safe(c)&&JSON.stringify(c)===JSON.stringify(st))) draw(st); }).catch(e=>{ document.body.classList.remove("syncing"); fail(e); }); }
+  clockFirst().then(()=>run("getNotes")).then(st=>{ document.body.classList.remove("syncing"); try{ safe(st)?localStorage.setItem(K,JSON.stringify(st)):localStorage.removeItem(K); }catch(e){} resend(st); if(!(safe(c)&&JSON.stringify(c)===JSON.stringify(st))) draw(st); }).catch(e=>{ document.body.classList.remove("syncing"); fail(e); }); }
 function locked(d){ $("#card").innerHTML=`<p class="q">This one isn't for your year group</p><p>${esc(d.locked)}</p><p><a class="btn" href="${esc(HOME)}">Go to my games</a></p>` }   // key-stage lock (12 Nov 2026)
 function needProfile(){ $("#card").innerHTML=`<p class="q">First, tell us who you are</p><p class="note">Open the games menu once to choose your year group and class, then come back here.</p><p><a class="btn" href="${esc(HOME)}">Open the games menu</a></p>` }
 // Stages from the weeks before the course (and from an older server) are turned into the same kind of question
@@ -132,7 +136,7 @@ function kpick(d,n,early){ norm(d); const u={y:d.course||1,n:n}, info=NT.info(u)
   WHERE="KS3 Theory – unit "+n; document.body.classList.remove("focus"); $("#fbar").hidden=true;
   $("#card").innerHTML=`<p class="q">Unit ${n}: ${H(info.title)}</p><div class="mn">${info.learn.map(t=>`<div>${H(t)}</div>`).join("")}</div>
     ${early&&x.opens?`<p class="note">Taught from ${UL.day(x.opens)}. You can play it now.</p>`:""}
-    <p><b>${d.mins} minutes</b>, up to ${d.maxQs||60} questions.</p>
+    <p><b>${d.mins} minutes</b>, up to ${d.maxQs||60} questions.</p><p class="note">The clock stops if you leave the page, or if nothing is pressed for 30 seconds.</p>
     <p><button class="btn" id="go" type="button">${early?"Attempt these questions today":`Start my ${d.mins} minutes`}</button> ${P.length?'<button class="btn ghost" id="pgs" type="button">Read the ideas first</button> ':""}<button class="btn ghost" id="bk" type="button">Choose another unit</button></p>`;
   const go=()=>{ ac(); $("#card").innerHTML='<p class="note">Starting…</p>'; run("startNotesUnit",n).then(r=>{ N=r; norm(r); r.started&&!r.finished?game(r):r.finished?result(r):intro(r); }).catch(fail); };
   $("#go").onclick=go; $("#bk").onclick=()=>{ const b=N||d; b.finished?result(b):intro(b); };
@@ -144,7 +148,7 @@ function intro(d){ norm(d);
   $("#card").innerHTML=`${doneHtml(d)}<p class="q">${H(u.title)}</p>
    <div class="mn">${u.learn.map(x=>`<div>${H(x)}</div>`).join("")}</div>
    ${ex?`<p class="note">Example: ${H(ex.ask)} <b>${H(ex.want)}</b></p><svg class="stave" id="demo"></svg>`:""}
-   <p><b>${d.mins} minutes</b>, up to ${d.maxQs||60} questions.</p>
+   <p><b>${d.mins} minutes</b>, up to ${d.maxQs||60} questions.</p><p class="note">The clock stops if you leave the page, or if nothing is pressed for 30 seconds.</p>
    <p><button class="btn" id="go" type="button">${first?"See this week’s new ideas":`Start my ${d.mins} minutes`}</button> ${!first&&(pg.length||bk.length)?`<button class="btn ghost" id="pgs" type="button">${pg.length?"Read the new ideas again":"Look back at the ideas"}</button> `:""}</p>
    ${allHtml(d)}${d.isTest?pvHtml(d):""}${boardsHtml(d.lb)}`;
   boardsWire(d.lb); allWire(d);
@@ -158,23 +162,29 @@ function game(d){ norm(d);
   WHERE="Playing KS3 Theory"; $("#stats").hidden=true; document.body.classList.add("focus"); $("#fbar").hidden=false; $("#fBack").href=HOME; let nR=0,nA=0; const SC=d.scale||null, PV=!!d.preview; document.body.classList.toggle("staff-view",PV);
   const ST=d.stages, MAXQ=d.maxQs||60; let stage=Math.min(ST.length,Math.max(1,d.startStage||1)), pts=0, streak=0, hist={}, Q=null, b=null, opts=null, WU=null, lastQ="", t0=0, busy=false, asked=0, qTimer=null;
   // queue = OUT.items: every answer is kept on this device until submitNotes confirms it
-  const prev=PV?null:outLoad(); if(!PV) OUT={who:d.email,week:d.week,items:(prev&&prev.who===d.email&&prev.week===d.week?prev.items:[]),stage:stage}; const queue=PV?[]:OUT.items;
-  let flushing=false; const end=Date.now()+d.left*1000;
-  const flush=()=>{ if(PV||flushing||!queue.length) return Promise.resolve(); flushing=true; SENDING++; const x=queue.splice(0,queue.length); outGo(x); OUT.stage=stage;
-    return run("submitNotes",x,stage).then(()=>{flushing=false; SENDING--; outBack(x); outSave();}).catch(()=>{outBack(x); queue.unshift(...x); outSave(); flushing=false; SENDING--;}); };
+  const prev=PV?null:outLoad(); if(!PV) OUT={who:d.email,week:d.week,sit:d.sit,items:(prev&&prev.who===d.email&&prev.week===d.week&&(!prev.sit||prev.sit===d.sit)?prev.items:[]),stage:stage}; const queue=PV?[]:OUT.items;
+  let flushing=null;
+  const was=PV?null:clockOf(CLKK), same=!!(was&&was.who===d.email&&was.sit===d.sit&&d.sit);   // back in the same sitting on this device: the count of questions and the score carry on
+  if(same){ asked=Math.max(0,(was.asked||0)); nA=was.nA||0; nR=was.nR||0; }
+  // one at a time and in order, so the server always ends with the latest state of the clock
+  const flush=()=>{ if(PV) return Promise.resolve(); if(flushing) return flushing; if(!queue.length&&!CK.dirty) return Promise.resolve();
+    SENDING++; const x=queue.splice(0,queue.length), c=CK.report(); CK.dirty=false; outGo(x); OUT.stage=stage;
+    const end=()=>{ outSave(); flushing=null; SENDING--; };
+    return flushing=run("submitNotes",x,stage,c).then(()=>{ outBack(x); end(); if(!c.run&&CK.paused) CK.keepIt(true); if(CK.dirty&&!ended) return flush(); },()=>{ outBack(x); queue.unshift(...x); CK.dirty=true; end(); }); };
   if(!PV) window.__notesFlush=flush;
   const fl=setInterval(flush,20000);
-  const tick=setInterval(()=>{const left=(end-Date.now())/1000; $("#sTime").textContent=fmt(left); const fs=$("#fSub"); if(fs) fs.textContent=fs.textContent.replace(/[\d:]+ left$/,fmt(left)+" left"); if(left<=0) done();},500);
+  const CK=CLK=clock({left:d.left,mins:d.mins,key:CLKK,id:PV?null:{who:d.email,sit:d.sit},hush:hush,sent:()=>{ if(!PV) flush(); },
+    tick:left=>{ $("#sTime").textContent=fmt(left); const fs=$("#fSub"); if(fs) fs.textContent=fs.textContent.replace(/[\d:]+ left$/,fmt(left)+" left"); if(left<=0) done(); }});
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden") flush()});
   window.addEventListener("pagehide",()=>{ if(!PV) outSave(); flush(); });
   window.addEventListener("online",()=>{ flush(); });
   const phoneTop=()=>{ matchMedia("(max-width:760px),(pointer:coarse) and (max-height:500px)").matches&&window.scrollTo(0,0); };   // on a phone each new question starts at the top of the page
   let ended=false;
-  function stop(){ ended=true; hush(); clearInterval(tick); clearInterval(qTimer); clearInterval(fl); document.onkeydown=null; }
+  function stop(){ ended=true; hush(); CK.stop(); if(CLK===CK) CLK=null; clearInterval(qTimer); clearInterval(fl); document.onkeydown=null; }
   function done(){ if(ended) return; stop(); if(PV) return back(N); $("#card").innerHTML='<p class="note">All done. Saving your score…</p>';
     FINISHING=true;
     const finish=n=>{ const x=queue.splice(0,queue.length); outGo(x); OUT.stage=stage;
-      run("finishNotes",x,stage).then(r=>{ FINISHING=false; outBack(x); outSave(); N=r; $("#stats").hidden=true;document.body.classList.remove("focus");$("#fbar").hidden=true;r.finished?result(r):intro(r)})
+      run("finishNotes",x,stage,CK.report()).then(r=>{ FINISHING=false; outBack(x); outSave(); try{ localStorage.removeItem(CLKK); }catch(e){} N=r; $("#stats").hidden=true;document.body.classList.remove("focus");$("#fbar").hidden=true;r.finished?result(r):intro(r)})
         .catch(e=>{ outBack(x); queue.unshift(...x); outSave();
           if(n<4) return setTimeout(()=>finish(n+1),1500*(n+1));   // a dropped connection: try again on its own
           FINISHING=false;
@@ -183,13 +193,13 @@ function game(d){ norm(d);
     finish(0); }
   const cfg=()=>ST[stage-1], words=()=>gensOf(cfg()).every(g=>g[0]==="word"), need=()=>words()?5:10, most=()=>words()?8:12;   // a stage never lasts longer than this, so everyone meets the whole week's work
   // 29 Dec 2026 (Ngoni): every stage is met in every sitting. A stage ends once its share of the time has gone, however few questions were answered
-  const late=()=>d.mins*60-(end-Date.now())/1000>=stage*d.mins*60/ST.length;
+  const late=()=>d.mins*60-CK.left()>=stage*d.mins*60/ST.length;
   function stats(){ $("#sPts").textContent=pts; $("#sStreak").textContent=streak; $("#sStage").textContent=stage;
     // live grade bar: right / answered and the grade for that percentage, pinned at the top
     const nb=$("#fNum"), gb=$("#fGrade"), was=nb.textContent, p=nA?nR/nA:null, w=p===null?0:Math.round(p*100);
     nb.textContent=nR+"/"+nA; $("#fG").textContent=p===null||!SC?"–":((SC.cut.find(c=>w>=c.pct)||{grade:"U"}).grade);
     gb.className="fgrade"+(p===null||!SC?"":(w>=SC.greenPct?" rG":w>=SC.amberPct?" rA":" rR")); $("#fProg").style.width=Math.min(100,Math.round(100*asked/MAXQ))+"%";
-    $("#fSub").textContent="Stage "+stage+" of "+ST.length+" · Question "+asked+" of "+MAXQ+" · "+fmt((end-Date.now())/1000)+" left";
+    $("#fSub").textContent="Stage "+stage+" of "+ST.length+" · Question "+asked+" of "+MAXQ+" · "+fmt(CK.left())+" left";
     if(was!==nb.textContent){ gb.classList.remove("fbump"); void gb.offsetWidth; gb.classList.add("fbump"); } }
   /* 19 Dec 2026 (Ngoni): no question is ever repeated in a sitting. Every question asked is remembered on this device for the sitting
      (what it asks and exactly what it shows), so leaving and coming back keeps the record. If a stage has no new question left,
@@ -202,13 +212,13 @@ function game(d){ norm(d);
       SEEN.add(k); if(!PV){ try{ localStorage.setItem(SEENK,JSON.stringify([...SEEN])); for(let j=localStorage.length-1;j>=0;j--){ const kk=localStorage.key(j); if(kk&&kk.indexOf("nnSeen:")===0&&kk!==SEENK) localStorage.removeItem(kk); } }catch(e){} } return [q,x]; }
     const q=NT.make(rnd(gensOf(cfg())),lastQ); return [q,NT.build(q)]; }
   function next(){
-    if(ended) return; hush();
+    if(ended) return; if(CK.paused) return CK.then(next); hush();
     if(asked>=MAXQ) return done();   // capped at MAXQ questions a sitting
     [Q,b]=fresh(); lastQ=JSON.stringify(Q); opts=b.write||b.typed?null:NT.options(b);
-    busy=false; t0=Date.now(); asked++; draw(); startQTimer();
+    busy=false; t0=CK.now(); asked++; draw(); startQTimer();
   }
-  function startQTimer(){ clearInterval(qTimer); const lim=b.secs*1000, s0=Date.now();
-    qTimer=setInterval(()=>{ const f=Math.max(0,1-(Date.now()-s0)/lim), x=$("#qt i"); if(x) x.style.width=(100*f)+"%"; if(f<=0){ clearInterval(qTimer); if(!busy){ document.querySelectorAll("[data-k],#wIn,#wGo").forEach(e=>e.disabled=true); check(WU?WU.value():"",true); } } },200);
+  function startQTimer(){ clearInterval(qTimer); const lim=b.secs*1000, s0=CK.now();
+    qTimer=setInterval(()=>{ const f=Math.max(0,1-(CK.now()-s0)/lim), x=$("#qt i"); if(x) x.style.width=(100*f)+"%"; if(f<=0){ clearInterval(qTimer); if(!busy){ document.querySelectorAll("[data-k],#wIn,#wGo").forEach(e=>e.disabled=true); check(WU?WU.value():"",true); } } },200);
   }
   function draw(){ phoneTop();
     const c=cfg(), n=need(), right=(hist[stage]||[]).slice(-n).filter(Boolean).length, long=opts&&opts.some(o=>plain(o).length>4), WR=!!b.write, can=!WR&&((b.play&&b.play.length)||b.beat); WU=null;
@@ -232,14 +242,14 @@ function game(d){ norm(d);
     stats();
   }
   function key(v){ if(busy) return; document.querySelectorAll("[data-k]").forEach(e=>{e.disabled=true; if(e.dataset.k===v) e.style.borderColor="var(--accent)"}); check(v); }
-  document.onkeydown=e=>{ if(WU&&e.key==="Enter"&&!busy){ e.preventDefault(); check(WU.value()); return; } if(WU) return; const n=Number(e.key); if(opts&&n>=1&&n<=opts.length&&!busy&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();key(opts[n-1])} };
+  document.onkeydown=e=>{ if(CK.paused) return; if(WU&&e.key==="Enter"&&!busy){ e.preventDefault(); check(WU.value()); return; } if(WU) return; const n=Number(e.key); if(opts&&n>=1&&n<=opts.length&&!busy&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();key(opts[n-1])} };
   function item(ans,secs){ if(d.unit) return {stage:stage,q:Q,t:b.task,d:b.desc,ans:ans,secs:secs};
     const a=Q.a===1?"#":Q.a===-1?"b":""; return Q.k==="word"?{stage:stage,task:"read",pos:Q.pos,acc:[],word:b.want,ans:ans,secs:secs}:{stage:stage,task:a?"acc":"note",pos:[Q.p],acc:[a],word:"",ans:ans,secs:secs}; }
   function check(ans,timeUp){
     if(ended) return;
-    busy=true; clearInterval(qTimer); const want=b.want, ok=WU?WI.ok(b,ans):!timeUp&&ans===want, secs=Math.round((Date.now()-t0)/100)/10; if(WU) WU.lock();
+    busy=true; clearInterval(qTimer); const want=b.want, ok=WU?WI.ok(b,ans):!timeUp&&ans===want, secs=Math.round((CK.now()-t0)/100)/10; if(WU) WU.lock();
     if(!PV){ queue.push(item(ans,secs)); OUT.stage=stage; const kept=outSave(); if(!kept||queue.length>=6) flush(); }
-    (hist[stage]=hist[stage]||[]).push(ok); nA++; if(ok) nR++;
+    (hist[stage]=hist[stage]||[]).push(ok); nA++; if(ok) nR++; CK.extra={asked:asked,nA:nA,nR:nR}; if(!PV) CK.keepIt(false);
     if(ok){ streak++; pts+=b.typed?want.length:1; } else streak=0;
     hush(); window.lgChime&&lgChime(ok); const fb=$("#fb"), svg=$("#st");
     if(ok){ fb.className="fb ok"; fb.textContent=rnd(["Brilliant!","Yes, spot on!","Great work!","Nailed it!","Superb!"])+(streak>=5?` ${streak} in a row.`:""); }
@@ -253,6 +263,7 @@ function game(d){ norm(d);
     setTimeout(next,wait);
   }
   if(PV) $("#fBack").onclick=e=>{ if(ended) return; e.preventDefault(); e.stopPropagation(); stop(); $("#fBack").onclick=null; back(N); };
+  if(!PV){ CK.extra={asked:asked,nA:nA,nR:nR}; CK.dirty=true; flush(); if(document.visibilityState==="hidden") CK.pause("away"); }
   stats(); next();
 }
 

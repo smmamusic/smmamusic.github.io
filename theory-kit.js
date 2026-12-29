@@ -25,4 +25,30 @@ function fontReady(){
   const get=run("getMetdemo").then(x=>x||fromPage(),fromPage).then(x=>{ if(x){ try{ localStorage.setItem(FONTK,x); }catch(e){} return useFont(x); } }).catch(()=>{});
   return Promise.race([get,new Promise(r=>setTimeout(r,8000))]);
 }
-return {$,esc,run,rnd,fmt,keep,fontReady}; };
+/* ---------- the sitting's clock (29 Dec 2026, Ngoni) ----------
+   It stops when the pupil leaves the page (another tab, app or window, a closed lid) or does nothing at all for 30 seconds. The question is
+   covered until they press Carry on, so stopping the clock gives nobody extra time to work an answer out.
+   o: { left, mins (both of the sitting), key (where this device keeps it), id: {who, sit}, tick(left), sent() (the server needs telling), hush() } */
+const IDLE=30000;
+function clockOf(key){ try{ return JSON.parse(localStorage.getItem(key)||"null"); }catch(e){ return null; } }
+function clock(o){
+  const total=o.mins*60000, C={paused:false,dirty:false,extra:{}}; let used=total-o.left*1000, last=Date.now(), act=last, wait=[], over=false;
+  const count=()=>{ const n=Date.now(), dt=n-last; last=n; if(C.paused||over) return; if(dt>5000||dt<0) return pause("away"); used+=dt; };   // a long gap: the device was asleep
+  const keepIt=sent=>{ if(!o.id||over) return; try{ localStorage.setItem(o.key,JSON.stringify(Object.assign({},C.extra,o.id,{used:Math.round(used/1000),sent:!!sent}))); }catch(e){} };
+  function pause(why){ if(C.paused||over) return; used+=Math.max(0,Math.min(5000,Date.now()-last)); last=Date.now(); C.paused=true; o.hush();
+    const card=$("#card"), p=document.createElement("section"); p.className="panel"; p.id="paused";
+    p.innerHTML='<p class="q">Paused</p><p role="status">'+(why==="idle"?"Nothing was pressed for 30 seconds, so your clock has stopped.":"You left this page, so your clock has stopped.")+' You have '+fmt((total-used)/1000)+' left.</p><p><button class="btn" type="button" id="carryOn">Carry on</button></p>';
+    card.style.display="none"; card.before(p); $("#carryOn").onclick=resume; if(!document.hidden) $("#carryOn").focus({preventScroll:true});
+    C.dirty=true; keepIt(false); o.sent(); }
+  function resume(){ if(!C.paused||over) return; clear(); C.paused=false; last=act=Date.now(); C.dirty=true; o.sent(); const i=$("#wIn"); if(i&&!i.disabled) i.focus({preventScroll:true}); wait.splice(0).forEach(f=>f()); }
+  function clear(){ const p=$("#paused"); if(p) p.remove(); $("#card").style.display=""; }
+  const acted=()=>{ act=Date.now(); }, evs=["pointerdown","pointermove","keydown","input","wheel","touchstart","touchmove"], hid=()=>{ if(document.visibilityState==="hidden"){ count(); pause("away"); } }, gone=()=>{ count(); pause("away"); };
+  evs.forEach(e=>document.addEventListener(e,acted,{capture:true,passive:true})); document.addEventListener("visibilitychange",hid); window.addEventListener("pagehide",gone);
+  const t=setInterval(()=>{ count(); if(over) return; if(!C.paused&&Date.now()-act>=IDLE) pause("idle"); o.tick(C.left()); },500);
+  return Object.assign(C,{ pause, keepIt,
+    now:()=>used+(C.paused||over?0:Math.max(0,Math.min(5000,Date.now()-last))),   // milliseconds played: stands still while paused
+    left:()=>(total-C.now())/1000,
+    report:()=>({used:Math.min(o.mins*60,Math.round(C.now()/1000)),run:!C.paused,sit:o.id&&o.id.sit}),
+    then:f=>{ C.paused?wait.push(f):f(); },   // now, or once they carry on
+    stop:()=>{ C.now()>used&&(used=C.now()); over=true; clearInterval(t); clear(); evs.forEach(e=>document.removeEventListener(e,acted,{capture:true})); document.removeEventListener("visibilitychange",hid); window.removeEventListener("pagehide",gone); } }); }
+return {$,esc,run,rnd,fmt,keep,fontReady,clock,clockOf}; };

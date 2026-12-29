@@ -72,7 +72,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{padding:6px 8px;b
 <script src="gt-glyphs.js?v=20261219a"></script>
 <script src="notes-draw.js?v=20261226a"></script>
 <script src="notes-writeui.js?v=20261219c"></script>
-<script src="theory-kit.js?v=20261229a"></script>
+<script src="theory-kit.js?v=20261229p"></script>
 <script src="units-list.js?v=20261229b"></script>
 <script src="notes-pages.js?v=20261219a"></script>
 <script src="gt-pages.js?v=20261219a"></script>
@@ -83,7 +83,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{padding:6px 8px;b
    submitGcseTheory(sitting, items, stage), finishGcseTheory(sitting, items, stage), resetGcseTheory (test accounts only).
    Answers not yet confirmed by the server are kept on this device and sent again on the next visit (same pupil only). */
 (function(){
-const {$,esc,run,rnd,fmt,keep,fontReady}=THEORY_KIT();   // theory-kit.js
+const {$,esc,run,rnd,fmt,keep,fontReady,clock,clockOf}=THEORY_KIT();   // theory-kit.js
 let HOME="";
 let WHERE="GCSE Theory";
 const ping=()=>{if(document.visibilityState==="visible") run("ping","gtheory",WHERE,"").catch(()=>{})};
@@ -94,7 +94,11 @@ const fail=e=>{$("#card").innerHTML='<p class="err">Something went wrong.</p><p 
 const OUTK="gtOut:v1";
 let OUT={who:"",sid:"",items:[],stage:1}, SENDING=0, FINISHING=false;
 const {outSave,outGo,outBack,outLoad}=keep(OUTK,()=>OUT);
-window.smmaBusy=()=>{ if(window.__gtFlush&&OUT.items.length&&!SENDING) window.__gtFlush(); return OUT.items.length>0||SENDING>0||FINISHING; };
+// Leaving also stops the clock (29 Dec 2026).
+const CLKK="gtClock:v1"; let CLK=null;
+window.smmaBusy=()=>{ if(CLK) CLK.pause("away"); if(window.__gtFlush&&(OUT.items.length||(CLK&&CLK.dirty))&&!SENDING) window.__gtFlush(); return OUT.items.length>0||SENDING>0||FINISHING; };
+// a clock that stopped as the page closed, before the server heard: told now, before the server is asked how much time is left
+function clockFirst(){ const c=clockOf(CLKK); if(!c||c.sent||!c.sit) return Promise.resolve(); return run("submitGcseTheory",c.sit,[],1,{used:c.used,run:false,sit:c.sit}).then(()=>{ try{ localStorage.setItem(CLKK,JSON.stringify(Object.assign(c,{sent:true}))); }catch(e){} },()=>{}); }
 // answers left from a visit that closed before they were sent: sent as the same pupil (the server checks each one was asked while the sitting was open)
 function resend(d){ const o=outLoad(); if(!o||!o.items.length||!d||!d.email) return;
   if(o.who!==d.email) return; if(d.started&&!d.finished&&d.sid===o.sid) return;   // a sitting still running picks these up itself
@@ -104,7 +108,7 @@ let N=null;
 const unitOf=u=>GT.info(u.n,u.hol), dd=s=>esc(s);
 function exampleOf(u){ const st=GT.stages(u.n,u.hol), s=st[Math.min(1,st.length-1)]; for(let i=0;i<20;i++){ try{ const g=rnd(s.gens); if(typeof WI!=="undefined"&&WI.is(g[0])) continue; const b=GT.build(GT.make(g)); if(b.draw) return b; }catch(e){} } return null; }
 function load(){
-  run("getGcseTheory").then(st=>{ document.body.classList.remove("syncing"); resend(st); draw(st); }).catch(e=>{ document.body.classList.remove("syncing"); fail(e); }); }
+  clockFirst().then(()=>run("getGcseTheory")).then(st=>{ document.body.classList.remove("syncing"); resend(st); draw(st); }).catch(e=>{ document.body.classList.remove("syncing"); fail(e); }); }
 function draw(d){ N=d; document.body.classList.toggle("staff-view",!!d.isTest);
   if(d.locked) return locked(d); if(d.needProfile) return needProfile();
   if(d.started&&!d.finished) return game(d);
@@ -130,7 +134,7 @@ function intro(d){ shell(); const u=d.unit, info=unitOf(u), ex=exampleOf(u), pg=
   $("#card").innerHTML=`<p class="q">${H(info.title)}</p>
    <div class="mn">${info.learn.map(x=>`<div>${H(x)}</div>`).join("")}</div>
    ${ex?`<p class="note">Example: ${H(ex.ask)} <b>${H(ex.want)}</b></p><svg class="stave" id="demo"></svg>`:""}
-   <p><b>${d.mins} minutes</b>, up to ${d.maxQs} questions.</p>
+   <p><b>${d.mins} minutes</b>, up to ${d.maxQs} questions.</p><p class="note">The clock stops if you leave the page, or if nothing is pressed for 30 seconds.</p>
    <p><button class="btn" id="go" type="button">${first?"See this week’s new ideas":`Start my ${d.mins} minutes`}</button> ${!first&&P.list.length?`<button class="btn ghost" id="pgs" type="button">${pg.length?"Read the new ideas again":"Look back at the ideas"}</button> `:""}</p>
    ${allHtml(d)}${d.isTest?pvHtml(d):""}${histHtml(d)}`;
   allWire(d);
@@ -153,7 +157,7 @@ function allWire(d){ UL.wire($("#card"),(n,e)=>unitPick(d,n,e)); }
 function unitPick(d,n,early){ shell(); const u={n:n}, info=unitOf(u), P=pagesFor(u), x=(d.units||[])[n-1]||{};
   $("#card").innerHTML=`<p class="q">Unit ${n}: ${H(info.title)}</p><div class="mn">${info.learn.map(x=>`<div>${H(x)}</div>`).join("")}</div>
     ${early&&x.opens?`<p class="note">Taught from ${UL.day(x.opens)}. You can play it now.</p>`:""}
-    <p><b>${d.mins} minutes</b>, up to ${d.maxQs} questions.</p>
+    <p><b>${d.mins} minutes</b>, up to ${d.maxQs} questions.</p><p class="note">The clock stops if you leave the page, or if nothing is pressed for 30 seconds.</p>
     <p><button class="btn" id="go" type="button">${early?"Attempt these questions today":`Start my ${d.mins} minutes`}</button> ${P.list.length?`<button class="btn ghost" id="pgs" type="button">Read the ideas first</button> `:""}<button class="btn ghost" id="bk" type="button">Choose another unit</button></p>`;
   $("#go").onclick=()=>start(d,n); $("#bk").onclick=()=>d.mode==="rev"?units(d):draw(N||d);
   if($("#pgs")) $("#pgs").onclick=()=>GTP.show(P.list,{chip:P.chip,label:`Start my ${d.mins} minutes`,go:()=>start(d,n)},()=>unitPick(d,n)); }
@@ -166,25 +170,31 @@ function game(d){
   const PV=!!d.preview, SID=PV?"P|"+d.unit.n+"|"+(d.unit.hol?1:0)+"|"+Date.now():d.sid, SC=d.scale||null, ST=GT.stages(d.unit.n,d.unit.hol), MAXQ=d.maxQs||60;
   let stage=Math.min(ST.length,Math.max(1,d.stage||1)), nR=0, nA=0, hist={}, Q=null, opts=null, WU=null, t0=0, busy=false, asked=0, qTimer=null, ended=false;
   const prev=PV?null:outLoad(); if(!PV) OUT={who:d.email,sid:SID,items:(prev&&prev.who===d.email&&prev.sid===SID?prev.items:[]),stage:stage}; const queue=PV?[]:OUT.items;
-  const end=Date.now()+d.left*1000; let flushing=false;
-  const flush=()=>{ if(PV||flushing||!queue.length) return Promise.resolve(); flushing=true; SENDING++; const x=queue.splice(0,queue.length); outGo(x); OUT.stage=stage;
-    return run("submitGcseTheory",SID,x,stage).then(()=>{flushing=false; SENDING--; outBack(x); outSave();}).catch(()=>{outBack(x); queue.unshift(...x); outSave(); flushing=false; SENDING--;}); };
+  let flushing=null;
+  const was=PV?null:clockOf(CLKK), same=!!(was&&was.who===d.email&&was.sit===SID&&SID);   // back in the same sitting on this device: the count of questions and the score carry on
+  if(same){ asked=Math.max(0,(was.asked||0)); nA=was.nA||0; nR=was.nR||0; }
+  // one at a time and in order, so the server always ends with the latest state of the clock
+  const flush=()=>{ if(PV) return Promise.resolve(); if(flushing) return flushing; if(!queue.length&&!CK.dirty) return Promise.resolve();
+    SENDING++; const x=queue.splice(0,queue.length), c=CK.report(); CK.dirty=false; outGo(x); OUT.stage=stage;
+    const end=()=>{ outSave(); flushing=null; SENDING--; };
+    return flushing=run("submitGcseTheory",SID,x,stage,c).then(()=>{ outBack(x); end(); if(!c.run&&CK.paused) CK.keepIt(true); if(CK.dirty&&!ended) return flush(); },()=>{ outBack(x); queue.unshift(...x); CK.dirty=true; end(); }); };
   if(!PV) window.__gtFlush=flush;
   const fl=setInterval(flush,20000);
-  const tick=setInterval(()=>{const left=(end-Date.now())/1000; $("#sTime").textContent=fmt(left); const fs=$("#fSub"); if(fs) fs.textContent=fs.textContent.replace(/[\d:]+ left$/,fmt(left)+" left"); if(left<=0) done();},500);
+  const CK=CLK=clock({left:d.left,mins:d.mins,key:CLKK,id:PV?null:{who:d.email,sit:SID},hush:hush,sent:()=>{ if(!PV) flush(); },
+    tick:left=>{ $("#sTime").textContent=fmt(left); const fs=$("#fSub"); if(fs) fs.textContent=fs.textContent.replace(/[\d:]+ left$/,fmt(left)+" left"); if(left<=0) done(); }});
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden") flush()});
   window.addEventListener("pagehide",()=>{ if(!PV) outSave(); flush(); });
   window.addEventListener("online",()=>{ flush(); });
   const phoneTop=()=>{ matchMedia("(max-width:760px),(pointer:coarse) and (max-height:500px)").matches&&window.scrollTo(0,0); };   // on a phone each new question starts at the top of the page
   // questions come from the server, a few at a time, so the next one is always ready
   const BUF={}, WANT={}; let NONE=false;   // NONE: every possible question of this unit has been asked
-  const fetchQ=s=>{ if(WANT[s]) return WANT[s]; WANT[s]=run("gtNext",SID,s,4).then(r=>{ WANT[s]=null; if(r&&r.over&&!PV) done(); if(r&&r.none&&!(BUF[s]||[]).length) NONE=true; (BUF[s]=BUF[s]||[]).push(...((r&&r.qs)||[])); },e=>{ WANT[s]=null; throw e; }); return WANT[s]; };
+  const fetchQ=s=>{ if(WANT[s]) return WANT[s]; WANT[s]=(CK.dirty||flushing?flush():Promise.resolve()).then(()=>run("gtNext",SID,s,4)).then(r=>{ WANT[s]=null; if(r&&r.over&&!PV) done(); if(r&&r.none&&!(BUF[s]||[]).length) NONE=true; (BUF[s]=BUF[s]||[]).push(...((r&&r.qs)||[])); },e=>{ WANT[s]=null; throw e; }); return WANT[s]; };
   const take=()=>{ const b=BUF[stage]||[]; if(b.length<3) fetchQ(stage).catch(()=>{}); return b.shift()||null; };
-  function stop(){ ended=true; hush(); clearInterval(tick); clearInterval(qTimer); clearInterval(fl); document.onkeydown=null; }
+  function stop(){ ended=true; hush(); CK.stop(); if(CLK===CK) CLK=null; clearInterval(qTimer); clearInterval(fl); document.onkeydown=null; }
   function done(){ if(ended) return; stop(); if(PV) return back(N); $("#card").innerHTML='<p class="note">All done. Saving your score…</p>';
     FINISHING=true;
     const finish=n=>{ const x=queue.splice(0,queue.length); outGo(x); OUT.stage=stage;
-      run("finishGcseTheory",SID,x,stage).then(r=>{ FINISHING=false; outBack(x); outSave(); $("#stats").hidden=true;document.body.classList.remove("focus");$("#fbar").hidden=true;
+      run("finishGcseTheory",SID,x,stage,CK.report()).then(r=>{ FINISHING=false; outBack(x); outSave(); try{ localStorage.removeItem(CLKK); }catch(e){} $("#stats").hidden=true;document.body.classList.remove("focus");$("#fbar").hidden=true;
           const mine=(r.history||[]).find(h=>h.sid===SID); if(r.result) draw(r); else if(mine) result(r,mine); else draw(r); })
         .catch(e=>{ outBack(x); queue.unshift(...x); outSave();
           if(n<4) return setTimeout(()=>finish(n+1),1500*(n+1));
@@ -194,19 +204,19 @@ function game(d){
     finish(0); }
   const need=()=>10, most=()=>Math.max(12,Math.round(MAXQ/ST.length));   // the most questions a stage can take: an equal share of the sitting
   // 29 Dec 2026 (Ngoni): every stage is met in every sitting. A stage ends once its share of the time has gone, however few questions were answered
-  const late=()=>d.mins*60-(end-Date.now())/1000>=stage*d.mins*60/ST.length;
+  const late=()=>d.mins*60-CK.left()>=stage*d.mins*60/ST.length;
   function stats(){ $("#sStage").textContent=stage;
     const nb=$("#fNum"), gb=$("#fGrade"), was=nb.textContent, p=nA?nR/nA:null, w=p===null?0:Math.round(p*100);
     nb.textContent=nR+"/"+nA; $("#fG").textContent=p===null||!SC?"–":((SC.cut.find(c=>w>=c.pct)||{grade:"U"}).grade);
     gb.className="fgrade"+(p===null||!SC?"":(w>=SC.greenPct?" rG":w>=SC.amberPct?" rA":" rR")); $("#fProg").style.width=Math.min(100,Math.round(100*asked/MAXQ))+"%";
-    $("#fSub").textContent="Stage "+stage+" of "+ST.length+" · Question "+asked+" of "+MAXQ+" · "+fmt((end-Date.now())/1000)+" left";
+    $("#fSub").textContent="Stage "+stage+" of "+ST.length+" · Question "+asked+" of "+MAXQ+" · "+fmt(CK.left())+" left";
     if(was!==nb.textContent){ gb.classList.remove("fbump"); void gb.offsetWidth; gb.classList.add("fbump"); } }
-  function next(){ if(ended) return; hush(); if(asked>=MAXQ) return done();
+  function next(){ if(ended) return; if(CK.paused) return CK.then(next); hush(); if(asked>=MAXQ) return done();
     const q=take(); if(!q){ if(NONE) return done(); $("#card").innerHTML='<p class="note loading">Getting your next question…</p>'; fetchQ(stage).then(()=>next(),()=>setTimeout(next,2500)); return; }
-    Q=q; opts=q.opts; busy=false; t0=Date.now(); asked++; show(); startQTimer();
+    Q=q; opts=q.opts; busy=false; t0=CK.now(); asked++; show(); startQTimer();
     const h=hist[stage]||[]; if(stage<ST.length&&h.slice(-need()).filter(Boolean).length>=6) fetchQ(stage+1).catch(()=>{}); }
-  function startQTimer(){ clearInterval(qTimer); const lim=Q.secs*1000, s0=Date.now();
-    qTimer=setInterval(()=>{ const f=Math.max(0,1-(Date.now()-s0)/lim), x=$("#qt i"); if(x) x.style.width=(100*f)+"%"; if(f<=0){ clearInterval(qTimer); if(!busy){ document.querySelectorAll("[data-k]").forEach(e=>e.disabled=true); check(WU?WU.value():"",true); } } },200); }
+  function startQTimer(){ clearInterval(qTimer); const lim=Q.secs*1000, s0=CK.now();
+    qTimer=setInterval(()=>{ const f=Math.max(0,1-(CK.now()-s0)/lim), x=$("#qt i"); if(x) x.style.width=(100*f)+"%"; if(f<=0){ clearInterval(qTimer); if(!busy){ document.querySelectorAll("[data-k]").forEach(e=>e.disabled=true); check(WU?WU.value():"",true); } } },200); }
   function show(){ phoneTop();
     const n=need(), right=(hist[stage]||[]).slice(-n).filter(Boolean).length, WR=!!Q.write, long=Q.long||opts.some(o=>plain(o).length>4), can=!WR&&((Q.play&&Q.play.length)||Q.beat); WU=null;
     $("#card").innerHTML=`<p style="margin:0"><span class="chip">Stage ${stage} of ${ST.length} · ${H(ST[stage-1].name)}</span> <span class="note">Question ${asked} of ${MAXQ}</span></p>
@@ -226,15 +236,15 @@ function game(d){
     document.querySelectorAll("[data-k]").forEach(e=>e.onclick=()=>key(e.dataset.k));
     stats(); }
   function key(v){ if(busy) return; document.querySelectorAll("[data-k]").forEach(e=>{e.disabled=true; if(e.dataset.k===v) e.style.borderColor="var(--accent)"}); check(v); }
-  document.onkeydown=e=>{ if(WU&&e.key==="Enter"&&!busy){ e.preventDefault(); check(WU.value()); return; } if(WU) return; const k=Number(e.key); if(opts&&k>=1&&k<=opts.length&&!busy&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();key(opts[k-1])} };
+  document.onkeydown=e=>{ if(CK.paused) return; if(WU&&e.key==="Enter"&&!busy){ e.preventDefault(); check(WU.value()); return; } if(WU) return; const k=Number(e.key); if(opts&&k>=1&&k<=opts.length&&!busy&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();key(opts[k-1])} };
   function check(ans,timeUp){
-    if(ended) return; busy=true; clearInterval(qTimer); const q=Q, secs=Math.round((Date.now()-t0)/100)/10; if(WU) WU.lock();
-    if(!PV){ queue.push({tok:q.tok,ans:ans,secs:secs}); OUT.stage=stage; const kept=outSave(); if(!kept||queue.length>=6) flush(); }
+    if(ended) return; busy=true; clearInterval(qTimer); const q=Q, secs=Math.round((CK.now()-t0)/100)/10; if(WU) WU.lock();
+    if(!PV){ queue.push({tok:q.tok,ans:ans,secs:secs}); CK.extra=Object.assign({},CK.extra,{asked:asked}); CK.keepIt(false); OUT.stage=stage; const kept=outSave(); if(!kept||queue.length>=6) flush(); }
     const fb=$("#fb"); fb.className="fb"; fb.textContent="Checking…";
     run("gtCheck",q.tok,ans).then(r=>{ if(ended||Q!==q) return; verdict(r,timeUp); },()=>{ if(ended||Q!==q) return;
       fb.className="fb up"; fb.textContent="Saved. This one will be marked as soon as the connection is back."; setTimeout(next,1800); }); }
   function verdict(r,timeUp){ const ok=!!r.ok, fb=$("#fb"), svg=$("#st");
-    (hist[stage]=hist[stage]||[]).push(ok); nA++; if(ok) nR++;
+    (hist[stage]=hist[stage]||[]).push(ok); nA++; if(ok) nR++; CK.extra={asked:asked,nA:nA,nR:nR}; if(!PV) CK.keepIt(false);
     hush(); window.lgChime&&lgChime(ok);
     if(ok){ fb.className="fb ok"; fb.textContent=rnd(["Brilliant!","Yes, spot on!","Great work!","Nailed it!","Superb!"]); }
     else { fb.className="fb no"; fb.innerHTML=(timeUp?"⏱ Time’s up. ":"Nearly! ")+(WU?"":"The answer is <b>"+H(r.want)+"</b>. ")+H(r.why||""); if(svg){ svg.hidden=false; svg.removeAttribute("hidden"); } }
@@ -246,6 +256,7 @@ function game(d){
       stage++; if(!PV) OUT.stage=stage; setTimeout(()=>{ if(ended) return; window.lgChime&&lgChime("up"); $("#fb").className="fb up"; $("#fb").innerHTML=(up?"Stage up! ":"On to ")+`Stage ${stage}: ${H(ST[stage-1].name)}`; },ok?400:wait-600); setTimeout(next,ok?2000:wait+1200); return; }
     setTimeout(next,wait); }
   if(PV) $("#fBack").onclick=e=>{ if(ended) return; e.preventDefault(); e.stopPropagation(); stop(); $("#fBack").onclick=null; back(N); };
+  if(!PV){ CK.extra={asked:asked,nA:nA,nR:nR}; CK.dirty=true; flush(); if(document.visibilityState==="hidden") CK.pause("away"); }
   stats(); fetchQ(stage).then(next,e=>fail(e));
 }
 
