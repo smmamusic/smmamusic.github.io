@@ -149,14 +149,14 @@ function submitGcseTheory(sid, items, stage, clk) {
     // an answer counts if its question was given out while the sitting was open (two minutes' grace), however late it reaches the server,
     // so answers kept on a device that lost its connection are never lost
     // (29 Dec 2026: the time the clock was paused is added on)
-    const end = Math.max(s.start, Date.now() - s.clk.played) + GTH.mins * 60000 + 120000, rows = [], c = CacheService.getScriptCache(), keys = {}; let late = 0;
+    const end = Math.max(s.start, Date.now() - s.clk.played) + GTH.mins * 60000 + 120000, rows = [], rowKey = [], c = CacheService.getScriptCache(), keys = {}; let late = 0;
     items.forEach(it => { const m = gtMark_(it && it.tok, it && it.ans); if (!m || m.x.s !== s.sid) return; if (!(Number(m.x.t) <= end)) { late++; return; }
-      const key = 'gtseen:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_1, String(it.tok))); if (keys[key] || c.get(key)) return; keys[key] = '1';
+      const key = 'gtseen:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_1, String(it.tok))); if (keys[key] || c.get(key)) return; keys[key] = '1'; rowKey.push(key);
       const safe = v => String(v == null ? '' : v).replace(/^[=+\-@']+/, '').slice(0, 200), txt = v => /^[\d½¼¾]/.test(v) ? "'" + v : v;
       rows.push([new Date(), who.email, who.name, who.cls, s.week, s.unit + (s.hol ? ' (holiday)' : ''), m.x.st, safe(m.b.task), txt(safe(m.b.desc || m.b.ask)), txt(safe(m.ans)) || '(none)', txt(safe(m.want)), m.ok ? 'Correct' : 'Not yet', Math.round(10 * Math.max(0, Math.min(600, Number(it.secs) || 0))) / 10, s.sid]); });
-    if (rows.length) { const sh = sheet_(hub_(), gtAnsTab_(who.email), GT_ANS_HEAD), at = sh.getLastRow() + 1;
-      sh.getRange(at, 5, rows.length, 1).setNumberFormat('@'); sh.getRange(at, 1, rows.length, GT_ANS_HEAD.length).setValues(rows); SpreadsheetApp.flush();
-      try { c.putAll(keys, 21600); } catch (e) {} }   // 29 Dec 2026: remembered only once written, so an answer sent again after a failed save is still saved
+    if (rows.length) { const sh = sheet_(hub_(), gtAnsTab_(who.email), GT_ANS_HEAD), kept = {};
+      try { thAdd_(sh, rows, i => { kept[rowKey[i]] = '1'; }); }   // thAdd_ in Notes.gs: never on another pupil's row
+      finally { try { c.putAll(kept, 21600); } catch (e) {} } }   // 29 Dec 2026: remembered only once written, so an answer sent again after a failed save is still saved
     const n = Math.max(1, Math.min(5, Math.round(Number(stage) || 1))); if (n > s.stage) hub_().getSheetByName('GCSE theory – sittings').getRange(s.row, 9).setValue(n);
     if (rows.length) tlNote_();   // 29 Dec 2026: copied to Live responses within a minute (TheoryLive.gs)
     return { saved: rows.length, late: late };

@@ -239,7 +239,7 @@ function game(d){
   document.onkeydown=e=>{ if(CK.paused) return; if(WU&&e.key==="Enter"&&!busy){ e.preventDefault(); check(WU.value()); return; } if(WU) return; const k=Number(e.key); if(opts&&k>=1&&k<=opts.length&&!busy&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();key(opts[k-1])} };
   function check(ans,timeUp){
     if(ended) return; busy=true; clearInterval(qTimer); const q=Q, secs=Math.round((CK.now()-t0)/100)/10; if(WU) WU.lock();
-    if(!PV){ queue.push({tok:q.tok,ans:ans,secs:secs}); OUT.stage=stage; const kept=outSave(); if(!kept||queue.length>=6) flush(); }
+    if(!PV){ queue.push({tok:q.tok,ans:ans,secs:secs}); CK.extra=Object.assign({},CK.extra,{asked:asked}); CK.keepIt(false); OUT.stage=stage; const kept=outSave(); if(!kept||queue.length>=6) flush(); }
     const fb=$("#fb"); fb.className="fb"; fb.textContent="Checking…";
     run("gtCheck",q.tok,ans).then(r=>{ if(ended||Q!==q) return; verdict(r,timeUp); },()=>{ if(ended||Q!==q) return;
       fb.className="fb up"; fb.textContent="Saved. This one will be marked as soon as the connection is back."; setTimeout(next,1800); }); }
