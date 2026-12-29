@@ -8,7 +8,7 @@
    pupils can play any unit as often as they like, and every sitting is saved.
    Hub sheet tabs: "GCSE theory – answers" (test accounts: "GCSE theory – test answers"), "GCSE theory – sittings",
                    "GCSE theory – results" (rebuilt every 15 minutes and when a pupil finishes). */
-const GTH = { id: 'gtheory', title: 'GCSE Theory – weekly challenge', short: 'GCSE Theory', mins: 20, maxQs: 40 };
+const GTH = { id: 'gtheory', title: 'GCSE Theory – weekly challenge', short: 'GCSE Theory', mins: 20, maxQs: 60 };
 const GT_ANS_HEAD = ['Timestamp', 'Email', 'Name', 'Class', 'Week commencing', 'Unit', 'Stage', 'Task', 'Question', 'Their answer', 'Correct answer', 'Result', 'Seconds', 'Sitting'];
 const GT_SIT_HEAD = ['Started', 'Email', 'Name', 'Class', 'Week commencing', 'Unit', 'Mode', 'Finished', 'Stage reached', 'Sitting'];
 function gtAnsTab_(email) { return isTest_(email) ? 'GCSE theory – test answers' : 'GCSE theory – answers'; }
