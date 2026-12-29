@@ -1,0 +1,133 @@
+--- Notes.gs
++++ Notes.gs
+@@ -32,2 +32,25 @@ const NOTE_ANS_HEAD = ['Timestamp', 'Email', 'Name', 'Class', 'Week commencing',
+ const NOTE_SIT_HEAD = ['Started', 'Email', 'Name', 'Class', 'Week commencing', 'Finished', 'Stage reached', 'Played as'];
++/* ---------- the clock of both theory games (KS3 and GCSE), 29 Dec 2026 (Ngoni) ----------
++   The clock stops when a pupil leaves the page or does nothing for 30 seconds. The page counts the seconds played and sends them with each save:
++   clk = { used: seconds played, run: true while the clock is going, sit: which sitting (KS3) }. The sittings tab keeps them in three columns after its
++   own ones: 'Seconds played', 'Clock set', 'Clock' (Running or Paused). A sitting with nothing there runs from its start, as before.
++   A paused sitting waits 24 hours, then counts as over, with its answers kept. */
++const TH_HOLD = 24 * 3600000, TH_HEAD = ['Seconds played', 'Clock set', 'Clock'];
++function thRows_(sh, n) { return sh.getRange(2, 1, sh.getLastRow() - 1, Math.min(n + 3, sh.getMaxColumns())).getValues(); }   // the tab's own n columns and the clock's three
++// c = those three cells → { played (ms), base (ms, as last sent), set, paused, gone }
++function thClock_(start, fin, c) {
++  const set = c && c[1] ? new Date(c[1]).getTime() : 0, base = set ? 1000 * (Number(c[0]) || 0) : 0, paused = !!(set && !fin && c[2] === 'Paused');
++  return { set: set, base: base, paused: paused, gone: paused && Date.now() - set > TH_HOLD, played: paused ? base : base + Math.max(0, Date.now() - (set || start)) };
++}
++const thOver_ = (s, mins) => !!(s.fin || s.clk.gone || s.clk.played >= mins * 60000);
++const thLeft_ = (s, mins) => Math.max(0, Math.round(mins * 60 - s.clk.played / 1000));
++const thEnd_ = (s, mins) => new Date(Math.min(Date.now(), Date.now() - s.clk.played + mins * 60000));   // when it finished: now, or when its time ran out
++// keep what the page sent. Seconds played never go down, and never pass the real time since the start
++function thSet_(sh, n, s, clk, mins) {
++  const sent = clk ? Math.round(Number(clk.used)) : NaN; if (!isFinite(sent) || s.fin || s.clk.gone || Date.now() - (s.clk.set || s.start) > TH_HOLD + mins * 60000) return;
++  const used = Math.max(s.clk.base / 1000, Math.min(sent, mins * 60, Math.ceil((Date.now() - s.start) / 1000))), row = [used, new Date(), clk.run ? 'Running' : 'Paused'];
++  if (sh.getMaxColumns() < n + 3) sh.insertColumnsAfter(sh.getMaxColumns(), n + 3 - sh.getMaxColumns());
++  if (!sh.getRange(1, n + 3).getValue()) sh.getRange(1, n + 1, 1, 3).setValues([TH_HEAD]);
++  sh.getRange(s.row, n + 1, 1, 3).setValues([row]); s.clk = thClock_(s.start, 0, row);
++}
+ const NOTE_LETTERS = 'EFGABCD';
+@@ -48,5 +71,6 @@ function noteSittings_(email) {
+   email = String(email || '').toLowerCase(); const out = {}; const sh = hub_().getSheetByName('Note game – sittings');
+-  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 8).getValues().forEach((r, k) => {
++  if (sh && sh.getLastRow() > 1) thRows_(sh, 8).forEach((r, k) => {
+     if (String(r[1]).toLowerCase() !== email || r[7]) return; const w = noteWeekStr_(r[4]);
+-    if (!out[w]) out[w] = { row: k + 2, start: new Date(r[0]).getTime(), fin: r[5] ? new Date(r[5]).getTime() : 0, stage: Number(r[6]) || 1 }; });
++    if (!out[w]) out[w] = { row: k + 2, start: new Date(r[0]).getTime(), fin: r[5] ? new Date(r[5]).getTime() : 0, stage: Number(r[6]) || 1, week: w };
++    const s = out[w]; if (s.row === k + 2) s.clk = thClock_(s.start, s.fin, r.slice(8, 11)); });
+   return out;
+@@ -118,4 +142,3 @@ function getNotes() {
+   const blk = ksBlock_('ks3', who.email); if (blk) return { locked: blk, title: NOTES.title, home: siteLink_('home') };   // key-stage lock (12 Nov 2026)
+-  const week = noteWeek_(), sits = noteSittings_(who.email), me = sits[week], now = Date.now();
+-  const end = me ? me.start + NOTES.mins * 60000 : 0, finished = !!(me && (me.fin || now > end));
++  const week = noteWeek_(), sits = noteSittings_(who.email), me = sits[week], finished = !!(me && noteOver_(me));
+   const prevBest = Object.keys(sits).filter(w => w !== week).reduce((a, w) => Math.max(a, sits[w].stage || 1), 1);
+@@ -126,3 +149,3 @@ function getNotes() {
+   return Object.assign({ title: NOTES.title, mins: NOTES.mins, name: who.name, cls: who.cls, email: who.email, isTest: isTest_(who.email), week: week, scale: scale_({ level: 'ks3' }),   // live grade bar (24 Nov 2026)
+-    unit: noteUnit_(who, week, me ? me.stage : 1), started: !!me, finished: finished, left: me ? Math.max(0, Math.round((end - now) / 1000)) : NOTES.mins * 60,
++    unit: noteUnit_(who, week, me ? me.stage : 1), started: !!me, finished: finished, sit: me ? me.start : 0, left: me ? thLeft_(me, NOTES.mins) : NOTES.mins * 60,
+     startStage: me ? Math.max(me.stage || 1, Math.max(1, prevBest - 1)) : Math.max(1, prevBest - 1),
+@@ -140,3 +163,3 @@ const NOTE_MIN = 10;
+ const noteWms_ = w => { const m = String(w || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : 0; };
+-const noteOver_ = s => !!(s.fin || Date.now() > s.start + NOTES.mins * 60000);
++const noteOver_ = s => thOver_(s, NOTES.mins);
+ function noteCourseY_(who, week) { const u = noteUnit_(who, week, 1); return u ? u.y : 1; }
+@@ -156,7 +179,9 @@ function noteUnits_(y, week, best) { const x = noteWms_(week); let prev = 0;
+ function noteExtras_(email) { email = String(email || '').toLowerCase(); const out = [], sh = hub_().getSheetByName('Note game – sittings');
+-  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 8).getValues().forEach((r, k) => { if (String(r[1]).toLowerCase() !== email || !r[7]) return;
+-    const m = /Course (\d+), unit (\d+)/.exec(String(r[7])); if (m) out.push({ row: k + 2, start: new Date(r[0]).getTime(), fin: r[5] ? new Date(r[5]).getTime() : 0, stage: Number(r[6]) || 1, y: Number(m[1]), n: Number(m[2]), label: String(r[7]), week: noteWeekStr_(r[4]) }); });
++  if (sh && sh.getLastRow() > 1) thRows_(sh, 8).forEach((r, k) => { if (String(r[1]).toLowerCase() !== email || !r[7]) return;
++    const m = /Course (\d+), unit (\d+)/.exec(String(r[7])); if (m) out.push({ row: k + 2, start: new Date(r[0]).getTime(), fin: r[5] ? new Date(r[5]).getTime() : 0, stage: Number(r[6]) || 1, y: Number(m[1]), n: Number(m[2]), label: String(r[7]), week: noteWeekStr_(r[4]), clk: thClock_(new Date(r[0]).getTime(), r[5] ? 1 : 0, r.slice(8, 11)) }); });
+   return out; }
+ // the sitting answers belong to: an early or practice go still running (two minutes' grace), else this week's own sitting
+-function noteTarget_(email, week) { const w = noteSittings_(email)[week], x = noteExtras_(email).filter(s => !s.fin && Date.now() <= s.start + NOTES.mins * 60000 + 120000).pop();
++// 29 Dec 2026: the page now says which one (sit: when it started), as a paused go can run on into another day or week
++function noteTarget_(email, week, sit) { const all = noteSittings_(email), xs = noteExtras_(email), w = all[week], hit = sit ? Object.keys(all).map(k => all[k]).concat(xs).find(s => s.start === Number(sit)) : null; if (hit) return hit;
++  const x = xs.filter(s => !s.fin && !s.clk.gone && s.clk.played <= NOTES.mins * 60000 + 120000).pop();
+   return x && (!w || x.start > w.start) ? x : w || null; }
+@@ -164,6 +189,5 @@ function noteMore_(who, week, scores, xsc) {
+   const e = who.email.toLowerCase(), xs = noteExtras_(e), run = xs.filter(s => !noteOver_(s)).pop() || null, y = noteCourseY_(who, week);
+-  const last = xs.filter(s => noteOver_(s) && Date.now() - s.start < 3 * 3600000).pop(), ls = last ? xsc[e + '|' + last.week + '|' + last.label] || { right: 0, tries: 0 } : null;
++  const last = xs.filter(s => noteOver_(s) && Date.now() - (s.fin || s.start) < 3 * 3600000).pop(), ls = last ? xsc[e + '|' + last.week + '|' + last.label] || { right: 0, tries: 0 } : null;
+   const o = { course: y, units: noteUnits_(y, week, noteBest_(e, y, scores, xsc)), done: last ? { n: last.n, right: ls.right, tries: ls.tries, pct: ls.tries ? ls.right / ls.tries : 0 } : null, extra: '' };
+-  if (run) Object.assign(o, { unit: { y: run.y, n: run.n, st: run.stage }, started: true, finished: false, result: null, extra: run.label, startStage: run.stage,
+-    left: Math.max(0, Math.round((run.start + NOTES.mins * 60000 - Date.now()) / 1000)) });
++  if (run) Object.assign(o, { unit: { y: run.y, n: run.n, st: run.stage }, started: true, finished: false, result: null, extra: run.label, startStage: run.stage, sit: run.start, left: thLeft_(run, NOTES.mins) });
+   return o; }
+@@ -197,3 +221,3 @@ function startNotes() {
+    so a pupil cannot mark their own work. items: [{ stage, task, pos: [..], word, ans, secs }] */
+-function submitNotes(items, stage) {
++function submitNotes(items, stage, clk) {
+   ksGate_('ks3');   // key-stage lock (12 Nov 2026)
+@@ -203,4 +227,7 @@ function submitNotes(items, stage) {
+   try {
+-    const week = noteWeek_(), me = noteTarget_(who.email, week); if (!me) throw new Error('Press Start first.');
+-    const late = Date.now() > me.start + NOTES.mins * 60000 + 120000;   // two minutes' grace for the last batch to arrive
++    const me = noteTarget_(who.email, noteWeek_(), clk && clk.sit); if (!me) throw new Error('Press Start first.');
++    const week = me.week;   // the week the sitting belongs to, even if it was paused over a Sunday night
++    thSet_(hub_().getSheetByName('Note game – sittings'), 8, me, clk, NOTES.mins);
++    // two minutes' grace for the last batch to arrive; answers the page says were given in time are kept however late they arrive
++    const late = me.clk.played > NOTES.mins * 60000 + 120000 && !(clk && !me.fin && Number(clk.used) <= NOTES.mins * 60 + 5);
+     const rows = [];
+@@ -223,7 +250,7 @@ function submitNotes(items, stage) {
+ }
+-function finishNotes(items, stage) {
++function finishNotes(items, stage, clk) {
+   ksGate_('ks3');   // key-stage lock (12 Nov 2026)
+-  if (items && items.length) submitNotes(items, stage);
+-  const who = pupil_('', ''), me = noteTarget_(who.email, noteWeek_());
+-  if (me && !me.fin) hub_().getSheetByName('Note game – sittings').getRange(me.row, 6).setValue(new Date(Math.min(Date.now(), me.start + NOTES.mins * 60000)));
++  if ((items && items.length) || clk) submitNotes(items, stage, clk);
++  const who = pupil_('', ''), me = noteTarget_(who.email, noteWeek_(), clk && clk.sit);
++  if (me && !me.fin) hub_().getSheetByName('Note game – sittings').getRange(me.row, 6).setValue(thEnd_(me, NOTES.mins));
+   try { notesSummary_(); } catch (e) { Logger.log('notes summary: ' + e.message); }
+@@ -243,8 +270,8 @@ function notesSummary_() {
+   const hub = hub_(), sitSh = hub.getSheetByName('Note game – sittings');
+-  const scores = noteScores_('Note game – answers'), sits = {}, now = Date.now();
+-  if (sitSh && sitSh.getLastRow() > 1) sitSh.getRange(2, 1, sitSh.getLastRow() - 1, 8).getValues().filter(r => r[1] && !r[7] && !isTest_(r[1])).forEach(r => {
++  const scores = noteScores_('Note game – answers'), sits = {};
++  if (sitSh && sitSh.getLastRow() > 1) thRows_(sitSh, 8).filter(r => r[1] && !r[7] && !isTest_(r[1])).forEach(r => {
+     const k = String(r[1]).toLowerCase() + '|' + noteWeekStr_(r[4]); if (!sits[k]) sits[k] = r; });
+   const pct = s => s && s.tries ? s.right / s.tries : '';
+-  const rows = Object.keys(sits).map(k => { const r = sits[k], s = scores[k] || {}, end = new Date(r[0]).getTime() + NOTES.mins * 60000;
+-    const status = r[5] ? 'Finished' : now > end ? 'Time up' : 'Playing now', st = Math.max(Number(r[6]) || 1, s.stage || 1);
++  const rows = Object.keys(sits).map(k => { const r = sits[k], s = scores[k] || {}, c = thClock_(new Date(r[0]).getTime(), r[5], r.slice(8, 11));
++    const status = r[5] ? 'Finished' : thOver_({ clk: c }, NOTES.mins) ? 'Time up' : c.paused ? 'Paused' : 'Playing now', st = Math.max(Number(r[6]) || 1, s.stage || 1);
+     return [noteWeekStr_(r[4]), canonCls_(r[3]), r[2], status, s.points || 0, s.right || 0, s.tries || 0, pct(s), noteStageText_(noteWeekStr_(r[4]), r[3], st),
+@@ -276,7 +303,7 @@ function notesSummary_() {
+ function notesOverview_() {
+-  const out = {}, scores = noteScores_('Note game – answers'), week = noteWeek_(), sh = hub_().getSheetByName('Note game – sittings'), now = Date.now();
+-  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 8).getValues().filter(r => r[1] && !r[7] && !isTest_(r[1])).forEach(r => {
++  const out = {}, scores = noteScores_('Note game – answers'), week = noteWeek_(), sh = hub_().getSheetByName('Note game – sittings');
++  if (sh && sh.getLastRow() > 1) thRows_(sh, 8).filter(r => r[1] && !r[7] && !isTest_(r[1])).forEach(r => {
+     const e = String(r[1]).toLowerCase(), w = noteWeekStr_(r[4]), o = out[e] || (out[e] = { name: r[2], cls: r[3], weeks: {}, thisWeek: '', done: false });
+     if (o.weeks[w]) return; o.weeks[w] = 1;
+-    if (w === week) { const s = scores[e + '|' + w] || {}, fin = !!r[5] || now > new Date(r[0]).getTime() + NOTES.mins * 60000;
++    if (w === week) { const s = scores[e + '|' + w] || {}, fin = thOver_({ fin: r[5], clk: thClock_(new Date(r[0]).getTime(), r[5], r.slice(8, 11)) }, NOTES.mins);
+       o.done = fin; o.thisWeek = (s.points || 0) + ' pts · ' + (s.tries ? Math.round(100 * s.right / s.tries) + '%' : '–') + ' · stage ' + Math.max(Number(r[6]) || 1, s.stage || 1) + (fin ? '' : ' (playing)'); } });
+@@ -288,4 +315,4 @@ function notesHomework_(email, setOn, due) {
+   let best = null;
+-  sh.getRange(2, 1, sh.getLastRow() - 1, 8).getValues().forEach(r => { if (String(r[1]).toLowerCase() !== email || r[7]) return; const t = new Date(r[0]).getTime(); if (t < from || t > to + 7 * 86400000) return;
+-    const s = scores[email + '|' + noteWeekStr_(r[4])] || {}, fin = !!r[5] || Date.now() > t + NOTES.mins * 60000;
++  thRows_(sh, 8).forEach(r => { if (String(r[1]).toLowerCase() !== email || r[7]) return; const t = new Date(r[0]).getTime(); if (t < from || t > to + 7 * 86400000) return;
++    const s = scores[email + '|' + noteWeekStr_(r[4])] || {}, fin = thOver_({ fin: r[5], clk: thClock_(t, r[5], r.slice(8, 11)) }, NOTES.mins);
+     const x = { t: t, late: t > to, fin: fin, points: s.points || 0, pct: s.tries ? s.right / s.tries : 0, stage: Math.max(Number(r[6]) || 1, s.stage || 1) };
