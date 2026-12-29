@@ -713,11 +713,11 @@ function dictMarkFull_(item, got) {
   function draw() {
     var c = S.cur, it = c.it, done = !!c.checked;
     $('#fSub').textContent = LEVEL[it.level] + ' · ' + (KINDS.filter(function (k) { return k[0] === it.kind; })[0][1]) + ' · ' + c.n + ' of ' + c.of;
-    var playLbl = c.maxPlays ? (c.plays >= c.maxPlays ? 'Played four times' : 'Play (' + (c.plays + 1) + ' of 4)') : (c.plays ? 'Play again' : 'Play');
+    var playLbl = c.on ? 'Playing…' : c.maxPlays ? (c.plays >= c.maxPlays ? 'Played four times' : 'Play (' + (c.plays + 1) + ' of 4)') : (c.plays ? 'Play again' : 'Play');
     var pad = done ? '' : padHtml(it);
     $('#card').innerHTML =
       '<div class="qhead"><p class="qw">' + wording(it) + '</p>' + '<p class="note">' + (it.style ? esc(it.style) + ' · ' : '') + 'Played on the ' + INAME[instrOf(it)] + '.</p></div>' +
-      '<div class="player"><button class="btn" type="button" id="play"' + (c.maxPlays && c.plays >= c.maxPlays ? ' disabled' : '') + '>' + playLbl + '</button>' +
+      '<div class="player"><button class="btn" type="button" id="play"' + (c.on || c.maxPlays && c.plays >= c.maxPlays ? ' disabled' : '') + '>' + playLbl + '</button>' +
       '<span class="pnote" id="pnote">' + (lockAnswers() ? 'Listen once, then write your answer.' : '') + '</span>' +
       '<label class="kodsw"><input type="checkbox" id="kod"' + (c.kod ? ' checked' : '') + '> Kodály names</label><button type="button" class="helpq" data-tut="1" title="How to use Dictation">?</button></div>' +
       '<div class="paper"><div id="score"></div></div>' + pad +
@@ -1290,7 +1290,9 @@ function dictMarkFull_(item, got) {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(accent ? 0.22 : 0.14, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
     o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.06); playing.push(o);
   }
-  function stopAudio() { playing.forEach(function (o) { try { o.stop(); } catch (e) {} }); playing = []; timers.forEach(clearTimeout); timers = []; }
+  function stopAudio() { playing.forEach(function (o) { try { o.stop(); } catch (e) {} }); playing = []; timers.forEach(clearTimeout); timers = []; playOver(); }
+  // the end of a playing, whether it ran out or was stopped (another app opened, the rhythm clapped): the Play button and the answer pad always come back
+  var OVER = null; function playOver() { var f = OVER; OVER = null; if (f) f(); }
   function crotchetSecs(it) { return compound(it.time) ? 60 / it.bpm / 1.5 : 60 / it.bpm; }
   // tonic chord (printed as one note value filling the bar) and two bars of pulse, for every dictation
   function openBars(it) {
@@ -1327,13 +1329,14 @@ function dictMarkFull_(item, got) {
     var start = t;
     var inst = instrOf(it);
     it.notes.forEach(function (n) { var d = DUR[n[1]] * cs; if (n[0] !== 'r') voice(inst, midi(n[0]), t, d * 0.92); t += d; });
-    c.plays++; btn.disabled = true; btn.textContent = 'Playing…';
-    timers.push(setTimeout(function () {
-      if (S.cur !== c) return; c.heard = true; btn.disabled = !!(c.maxPlays && c.plays >= c.maxPlays);
+    c.plays++; c.on = true; btn.disabled = true; btn.textContent = 'Playing…';
+    OVER = function () {
+      c.on = false; if (S.cur !== c) return; c.heard = true; btn = $('#play') || btn; btn.disabled = !!(c.maxPlays && c.plays >= c.maxPlays);
       btn.textContent = c.maxPlays ? (c.plays >= c.maxPlays ? 'Played four times' : 'Play (' + (c.plays + 1) + ' of 4)') : 'Play again';
       var pn = $('#pnote'); if (pn) { pn.textContent = c.maxPlays ? 'Heard ' + c.plays + ' of 4 times.' : ''; pn.classList.remove('warn'); }
       var pad = $('#pad'); if (pad) pad.classList.remove('locked');
-    }, (t - a.currentTime) * 1000 + 200));
+    };
+    timers.push(setTimeout(playOver, (t - a.currentTime) * 1000 + 200));
   }
   function clapRhythm() {
     var c = S.cur, it = c.it, ix = gapIdx(it), cs = crotchetSecs(it) * (it.level === 'ks3' ? 1.15 : 1);

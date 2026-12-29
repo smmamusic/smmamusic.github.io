@@ -143,13 +143,13 @@ function lock(byClock){
   if($("#save")){ $("#save").disabled=true; $("#save").textContent="Saving…"; }
   if(byClock) toast("Time – your answers are saved");
   // 24 Nov 2026 (no wait after answering): mark here with the same auto-marker, show the marks at once, save in the background.
-  const cur=S; let local=null; if(!byClock){ try{ local=localMark(cur,drafts); }catch(e){ local=null; } }
+  const cur=S, dr=Object.assign({},drafts); let local=null;   // dr: a copy, so a second try never sends the next question's boxes
+  if(!byClock){ try{ local=localMark(cur,drafts); }catch(e){ local=null; } }
   if(local) show(local);
-  const send=n=>run("lockOola13t",cur.idx,drafts,!!byClock).catch(e=>{ if(n<3) return new Promise(r=>setTimeout(r,2000)).then(()=>send(n+1)); throw e; });
-  PEND=send(0).then(st=>{ if(!local) return show(st);
+  const send=n=>run("lockOola13t",cur.idx,dr,!!byClock).catch(e=>{ if(n<3) return new Promise(r=>setTimeout(r,2000)).then(()=>send(n+1)); throw e; });
+  PEND=PEND.catch(()=>{}).then(()=>send(0)).then(st=>{ if(!local) return show(st);
     if(S.view==="mark"&&S.idx===local.idx){ if(st.view==="mark"&&st.idx===local.idx){ const same=st.fb.every((p,i)=>local.fb[i]&&p.got===local.fb[i].got); const nx=S.next; S=st; if(!S.next) S.next=nx; if(!same) show(st); } else show(st); }
   }).catch(e=>{ fail(e); });
-  PEND.catch(()=>{});
 }
 let PEND=Promise.resolve();
 const deob=(id,k)=>{ const b=atob(k), a=new Uint8Array(b.length); for(let i=0;i<b.length;i++) a[i]=b.charCodeAt(i)^(id.charCodeAt(i%id.length)&127); return JSON.parse(new TextDecoder().decode(a)); };
@@ -269,7 +269,7 @@ function mark(st){
    <div class="foot"><span class="note">${got} of ${q.marks} mark${q.marks>1?"s":""} for this question.</span><button class="btn" id="next">${last?"Finish":"Next question"}</button></div></div>${scoreBox(q.score)}</div>`;
   $("#next").onclick=()=>{ const base=S, nx=base.next; $("#next").disabled=true; const go=()=>run("nextOola13t",base.idx);
     if(nx&&!last){ const qs=Object.assign({},base,{view:"question",idx:base.idx+1,left:Math.max(0,Math.round((END-Date.now())/1000)),q:nx,draft:{},next:null}); delete qs.fb; show(qs);
-      PEND.then(go).then(st2=>{ if(S.view==="question"&&S.idx===qs.idx&&st2.view==="question"&&st2.idx===qs.idx){ S.next=st2.next; try{ pre(S.next); }catch(e){} } else show(st2); }).catch(fail);
+      (PEND=PEND.then(go)).then(st2=>{ if(S!==qs) return; if(st2.view==="question"&&st2.idx===qs.idx){ S.next=st2.next; try{ pre(S.next); }catch(e){} } else show(st2); }).catch(fail);
     } else { $("#next").textContent="Finishing…"; PEND.then(go).then(show).catch(fail); } };
   wireAudio(q); wireScore(); window.scrollTo(0,0);
   clock(st,()=>{ toast("Time is up"); run("getOola13t").then(show).catch(fail); });
@@ -315,7 +315,7 @@ function wireAudio(q){
   });
 }
 setInterval(()=>{ if(dirty&&S&&S.view==="question"&&!busy){ dirty=false; run("saveOola13tDraft",S.q.id,drafts).catch(()=>{dirty=true;}); } },5000);
-document.addEventListener("visibilitychange",()=>{ if(!S||document.hidden||busy||(S.view!=="question"&&S.view!=="mark")) return; run("getOola13t").then(st=>{ if(st.view!==S.view||st.idx!==S.idx) show(st); else { END=Date.now()+st.left*1000; } }).catch(()=>{}); });
+document.addEventListener("visibilitychange",()=>{ if(!S||document.hidden||busy||(S.view!=="question"&&S.view!=="mark")) return; const at=S; PEND.catch(()=>{}).then(()=>S===at?run("getOola13t"):null).then(st=>{ if(!st||S!==at||busy) return; if(st.view!==S.view||st.idx!==S.idx) show(st); else { END=Date.now()+st.left*1000; } }).catch(()=>{}); });
 const ping=()=>{ if(document.visibilityState==="visible") try{ google.script.run.withFailureHandler(()=>{}).ping("oola13t", S&&S.q?"Y13 Theory OOLA · Q"+S.q.n:"Y13 Theory OOLA",""); }catch(e){} };
 setInterval(ping,60000);
 load();

@@ -146,6 +146,7 @@ function crossword(){
   const sol=[...Array(R)].map(()=>Array(K).fill(null)), num={}, cellWords={};
   C.words.forEach((w,i)=>{ for(let j=0;j<w.w.length;j++){ const r=w.r+(w.d==="D"?j:0), c=w.c+(w.d==="A"?j:0); sol[r][c]=w.w[j]; (cellWords[r+","+c]=cellWords[r+","+c]||{})[w.d]=i; } num[w.r+","+w.c]=w.n; });
   let fill=store.get(key)||[...Array(R)].map(()=>Array(K).fill("")), marks={}, cur={r:C.words[0].r,c:C.words[0].c,d:C.words[0].d};
+  if(fill.length!==R||fill.some(x=>!x||x.length!==K)) fill=[...Array(R)].map(()=>Array(K).fill(""));   // the puzzle has changed since
   const wordAt=(r,c,d)=>{ const o=cellWords[r+","+c]||{}; return o[d]!=null?o[d]:o[d==="A"?"D":"A"]; };
   app.innerHTML=`${head("crossword")}<p class="note">Click a square or a clue, then type. Click the same square again to switch between across and down. Numbers in brackets give the letters in each word.</p>
    <div class="cw"><div><div class="clue-bar" id="cb"></div><div class="grid" id="g" style="grid-template-columns:repeat(${K},auto)"></div>
