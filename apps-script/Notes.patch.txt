@@ -1,5 +1,10 @@
 --- Notes.gs
 +++ Notes.gs
+@@ -25,3 +25,3 @@ const NOTES = {
+   ],
+-  maxQs: 60,                                 // 11 Nov 2026 (Ngoni): a sitting ends after 60 questions (or 20 minutes)
++  maxQs: 60,                                 // 30 Dec 2026 (Ngoni): a sitting ends at 60 RIGHT answers, at 20 minutes, or when the unit has no new question left
+   qSecs: { note: 10, acc: 12, read: 5 },     // time limit per question in seconds (read: per letter); unanswered = 'Not yet'
 @@ -32,2 +32,32 @@ const NOTE_ANS_HEAD = ['Timestamp', 'Email', 'Name', 'Class', 'Week commencing',
  const NOTE_SIT_HEAD = ['Started', 'Email', 'Name', 'Class', 'Week commencing', 'Finished', 'Stage reached', 'Played as'];
 +/* ---------- the clock of both theory games (KS3 and GCSE), 29 Dec 2026 (Ngoni) ----------
@@ -51,14 +56,14 @@
 @@ -126,3 +156,3 @@ function getNotes() {
    return Object.assign({ title: NOTES.title, mins: NOTES.mins, name: who.name, cls: who.cls, email: who.email, isTest: isTest_(who.email), week: week, scale: scale_({ level: 'ks3' }),   // live grade bar (24 Nov 2026)
 -    unit: noteUnit_(who, week, me ? me.stage : 1), started: !!me, finished: finished, left: me ? Math.max(0, Math.round((end - now) / 1000)) : NOTES.mins * 60,
-+    unit: noteUnit_(who, week, me ? me.stage : 1), started: !!me, finished: finished, sit: me ? me.start : 0, left: me ? thLeft_(me, NOTES.mins) : NOTES.mins * 60,
++    unit: noteUnit_(who, week, me ? me.stage : 1), started: !!me, finished: finished, sit: me ? me.start : 0, got: me && !finished ? noteGot_(who.email, me) : null, left: me ? thLeft_(me, NOTES.mins) : NOTES.mins * 60,
      startStage: me ? Math.max(me.stage || 1, Math.max(1, prevBest - 1)) : Math.max(1, prevBest - 1),
 @@ -140,3 +170,3 @@ const NOTE_MIN = 10;
  const noteWms_ = w => { const m = String(w || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : 0; };
 -const noteOver_ = s => !!(s.fin || Date.now() > s.start + NOTES.mins * 60000);
 +const noteOver_ = s => thOver_(s, NOTES.mins);
  function noteCourseY_(who, week) { const u = noteUnit_(who, week, 1); return u ? u.y : 1; }
-@@ -156,7 +186,9 @@ function noteUnits_(y, week, best) { const x = noteWms_(week); let prev = 0;
+@@ -156,14 +186,21 @@ function noteUnits_(y, week, best) { const x = noteWms_(week); let prev = 0;
  function noteExtras_(email) { email = String(email || '').toLowerCase(); const out = [], sh = hub_().getSheetByName('Note game – sittings');
 -  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 8).getValues().forEach((r, k) => { if (String(r[1]).toLowerCase() !== email || !r[7]) return;
 -    const m = /Course (\d+), unit (\d+)/.exec(String(r[7])); if (m) out.push({ row: k + 2, start: new Date(r[0]).getTime(), fin: r[5] ? new Date(r[5]).getTime() : 0, stage: Number(r[6]) || 1, y: Number(m[1]), n: Number(m[2]), label: String(r[7]), week: noteWeekStr_(r[4]) }); });
@@ -71,21 +76,27 @@
 +function noteTarget_(email, week, sit) { const all = noteSittings_(email), xs = noteExtras_(email), w = all[week], hit = sit ? Object.keys(all).map(k => all[k]).concat(xs).find(s => s.start === Number(sit)) : null; if (hit) return hit;
 +  const x = xs.filter(s => !s.fin && !s.clk.gone && s.clk.played <= NOTES.mins * 60000 + 120000).pop();
    return x && (!w || x.start > w.start) ? x : w || null; }
-@@ -164,6 +196,5 @@ function noteMore_(who, week, scores, xsc) {
++// right and answered so far in a sitting still running, so the count of 60 right carries on from any device
++function noteGot_(email, s) {
++  const o = { right: 0, tries: 0 }, e = String(email || '').toLowerCase(), sh = hub_().getSheetByName(noteAnsTab_(email)); if (!s || !sh || sh.getLastRow() < 2) return o;
++  sh.getRange(2, 1, sh.getLastRow() - 1, 13).getValues().forEach(r => { if (String(r[1]).toLowerCase() !== e || String(r[12] || '') !== (s.label || '') || new Date(r[0]).getTime() < s.start) return; o.tries++; if (r[10] === 'Correct') o.right++; });
++  return o;
++}
+ function noteMore_(who, week, scores, xsc) {
    const e = who.email.toLowerCase(), xs = noteExtras_(e), run = xs.filter(s => !noteOver_(s)).pop() || null, y = noteCourseY_(who, week);
 -  const last = xs.filter(s => noteOver_(s) && Date.now() - s.start < 3 * 3600000).pop(), ls = last ? xsc[e + '|' + last.week + '|' + last.label] || { right: 0, tries: 0 } : null;
 +  const last = xs.filter(s => noteOver_(s) && Date.now() - (s.fin || s.start) < 3 * 3600000).pop(), ls = last ? xsc[e + '|' + last.week + '|' + last.label] || { right: 0, tries: 0 } : null;
    const o = { course: y, units: noteUnits_(y, week, noteBest_(e, y, scores, xsc)), done: last ? { n: last.n, right: ls.right, tries: ls.tries, pct: ls.tries ? ls.right / ls.tries : 0 } : null, extra: '' };
 -  if (run) Object.assign(o, { unit: { y: run.y, n: run.n, st: run.stage }, started: true, finished: false, result: null, extra: run.label, startStage: run.stage,
 -    left: Math.max(0, Math.round((run.start + NOTES.mins * 60000 - Date.now()) / 1000)) });
-+  if (run) Object.assign(o, { unit: { y: run.y, n: run.n, st: run.stage }, started: true, finished: false, result: null, extra: run.label, startStage: run.stage, sit: run.start, left: thLeft_(run, NOTES.mins) });
++  if (run) Object.assign(o, { unit: { y: run.y, n: run.n, st: run.stage }, started: true, finished: false, result: null, extra: run.label, startStage: run.stage, sit: run.start, got: noteGot_(e, run), left: thLeft_(run, NOTES.mins) });
    return o; }
-@@ -197,3 +228,3 @@ function startNotes() {
+@@ -197,3 +234,3 @@ function startNotes() {
     so a pupil cannot mark their own work. items: [{ stage, task, pos: [..], word, ans, secs }] */
 -function submitNotes(items, stage) {
 +function submitNotes(items, stage, clk) {
    ksGate_('ks3');   // key-stage lock (12 Nov 2026)
-@@ -203,4 +234,7 @@ function submitNotes(items, stage) {
+@@ -203,4 +240,7 @@ function submitNotes(items, stage) {
    try {
 -    const week = noteWeek_(), me = noteTarget_(who.email, week); if (!me) throw new Error('Press Start first.');
 -    const late = Date.now() > me.start + NOTES.mins * 60000 + 120000;   // two minutes' grace for the last batch to arrive
@@ -95,12 +106,12 @@
 +    // two minutes' grace for the last batch to arrive; answers the page says were given in time are kept however late they arrive
 +    const late = me.clk.played > NOTES.mins * 60000 + 120000 && !(clk && !me.fin && Number(clk.used) <= NOTES.mins * 60 + 5);
      const rows = [];
-@@ -216,3 +250,3 @@ function submitNotes(items, stage) {
+@@ -216,3 +256,3 @@ function submitNotes(items, stage) {
      });
 -    if (rows.length) { const sh = sheet_(hub_(), noteAnsTab_(who.email), NOTE_ANS_HEAD); if (!sh.getRange(1, 13).getValue()) sh.getRange(1, 13).setValue('Played as'); sh.getRange(sh.getLastRow() + 1, 1, rows.length, NOTE_ANS_HEAD.length).setValues(rows); sh.getRange(2, 5, sh.getLastRow() - 1, 1).setNumberFormat('@'); }
 +    if (rows.length) { const sh = sheet_(hub_(), noteAnsTab_(who.email), NOTE_ANS_HEAD); if (!sh.getRange(1, 13).getValue()) sh.getRange(1, 13).setValue('Played as'); thAdd_(sh, rows); }
      const s = Math.max(1, Math.min(NOTES.stages.length, Math.round(Number(stage) || 1)));
-@@ -223,7 +257,7 @@ function submitNotes(items, stage) {
+@@ -223,7 +263,7 @@ function submitNotes(items, stage) {
  }
 -function finishNotes(items, stage) {
 +function finishNotes(items, stage, clk) {
@@ -112,7 +123,7 @@
 +  const who = pupil_('', ''), me = noteTarget_(who.email, noteWeek_(), clk && clk.sit);
 +  if (me && !me.fin) hub_().getSheetByName('Note game – sittings').getRange(me.row, 6).setValue(thEnd_(me, NOTES.mins));
    try { notesSummary_(); } catch (e) { Logger.log('notes summary: ' + e.message); }
-@@ -243,8 +277,8 @@ function notesSummary_() {
+@@ -243,8 +283,8 @@ function notesSummary_() {
    const hub = hub_(), sitSh = hub.getSheetByName('Note game – sittings');
 -  const scores = noteScores_('Note game – answers'), sits = {}, now = Date.now();
 -  if (sitSh && sitSh.getLastRow() > 1) sitSh.getRange(2, 1, sitSh.getLastRow() - 1, 8).getValues().filter(r => r[1] && !r[7] && !isTest_(r[1])).forEach(r => {
@@ -125,7 +136,7 @@
 +  const rows = Object.keys(sits).map(k => { const r = sits[k], s = scores[k] || {}, c = thClock_(new Date(r[0]).getTime(), r[5], r.slice(8, 11));
 +    const status = r[5] ? 'Finished' : thOver_({ clk: c }, NOTES.mins) ? 'Time up' : c.paused ? 'Paused' : 'Playing now', st = Math.max(Number(r[6]) || 1, s.stage || 1);
      return [noteWeekStr_(r[4]), canonCls_(r[3]), r[2], status, s.points || 0, s.right || 0, s.tries || 0, pct(s), noteStageText_(noteWeekStr_(r[4]), r[3], st),
-@@ -276,7 +310,7 @@ function notesSummary_() {
+@@ -276,7 +316,7 @@ function notesSummary_() {
  function notesOverview_() {
 -  const out = {}, scores = noteScores_('Note game – answers'), week = noteWeek_(), sh = hub_().getSheetByName('Note game – sittings'), now = Date.now();
 -  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 8).getValues().filter(r => r[1] && !r[7] && !isTest_(r[1])).forEach(r => {
@@ -136,7 +147,7 @@
 -    if (w === week) { const s = scores[e + '|' + w] || {}, fin = !!r[5] || now > new Date(r[0]).getTime() + NOTES.mins * 60000;
 +    if (w === week) { const s = scores[e + '|' + w] || {}, fin = thOver_({ fin: r[5], clk: thClock_(new Date(r[0]).getTime(), r[5], r.slice(8, 11)) }, NOTES.mins);
        o.done = fin; o.thisWeek = (s.points || 0) + ' pts · ' + (s.tries ? Math.round(100 * s.right / s.tries) + '%' : '–') + ' · stage ' + Math.max(Number(r[6]) || 1, s.stage || 1) + (fin ? '' : ' (playing)'); } });
-@@ -288,4 +322,4 @@ function notesHomework_(email, setOn, due) {
+@@ -288,4 +328,4 @@ function notesHomework_(email, setOn, due) {
    let best = null;
 -  sh.getRange(2, 1, sh.getLastRow() - 1, 8).getValues().forEach(r => { if (String(r[1]).toLowerCase() !== email || r[7]) return; const t = new Date(r[0]).getTime(); if (t < from || t > to + 7 * 86400000) return;
 -    const s = scores[email + '|' + noteWeekStr_(r[4])] || {}, fin = !!r[5] || Date.now() > t + NOTES.mins * 60000;

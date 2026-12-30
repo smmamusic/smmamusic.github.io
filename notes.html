@@ -90,7 +90,7 @@ const fail=e=>{$("#card").innerHTML='<p class="err">Something went wrong.</p><p 
 
 /* ---------- answers kept on this device until the server has them ---------- */
 const OUTK="notesOut:v1";
-let OUT={who:"",week:"",items:[],stage:1}, SENDING=0, FINISHING=false;
+let OUT={who:"",week:"",items:[],stage:1}, SENDING=0, FINISHING=false; const LOT=40;   // answers go to the server at most this many at a time (it takes 60)
 const {outSave,outGo,outBack,outLoad}=keep(OUTK,()=>OUT);
 // The app waits for this before it closes the page, so no answer is ever cut off. Asking also sends anything still waiting.
 // Leaving also stops the clock (29 Dec 2026).
@@ -98,11 +98,15 @@ const CLKK="notesClock:v1"; let CLK=null;
 window.smmaBusy=()=>{ if(CLK) CLK.pause("away"); if(window.__notesFlush&&(OUT.items.length||(CLK&&CLK.dirty))&&!SENDING) window.__notesFlush(); return OUT.items.length>0||SENDING>0||FINISHING; };
 // a clock that stopped as the page closed, before the server heard: told now, before the server is asked how much time is left
 function clockFirst(){ const c=clockOf(CLKK); if(!c||c.sent||!c.sit) return Promise.resolve(); return run("submitNotes",[],1,{used:c.used,run:false,sit:c.sit}).then(()=>{ try{ localStorage.setItem(CLKK,JSON.stringify(Object.assign(c,{sent:true}))); }catch(e){} },()=>{}); }
+// a lot at a time; each lot leaves this device only once the server has it
+function resendLots(o,send){ SENDING++; const go=items=>send(items.slice(0,LOT)).then(()=>{ const left=items.slice(LOT), c=outLoad();
+  if(c&&c.sit===o.sit&&c.sid===o.sid&&c.items.length===items.length) try{ left.length?localStorage.setItem(OUTK,JSON.stringify(Object.assign(c,{items:left}))):localStorage.removeItem(OUTK); }catch(e){}
+  return left.length?go(left):null; }); go(o.items).then(()=>{ SENDING--; },()=>{ SENDING--; }); }
 // Answers left over from a visit that closed before they were sent: sent once, as the same pupil, for this week's sitting only
 function resend(d){ const o=outLoad(); if(!o||!o.items.length||!d||!d.email) return;
   if(d.started&&!d.finished&&(!o.sit||o.sit===d.sit)) return;   // a sitting still running: the game picks these up itself and sends them
   if(o.who!==d.email) return; if(o.week!==d.week&&!o.sit){ try{ localStorage.removeItem(OUTK); }catch(e){} return; }   // with sit, the server knows which sitting they belong to
-  SENDING++; run("submitNotes",o.items,o.stage,o.sit?{sit:o.sit}:null).then(()=>{ SENDING--; const c=outLoad(); if(c&&c.items.length===o.items.length) try{ localStorage.removeItem(OUTK); }catch(e){} },()=>{ SENDING--; }); }
+  resendLots(o,x=>run("submitNotes",x,o.stage,o.sit?{sit:o.sit}:null)); }
 
 Object.assign(window,{render:render,H:H,sound:sound,hush:hush,$:$,esc:esc});
 // ---------- KS3 leaderboards (12 Nov 2026): Year 7 · Year 8 · KS3, this week / all time ----------
@@ -136,7 +140,7 @@ function kpick(d,n,early){ norm(d); const u={y:d.course||1,n:n}, info=NT.info(u)
   WHERE="KS3 Theory – unit "+n; document.body.classList.remove("focus"); $("#fbar").hidden=true;
   $("#card").innerHTML=`<p class="q">Unit ${n}: ${H(info.title)}</p><div class="mn">${info.learn.map(t=>`<div>${H(t)}</div>`).join("")}</div>
     ${early&&x.opens?`<p class="note">Taught from ${UL.day(x.opens)}. You can play it now.</p>`:""}
-    <p><b>${d.mins} minutes</b>, up to ${d.maxQs||60} questions.</p><p class="note">The clock stops if you leave the page, or if nothing is pressed for 30 seconds.</p>
+    <p><b>${d.mins} minutes</b>, or until you have <b>${d.maxQs||60} right</b>. No question comes up twice.</p><p class="note">The clock stops if you leave the page, or if nothing is pressed for 30 seconds.</p>
     <p><button class="btn" id="go" type="button">${early?"Attempt these questions today":`Start my ${d.mins} minutes`}</button> ${P.length?'<button class="btn ghost" id="pgs" type="button">Read the ideas first</button> ':""}<button class="btn ghost" id="bk" type="button">Choose another unit</button></p>`;
   const go=()=>{ ac(); $("#card").innerHTML='<p class="note">Starting…</p>'; run("startNotesUnit",n).then(r=>{ N=r; norm(r); r.started&&!r.finished?game(r):r.finished?result(r):intro(r); }).catch(fail); };
   $("#go").onclick=go; $("#bk").onclick=()=>{ const b=N||d; b.finished?result(b):intro(b); };
@@ -148,7 +152,7 @@ function intro(d){ norm(d);
   $("#card").innerHTML=`${doneHtml(d)}<p class="q">${H(u.title)}</p>
    <div class="mn">${u.learn.map(x=>`<div>${H(x)}</div>`).join("")}</div>
    ${ex?`<p class="note">Example: ${H(ex.ask)} <b>${H(ex.want)}</b></p><svg class="stave" id="demo"></svg>`:""}
-   <p><b>${d.mins} minutes</b>, up to ${d.maxQs||60} questions.</p><p class="note">The clock stops if you leave the page, or if nothing is pressed for 30 seconds.</p>
+   <p><b>${d.mins} minutes</b>, or until you have <b>${d.maxQs||60} right</b>. No question comes up twice.</p><p class="note">The clock stops if you leave the page, or if nothing is pressed for 30 seconds.</p>
    <p><button class="btn" id="go" type="button">${first?"See this week’s new ideas":`Start my ${d.mins} minutes`}</button> ${!first&&(pg.length||bk.length)?`<button class="btn ghost" id="pgs" type="button">${pg.length?"Read the new ideas again":"Look back at the ideas"}</button> `:""}</p>
    ${allHtml(d)}${d.isTest?pvHtml(d):""}${boardsHtml(d.lb)}`;
   boardsWire(d.lb); allWire(d);
@@ -165,12 +169,13 @@ function game(d){ norm(d);
   const prev=PV?null:outLoad(); if(!PV) OUT={who:d.email,week:d.week,sit:d.sit,items:(prev&&prev.who===d.email&&prev.week===d.week&&(!prev.sit||prev.sit===d.sit)?prev.items:[]),stage:stage}; const queue=PV?[]:OUT.items;
   let flushing=null;
   const was=PV?null:clockOf(CLKK), same=!!(was&&was.who===d.email&&was.sit===d.sit&&d.sit);   // back in the same sitting on this device: the count of questions and the score carry on
-  if(same){ asked=Math.max(0,(was.asked||0)); nA=was.nA||0; nR=was.nR||0; }
+  if(same){ asked=Math.max(0,(was.asked||0)); nA=was.nA||0; nR=was.nR||0; if(was.h&&was.h[0]===stage) hist[stage]=was.h[1]; }
+  if(!PV&&d.got){ nR=Math.max(nR,d.got.right||0); nA=Math.max(nA,d.got.tries||0,nR); asked=Math.max(asked,nA); }   // on another device: the score so far comes from the server
   // one at a time and in order, so the server always ends with the latest state of the clock
   const flush=()=>{ if(PV) return Promise.resolve(); if(flushing) return flushing; if(!queue.length&&!CK.dirty) return Promise.resolve();
-    SENDING++; const x=queue.splice(0,queue.length), c=CK.report(); CK.dirty=false; outGo(x); OUT.stage=stage;
+    SENDING++; const x=queue.splice(0,LOT), c=CK.report(); CK.dirty=false; outGo(x); OUT.stage=stage;
     const end=()=>{ outSave(); flushing=null; SENDING--; };
-    return flushing=run("submitNotes",x,stage,c).then(()=>{ outBack(x); end(); if(!c.run&&CK.paused) CK.keepIt(true); if(CK.dirty&&!ended) return flush(); },()=>{ outBack(x); queue.unshift(...x); CK.dirty=true; end(); }); };
+    return flushing=run("submitNotes",x,stage,c).then(()=>{ outBack(x); end(); if(!c.run&&CK.paused) CK.keepIt(true); if((CK.dirty||queue.length)&&!ended) return flush(); },()=>{ outBack(x); queue.unshift(...x); CK.dirty=true; end(); }); };
   if(!PV) window.__notesFlush=flush;
   const fl=setInterval(flush,20000);
   const CK=CLK=clock({left:d.left,mins:d.mins,key:CLKK,id:PV?null:{who:d.email,sit:d.sit},hush:hush,sent:()=>{ if(!PV) flush(); },
@@ -181,48 +186,53 @@ function game(d){ norm(d);
   const phoneTop=()=>{ matchMedia("(max-width:760px),(pointer:coarse) and (max-height:500px)").matches&&window.scrollTo(0,0); };   // on a phone each new question starts at the top of the page
   let ended=false;
   function stop(){ ended=true; hush(); CK.stop(); if(CLK===CK) CLK=null; clearInterval(qTimer); clearInterval(fl); document.onkeydown=null; }
-  function done(){ if(ended) return; stop(); if(PV) return back(N); $("#card").innerHTML='<p class="note">All done. Saving your score…</p>';
+  function done(all){ if(ended) return; stop(); if(PV) return back(N); $("#card").innerHTML='<p class="note">'+(all?"You have had every question in this unit.":nR>=MAXQ?MAXQ+" right!":"All done.")+' Saving your score…</p>';
     FINISHING=true;
-    const finish=n=>{ const x=queue.splice(0,queue.length); outGo(x); OUT.stage=stage;
-      run("finishNotes",x,stage,CK.report()).then(r=>{ FINISHING=false; outBack(x); outSave(); try{ localStorage.removeItem(CLKK); }catch(e){} N=r; $("#stats").hidden=true;document.body.classList.remove("focus");$("#fbar").hidden=true;r.finished?result(r):intro(r)})
+    const finish=n=>{ const x=queue.splice(0,LOT), more=queue.length>0; outGo(x); OUT.stage=stage;
+      run(more?"submitNotes":"finishNotes",x,stage,CK.report()).then(r=>{ if(more){ outBack(x); outSave(); return finish(0); } FINISHING=false; outBack(x); outSave(); try{ localStorage.removeItem(CLKK); }catch(e){} N=r; $("#stats").hidden=true;document.body.classList.remove("focus");$("#fbar").hidden=true;r.finished?result(r):intro(r)})
         .catch(e=>{ outBack(x); queue.unshift(...x); outSave();
           if(n<4) return setTimeout(()=>finish(n+1),1500*(n+1));   // a dropped connection: try again on its own
           FINISHING=false;
           $("#card").innerHTML='<p class="q">Your answers are safe on this device.</p><p class="note">We could not reach the server just now. Check the connection, then press the button to finish saving.</p><p><button class="btn" type="button" id="again">Finish saving</button></p>';
           $("#again").onclick=()=>{ $("#card").innerHTML='<p class="note">Saving your score…</p>'; FINISHING=true; finish(0); }; }); };
     finish(0); }
-  const cfg=()=>ST[stage-1], words=()=>gensOf(cfg()).every(g=>g[0]==="word"), need=()=>words()?5:10, most=()=>words()?8:12;   // a stage never lasts longer than this, so everyone meets the whole week's work
+  const sigOf=x=>[x.ask,x.big||"",x.desc||"",x.draw?JSON.stringify(x.draw):"",x.beat||"",x.ear?1:0].join("|");
+  const cfg=()=>ST[stage-1], words=()=>gensOf(cfg()).every(g=>g[0]==="word"), need=()=>words()?5:10, most=()=>Math.min(words()?8:12,Math.max(1,Math.floor(POOL/ST.length)));   // a stage never lasts longer than this, so everyone meets the whole week's work
   // 29 Dec 2026 (Ngoni): every stage is met in every sitting. A stage ends once its share of the time has gone, however few questions were answered
+  // how many different questions the unit has, counted no further than needed: a small unit shares them out so that every stage still gets some
+  const POOL=(()=>{ const all=[].concat(...ST.map(gensOf)), s=new Set(); for(let i=0;i<1200&&s.size<12*ST.length;i++){ try{ s.add(sigOf(NT.build(NT.make(rnd(all))))); }catch(e){} } return s.size; })();
   const late=()=>d.mins*60-CK.left()>=stage*d.mins*60/ST.length;
   function stats(){ $("#sPts").textContent=pts; $("#sStreak").textContent=streak; $("#sStage").textContent=stage;
     // live grade bar: right / answered and the grade for that percentage, pinned at the top
     const nb=$("#fNum"), gb=$("#fGrade"), was=nb.textContent, p=nA?nR/nA:null, w=p===null?0:Math.round(p*100);
     nb.textContent=nR+"/"+nA; $("#fG").textContent=p===null||!SC?"–":((SC.cut.find(c=>w>=c.pct)||{grade:"U"}).grade);
-    gb.className="fgrade"+(p===null||!SC?"":(w>=SC.greenPct?" rG":w>=SC.amberPct?" rA":" rR")); $("#fProg").style.width=Math.min(100,Math.round(100*asked/MAXQ))+"%";
-    $("#fSub").textContent="Stage "+stage+" of "+ST.length+" · Question "+asked+" of "+MAXQ+" · "+fmt(CK.left())+" left";
+    gb.className="fgrade"+(p===null||!SC?"":(w>=SC.greenPct?" rG":w>=SC.amberPct?" rA":" rR")); $("#fProg").style.width=Math.min(100,Math.round(100*nR/MAXQ))+"%";
+    $("#fSub").textContent="Stage "+stage+" of "+ST.length+" · "+Math.min(nR,MAXQ)+" of "+MAXQ+" right · "+fmt(CK.left())+" left";
     if(was!==nb.textContent){ gb.classList.remove("fbump"); void gb.offsetWidth; gb.classList.add("fbump"); } }
-  /* 19 Dec 2026 (Ngoni): no question is ever repeated in a sitting. Every question asked is remembered on this device for the sitting
-     (what it asks and exactly what it shows), so leaving and coming back keeps the record. If a stage has no new question left,
-     a new one comes from the week's other stages instead. */
-  const SEENK="nnSeen:"+(d.email||"")+":"+(d.week||"")+(PV?":preview:"+Date.now():"");
-  const SEEN=new Set((()=>{ try{ return PV?[]:JSON.parse(localStorage.getItem(SEENK)||"[]"); }catch(e){ return []; } })());
-  const sigOf=x=>[x.ask,x.big||"",x.desc||"",x.draw?JSON.stringify(x.draw):"",x.beat||"",x.ear?1:0].join("|");
+  /* 19 Dec 2026 (Ngoni): no question is ever repeated in a sitting. What each one asks and exactly what it shows is remembered on this device.
+     If a stage has no new question left, one comes from the unit's other stages instead. */
+  /* 30 Dec 2026: SEEN is every question met this week, HERE only this sitting's. A question from an earlier go this week is used only when
+     there is no newer one; a question from this sitting never is. With none left at all the sitting ends. */
+  const kset=k=>{ try{ return new Set(PV?[]:JSON.parse(localStorage.getItem(k)||"[]")); }catch(e){ return new Set(); } };
+  const SEENK="nnSeen:"+(d.email||"")+":"+(d.week||""), HEREK="nnHere:"+(d.email||"")+":"+(d.sit||d.week||""), SEEN=kset(SEENK), HERE=kset(HEREK);
+  const note=k=>{ SEEN.add(k); HERE.add(k); if(PV) return; try{ localStorage.setItem(HEREK,JSON.stringify([...HERE])); localStorage.setItem(SEENK,JSON.stringify([...SEEN]));
+    for(let j=localStorage.length-1;j>=0;j--){ const kk=localStorage.key(j); if(kk&&/^nn(Seen|Here):/.test(kk)&&kk!==SEENK&&kk!==HEREK) localStorage.removeItem(kk); } }catch(e){} };
   function fresh(){ const pools=[gensOf(cfg())].concat(ST.map(gensOf));
-    for(const pool of pools) for(let i=0;i<120;i++){ const q=NT.make(rnd(pool),lastQ); let x; try{ x=NT.build(q); }catch(e){ continue; } const k=sigOf(x); if(SEEN.has(k)) continue;
-      SEEN.add(k); if(!PV){ try{ localStorage.setItem(SEENK,JSON.stringify([...SEEN])); for(let j=localStorage.length-1;j>=0;j--){ const kk=localStorage.key(j); if(kk&&kk.indexOf("nnSeen:")===0&&kk!==SEENK) localStorage.removeItem(kk); } }catch(e){} } return [q,x]; }
-    const q=NT.make(rnd(gensOf(cfg())),lastQ); return [q,NT.build(q)]; }
+    for(const old of [SEEN,HERE]) for(const pool of pools) for(let i=0;i<150;i++){ const q=NT.make(rnd(pool),lastQ); let x; try{ x=NT.build(q); }catch(e){ continue; } const k=sigOf(x); if(old.has(k)||HERE.has(k)) continue; note(k); return [q,x]; }
+    return null; }
   function next(){
     if(ended) return; if(CK.paused) return CK.then(next); hush();
-    if(asked>=MAXQ) return done();   // capped at MAXQ questions a sitting
-    [Q,b]=fresh(); lastQ=JSON.stringify(Q); opts=b.write||b.typed?null:NT.options(b);
-    busy=false; t0=CK.now(); asked++; draw(); startQTimer();
+    if(nR>=MAXQ) return done();   // 30 Dec 2026 (Ngoni): on to MAXQ right answers, not MAXQ questions
+    let f=null; if(same&&was.q){ try{ f=[was.q,NT.build(was.q)]; }catch(e){} was.q=null; }   // back on this device: the question they were on
+    f=f||fresh(); if(!f) return done(true); [Q,b]=f; lastQ=JSON.stringify(Q); opts=b.write||b.typed?null:NT.options(b);
+    busy=false; t0=CK.now(); asked++; CK.extra=Object.assign({},CK.extra,{q:Q}); draw(); startQTimer();
   }
   function startQTimer(){ clearInterval(qTimer); const lim=b.secs*1000, s0=CK.now();
     qTimer=setInterval(()=>{ const f=Math.max(0,1-(CK.now()-s0)/lim), x=$("#qt i"); if(x) x.style.width=(100*f)+"%"; if(f<=0){ clearInterval(qTimer); if(!busy){ document.querySelectorAll("[data-k],#wIn,#wGo").forEach(e=>e.disabled=true); check(WU?WU.value():"",true); } } },200);
   }
   function draw(){ phoneTop();
     const c=cfg(), n=need(), right=(hist[stage]||[]).slice(-n).filter(Boolean).length, long=opts&&opts.some(o=>plain(o).length>4), WR=!!b.write, can=!WR&&((b.play&&b.play.length)||b.beat); WU=null;
-    $("#card").innerHTML=`<p style="margin:0"><span class="chip">Stage ${stage} of ${ST.length} · ${H(c.name)}</span> <span class="note">Question ${asked} of ${MAXQ}</span></p>
+    $("#card").innerHTML=`<p style="margin:0"><span class="chip">Stage ${stage} of ${ST.length} · ${H(c.name)}</span> <span class="note">Question ${asked} · ${nR} of ${MAXQ} right</span></p>
       <div class="meter" title="Progress to the next stage"><i style="width:${Math.min(100,100*right/(n*0.8))}%"></i></div>
       <p class="q">${H(b.ask)}</p>${b.big?`<p class="bigw">${H(b.big)}</p>`:""}
       ${b.draw&&!WR?`<svg class="stave" id="st" role="img" aria-label="Music notation"${b.ear?" hidden":""}></svg>`:""}
@@ -249,7 +259,7 @@ function game(d){ norm(d);
     if(ended) return;
     busy=true; clearInterval(qTimer); const want=b.want, ok=WU?WI.ok(b,ans):!timeUp&&ans===want, secs=Math.round((CK.now()-t0)/100)/10; if(WU) WU.lock();
     if(!PV){ queue.push(item(ans,secs)); OUT.stage=stage; const kept=outSave(); if(!kept||queue.length>=6) flush(); }
-    (hist[stage]=hist[stage]||[]).push(ok); nA++; if(ok) nR++; CK.extra={asked:asked,nA:nA,nR:nR}; if(!PV) CK.keepIt(false);
+    (hist[stage]=hist[stage]||[]).push(ok); nA++; if(ok) nR++; CK.extra={asked:asked,nA:nA,nR:nR,h:[stage,hist[stage]]}; if(!PV) CK.keepIt(false);
     if(ok){ streak++; pts+=b.typed?want.length:1; } else streak=0;
     hush(); window.lgChime&&lgChime(ok); const fb=$("#fb"), svg=$("#st");
     if(ok){ fb.className="fb ok"; fb.textContent=rnd(["Brilliant!","Yes, spot on!","Great work!","Nailed it!","Superb!"])+(streak>=5?` ${streak} in a row.`:""); }
@@ -258,12 +268,12 @@ function game(d){ norm(d);
     document.querySelectorAll("[data-k]").forEach(e=>{ if(e.dataset.k===want){e.style.background="var(--good-soft)";e.style.borderColor="var(--good)"} });
     stats();
     const h=hist[stage], n=need(), up=h.length>=n&&h.slice(-n).filter(Boolean).length>=Math.ceil(n*0.8), wait=(ok?650:Math.min(6500,2200+28*b.why.length))+(WU?(ok?700:1800):0);
-    if(stage<ST.length&&(up||(d.unit&&(h.length>=most()||late())))){
+    if(stage<ST.length&&(up||(d.unit&&(h.length>=most()||nR>=stage*MAXQ/ST.length||late())))){
       stage++; OUT.stage=PV?OUT.stage:stage; setTimeout(()=>{ if(ended) return; window.lgChime&&lgChime("up"); $("#fb").className="fb up"; $("#fb").innerHTML=(up?"Stage up! ":"On to ")+`Stage ${stage}: ${H(ST[stage-1].name)}`; },ok?400:wait-600); setTimeout(next,ok?2000:wait+1200); return; }
     setTimeout(next,wait);
   }
   if(PV) $("#fBack").onclick=e=>{ if(ended) return; e.preventDefault(); e.stopPropagation(); stop(); $("#fBack").onclick=null; back(N); };
-  if(!PV){ CK.extra={asked:asked,nA:nA,nR:nR}; CK.dirty=true; flush(); if(document.visibilityState==="hidden") CK.pause("away"); }
+  if(!PV){ CK.extra={asked:asked,nA:nA,nR:nR,h:[stage,hist[stage]||[]]}; CK.dirty=true; flush(); if(document.visibilityState==="hidden") CK.pause("away"); }
   stats(); next();
 }
 
