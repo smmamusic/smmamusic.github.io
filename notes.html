@@ -70,7 +70,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{padding:6px 8px;b
 <script src="gt-glyphs.js?v=20261219a"></script>
 <script src="notes-draw.js?v=20261226a"></script>
 <script src="notes-writeui.js?v=20261219c"></script>
-<script src="theory-kit.js?v=20261229p"></script>
+<script src="theory-kit.js?v=20261230a"></script>
 <script src="units-list.js?v=20261229b"></script>
 <script src="notes-pages.js?v=20261219a"></script>
 <script>
@@ -253,7 +253,7 @@ function game(d){ norm(d);
   }
   function key(v){ if(busy) return; document.querySelectorAll("[data-k]").forEach(e=>{e.disabled=true; if(e.dataset.k===v) e.style.borderColor="var(--accent)"}); check(v); }
   document.onkeydown=e=>{ if(CK.paused) return; if(WU&&e.key==="Enter"&&!busy){ e.preventDefault(); check(WU.value()); return; } if(WU) return; const n=Number(e.key); if(opts&&n>=1&&n<=opts.length&&!busy&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();key(opts[n-1])} };
-  function item(ans,secs){ if(d.unit) return {stage:stage,q:Q,t:b.task,d:b.desc,ans:ans,secs:secs};
+  function item(ans,secs){ if(d.unit) return {id:Math.random().toString(36).slice(2,12)+asked,stage:stage,q:Q,t:b.task,d:b.desc,ans:ans,secs:secs};
     const a=Q.a===1?"#":Q.a===-1?"b":""; return Q.k==="word"?{stage:stage,task:"read",pos:Q.pos,acc:[],word:b.want,ans:ans,secs:secs}:{stage:stage,task:a?"acc":"note",pos:[Q.p],acc:[a],word:"",ans:ans,secs:secs}; }
   function check(ans,timeUp){
     if(ended) return;

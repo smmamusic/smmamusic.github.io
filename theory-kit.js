@@ -5,14 +5,15 @@ const run=(fn,...a)=>window.SMMA_API_P.then(A=>A.call(fn,...a)), rnd=a=>a[Math.f
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 window.$=$; window.esc=esc; window.HASFONT=false;
 /* ---------- answers kept on this device until the server has them ----------
-   get() gives the page's record {items, sent, ...}. sent: on the way to the server; they stay in the copy here until it confirms them. */
+   get() gives the page's record {items, sent, ...}. sent: on the way to the server; they stay in the copy here until it confirms them.
+   re: it may have reached the server already, so the server checks before writing it (30 Dec 2026). */
 function keep(OUTK,get){
 function outSave(){ const all=(get().sent||[]).concat(get().items);
   try{ all.length?localStorage.setItem(OUTK,JSON.stringify(Object.assign({},get(),{items:all,sent:undefined}))):localStorage.removeItem(OUTK); outWarn(false); return true; }catch(e){ outWarn(true); return false; } }
 function outWarn(on){ let n=$("#outFull"); if(!on){ if(n) n.remove(); return; } if(n) return;   // storage full or blocked: say so, and send each answer at once
   n=document.createElement("p"); n.id="outFull"; n.className="note"; n.setAttribute("role","status"); n.textContent="This device cannot keep a spare copy of your answers. They are still being sent, so stay online and keep this page open until you finish."; $("#card").before(n); }
-const outGo=x=>{ get().sent=(get().sent||[]).concat(x); }, outBack=x=>{ get().sent=(get().sent||[]).filter(i=>!x.includes(i)); };
-function outLoad(){ try{ const o=JSON.parse(localStorage.getItem(OUTK)||"null"); return o&&Array.isArray(o.items)?o:null; }catch(e){ return null; } }
+const outGo=x=>{ get().sent=(get().sent||[]).concat(x); }, outBack=x=>{ x.forEach(i=>{ i.re=1; }); get().sent=(get().sent||[]).filter(i=>!x.includes(i)); };
+function outLoad(){ try{ const o=JSON.parse(localStorage.getItem(OUTK)||"null"); if(!o||!Array.isArray(o.items)) return null; o.items.forEach(i=>{ i.re=1; }); return o; }catch(e){ return null; } }
 return {outSave,outGo,outBack,outLoad}; }
 /* ---------- MetDemo font (treble clef and minims). Kept on this device after the first visit. ---------- */
 const FONTK="smma-metdemo-v1";
