@@ -8,7 +8,7 @@
    pupils can play any unit as often as they like, and every sitting is saved.
    Hub sheet tabs: "GCSE theory – answers" (test accounts: "GCSE theory – test answers"), "GCSE theory – sittings",
                    "GCSE theory – results" (rebuilt every 15 minutes and when a pupil finishes). */
-const GTH = { id: 'gtheory', title: 'GCSE Theory – weekly challenge', short: 'GCSE Theory', mins: 20, maxQs: 60 };
+const GTH = { id: 'gtheory', title: 'GCSE Theory – weekly challenge', short: 'GCSE Theory', mins: 20, maxQs: 60 };   // 30 Dec 2026 (Ngoni): a sitting ends at 60 RIGHT answers, at 20 minutes, or when the unit has no new question left
 const GT_ANS_HEAD = ['Timestamp', 'Email', 'Name', 'Class', 'Week commencing', 'Unit', 'Stage', 'Task', 'Question', 'Their answer', 'Correct answer', 'Result', 'Seconds', 'Sitting'];
 const GT_SIT_HEAD = ['Started', 'Email', 'Name', 'Class', 'Week commencing', 'Unit', 'Mode', 'Finished', 'Stage reached', 'Sitting'];
 function gtAnsTab_(email) { return isTest_(email) ? 'GCSE theory – test answers' : 'GCSE theory – answers'; }
@@ -57,7 +57,7 @@ function getGcseTheory() {
   const best = {}; if (mode === 'rev') sits.forEach(s => { const r = res(s); if (!r.tries) return; const b = best[s.unit] || (best[s.unit] = { best: 0, plays: 0 }); b.plays++; b.best = Math.max(b.best, r.pct); });
   return { title: GTH.title, mins: GTH.mins, maxQs: GTH.maxQs, name: who.name, cls: who.cls, email: who.email, isTest: isTest_(who.email), week: week, scale: scale_({ level: 'gcse' }), mode: mode, cohort: cohort,
     unit: cur ? { n: cur.unit, hol: cur.hol } : u.n ? { n: u.n, hol: !!u.hol } : null, before: u.before ? Utilities.formatDate(new Date(u.before), 'Europe/London', 'EEEE d MMMM yyyy') : '',
-    started: !!cur, finished: !!(cur && gtOver_(cur)), sid: cur ? cur.sid : '', stage: cur ? cur.stage : 1,
+    started: !!cur, finished: !!(cur && gtOver_(cur)), sid: cur ? cur.sid : '', got: cur && !gtOver_(cur) ? { right: (scores[cur.sid] || {}).right || 0, tries: (scores[cur.sid] || {}).tries || 0 } : null, stage: cur ? cur.stage : 1,
     left: cur ? thLeft_(cur, GTH.mins) : GTH.mins * 60,
     result: cur && gtOver_(cur) ? res(cur) : null, best: best, units: gtUnits_(cohort, week, mode === 'rev', sits, scores),
     history: sits.filter(s => gtOver_(s)).slice(-8).reverse().map(res) };
@@ -104,7 +104,8 @@ function gtSitting_(email, sid) {
    exactly what it shows); if a stage has no new question left, the next one comes from the unit's other stages instead. */
 function gtSig_(b) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_1, [b.ask, b.big || '', b.desc || '', b.draw ? JSON.stringify(b.draw) : '', b.beat || '', b.ear ? 1 : 0].join('|'), Utilities.Charset.UTF_8)).slice(0, 14); }
 /* k new questions for a stage. Each: what to show, the options, and a signed token (the facts, sitting and stage). No answer. */
-function gtNext(sid, stage, k) {
+// had: the marks (sg) of the questions this device has already had in this sitting; the list kept here lasts six hours, a paused sitting a day
+function gtNext(sid, stage, k, had) {
   ksGate_('gcse');
   const who = pupil_('', ''), s = gtSitting_(who.email, sid); if (!s.preview && gtOver_(s)) return { over: true, qs: [] };
   const st = GT.stages(s.unit, s.hol), n = Math.max(1, Math.min(st.length, Math.round(Number(stage) || 1))), out = [];
@@ -113,16 +114,17 @@ function gtNext(sid, stage, k) {
   const lock = ulock_(20000);
   try {
     let asked = []; try { asked = JSON.parse(C.get(key) || '[]'); } catch (e) { asked = []; }
+    if (Array.isArray(had)) had.slice(0, 500).forEach(x => { x = String(x).slice(0, 14); if (asked.indexOf(x) < 0) asked.push(x); });
     const seen = new Set(asked);
     for (let i = 0; i < Math.max(1, Math.min(6, Number(k) || 3)); i++) {
       let got = null;
       for (let p = 0; p < pools.length && !got; p++) for (let t = 0; t < 150 && !got; t++) {
         let q, b; try { const g = pools[p][Math.floor(Math.random() * pools[p].length)]; q = GT.make(g); b = GT.build(q); } catch (e) { continue; }
-        const sg = gtSig_(b); if (seen.has(sg)) continue; seen.add(sg); asked.push(sg); got = { q: q, b: b };
+        const sg = gtSig_(b); if (seen.has(sg)) continue; seen.add(sg); asked.push(sg); got = { q: q, b: b, sg: sg };
       }
       if (!got) break;
       const q = got.q, b = got.b, wi = WI.is(q.k), o = wi ? [] : GT.options(b);
-      out.push({ tok: gtSign_({ q: q, s: s.sid, u: s.unit, st: n, t: Date.now() }), task: b.task, ask: b.ask, big: b.big || '', draw: b.draw || null, play: b.play || null, beat: b.beat || '', ear: b.ear || 0, long: b.long || 0, secs: b.secs, opts: o, write: wi ? b.write : null, stage: n });
+      out.push({ sg: got.sg, tok: gtSign_({ q: q, s: s.sid, u: s.unit, st: n, t: Date.now() }), task: b.task, ask: b.ask, big: b.big || '', draw: b.draw || null, play: b.play || null, beat: b.beat || '', ear: b.ear || 0, long: b.long || 0, secs: b.secs, opts: o, write: wi ? b.write : null, stage: n });
     }
     C.put(key, JSON.stringify(asked), 21600);
   } finally { lock.releaseLock(); }
@@ -150,10 +152,12 @@ function submitGcseTheory(sid, items, stage, clk) {
     // so answers kept on a device that lost its connection are never lost
     // (29 Dec 2026: the time the clock was paused is added on)
     const end = Math.max(s.start, Date.now() - s.clk.played) + GTH.mins * 60000 + 120000, rows = [], rowKey = [], c = CacheService.getScriptCache(), keys = {}; let late = 0;
+    // 30 Dec 2026: the cache below forgets after six hours but a paused sitting waits a day, so an answer sent again is also looked for in the tab (thDup_ in Notes.gs)
+    const dup = items.some(it => it && it.re) ? thDup_(hub_().getSheetByName(gtAnsTab_(who.email)), s.start, GT_ANS_HEAD.length, r => String(r[13]) === s.sid, [6, 7, 8, 9, 12]) : null;
     items.forEach(it => { const m = gtMark_(it && it.tok, it && it.ans); if (!m || m.x.s !== s.sid) return; if (!(Number(m.x.t) <= end)) { late++; return; }
-      const key = 'gtseen:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_1, String(it.tok))); if (keys[key] || c.get(key)) return; keys[key] = '1'; rowKey.push(key);
+      const key = 'gtseen:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_1, String(it.tok))); if (keys[key] || c.get(key)) return; keys[key] = '1';
       const safe = v => String(v == null ? '' : v).replace(/^[=+\-@']+/, '').slice(0, 200), txt = v => /^[\d½¼¾]/.test(v) ? "'" + v : v;
-      rows.push([new Date(), who.email, who.name, who.cls, s.week, s.unit + (s.hol ? ' (holiday)' : ''), m.x.st, safe(m.b.task), txt(safe(m.b.desc || m.b.ask)), txt(safe(m.ans)) || '(none)', txt(safe(m.want)), m.ok ? 'Correct' : 'Not yet', Math.round(10 * Math.max(0, Math.min(600, Number(it.secs) || 0))) / 10, s.sid]); });
+      const row = [new Date(), who.email, who.name, who.cls, s.week, s.unit + (s.hol ? ' (holiday)' : ''), m.x.st, safe(m.b.task), txt(safe(m.b.desc || m.b.ask)), txt(safe(m.ans)) || '(none)', txt(safe(m.want)), m.ok ? 'Correct' : 'Not yet', Math.round(10 * Math.max(0, Math.min(600, Number(it.secs) || 0))) / 10, s.sid]; if (it.re && dup(row)) return; rowKey.push(key); rows.push(row); });
     if (rows.length) { const sh = sheet_(hub_(), gtAnsTab_(who.email), GT_ANS_HEAD), kept = {};
       try { thAdd_(sh, rows, i => { kept[rowKey[i]] = '1'; }); }   // thAdd_ in Notes.gs: never on another pupil's row
       finally { try { c.putAll(kept, 21600); } catch (e) {} } }   // 29 Dec 2026: remembered only once written, so an answer sent again after a failed save is still saved
